@@ -191,7 +191,9 @@ function SpeedChart({ id, live }: { id: string; live: boolean }) {
     <figure>
       <figcaption className="mb-1.5 flex items-baseline justify-between gap-3 text-[12.5px] text-fg-muted">
         <span className="font-medium text-fg">{t('details.lastMinute')}</span>
-        <span className="tabular-nums">{formatSpeed(chart.top)}</span>
+        <span className="tabular-nums">
+          {t('details.averagePeak', { average: formatSpeed(chart.average), peak: formatSpeed(chart.peak) })}
+        </span>
       </figcaption>
       <svg
         viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}

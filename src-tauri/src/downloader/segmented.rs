@@ -54,6 +54,15 @@ const LOW_RESOURCE_CONNECTIONS: u32 = 2;
 /// more in handshakes than it saves.
 pub const MIN_SEGMENTED_BYTES: u64 = 4 * MIB;
 
+/// How many connections an automatic transfer opens first.
+const RAMP_START: u32 = 2;
+/// How long each number of connections is measured before the next step.
+const RAMP_WINDOW: Duration = Duration::from_secs(2);
+/// What doubling the connections has to gain to be worth doubling again.
+const RAMP_GAIN: f64 = 1.15;
+/// Below this much left to fetch, more connections only add handshakes.
+const RAMP_MIN_LEFT: u64 = 8 * MIB;
+
 /// No segment is split into halves smaller than this. It also bounds how far a
 /// split can land from the owning connection's write position, which is what
 /// keeps two connections from ever writing the same bytes.
@@ -345,6 +354,7 @@ pub async fn fetch(
     if options.low_resource {
         connections = connections.min(LOW_RESOURCE_CONNECTIONS);
     }
+    let mut ramp = options.adaptive.then(|| Ramp::new(connections, 0, Instant::now()));
     // One connection is still worth running here when an earlier run left a
     // split file behind: only this code knows which parts of it are filled.
     if connections < 2 && !resuming {
@@ -395,7 +405,7 @@ pub async fn fetch(
                     .filter(|len| *len < total)
                     .unwrap_or(0)
             };
-            initial_layout(total, already, connections)
+            initial_layout(total, already, ramp.as_ref().map_or(connections, |ramp| ramp.open))
         }
     };
 
@@ -432,14 +442,25 @@ pub async fn fetch(
     let mut tracker = SpeedTracker::new(start_received);
     let mut reported = start_received;
     emit(on_progress, &tracker, total, shared.board().progress());
+    let mut opened = match ramp.as_mut() {
+        Some(ramp) => {
+            *ramp = Ramp::new(connections, start_received, Instant::now());
+            ramp.open
+        }
+        None => connections,
+    };
     log_info!(
         "segmented",
-        "{} bytes over up to {connections} connections ({} already on disk)",
+        "{} bytes over {} connections ({} already on disk)",
         total,
+        match &ramp {
+            Some(_) => format!("{opened} to start with, up to {connections}"),
+            None => format!("up to {connections}"),
+        },
         start_received
     );
 
-    let mut workers: FuturesUnordered<_> = (0..connections as usize)
+    let mut workers: FuturesUnordered<_> = (0..opened as usize)
         .map(|id| worker(id, &shared))
         .collect();
     let mut ticker = tokio::time::interval(REPORT_INTERVAL);
@@ -472,6 +493,18 @@ pub async fn fetch(
                 reported = received;
                 emit(on_progress, &tracker, total, map);
 
+                if let Some(ramp) = ramp.as_mut() {
+                    let refused = shared.turned_away.load(Ordering::Relaxed) > 0;
+                    let more = ramp.step(received, total.saturating_sub(received), refused, Instant::now());
+                    for id in opened..opened + more {
+                        workers.push(worker(id as usize, &shared));
+                    }
+                    if more > 0 {
+                        log_debug!("segmented", "faster with more: {} connections now", opened + more);
+                    }
+                    opened += more;
+                }
+
                 if last_saved.elapsed() >= SAVE_INTERVAL && saving.as_ref().is_none_or(|job| job.is_finished()) {
                     // Off this task, which drives every connection: a flush can
                     // take a hard disk most of a second, and not one of them
@@ -499,9 +532,9 @@ pub async fn fetch(
     // Every connection refused says nothing about how many the host takes:
     // that is a network going down as often as a host saying no.
     let turned_away = shared.turned_away.load(Ordering::Relaxed);
-    if turned_away > 0 && turned_away < connections {
+    if turned_away > 0 && turned_away < opened {
         if let Some(accepts) = options.host_accepts {
-            accepts(connections - turned_away);
+            accepts(opened - turned_away);
         }
     }
 
@@ -528,6 +561,58 @@ pub async fn fetch(
     http::finalize(&part_path, options.target)?;
     let _ = std::fs::remove_file(&state_path);
     Ok(Some(total))
+}
+
+/// How an automatic transfer settles on its number of connections.
+///
+/// Many hosts pace each connection, so more of them are faster -- until the
+/// line is full or the host starts refusing, after which more only cost
+/// handshakes and risk being turned away. Rather than guess which a host is,
+/// the transfer starts with [`RAMP_START`] and measures: after each
+/// [`RAMP_WINDOW`] the connections are doubled if the last doubling made it
+/// at least [`RAMP_GAIN`] times faster, and left as they are for good
+/// otherwise, or once the host refuses one, or near the end of the file.
+#[derive(Debug)]
+pub struct Ramp {
+    cap: u32,
+    pub open: u32,
+    since: Instant,
+    at: u64,
+    before: Option<f64>,
+    settled: bool,
+}
+
+impl Ramp {
+    pub fn new(cap: u32, received: u64, now: Instant) -> Self {
+        let cap = cap.max(1);
+        let open = RAMP_START.min(cap);
+        Self { cap, open, since: now, at: received, before: None, settled: open >= cap }
+    }
+
+    /// How many connections to open now, given `received` bytes so far and
+    /// `left` still to fetch.
+    pub fn step(&mut self, received: u64, left: u64, refused: bool, now: Instant) -> u32 {
+        let elapsed = now.saturating_duration_since(self.since);
+        if self.settled || elapsed < RAMP_WINDOW {
+            return 0;
+        }
+        let rate = received.saturating_sub(self.at) as f64 / elapsed.as_secs_f64();
+        self.since = now;
+        self.at = received;
+        let paid = self.before.is_none_or(|before| rate >= before * RAMP_GAIN);
+        if refused || left < RAMP_MIN_LEFT || !paid || self.open >= self.cap {
+            self.settled = true;
+            return 0;
+        }
+        let next = (self.open * 2).min(self.cap);
+        let more = next - self.open;
+        self.open = next;
+        self.before = Some(rate);
+        if self.open >= self.cap {
+            self.settled = true;
+        }
+        more
+    }
 }
 
 #[derive(Default)]
@@ -919,4 +1004,39 @@ mod tests {
         assert_eq!(loaded.segments, segments);
         let _ = std::fs::remove_file(&path);
     }
+
+    #[test]
+    fn an_automatic_transfer_doubles_while_it_pays_and_stops_when_it_does_not() {
+        let start = Instant::now();
+        let at = |secs: u64| start + Duration::from_secs(secs);
+        let mut ramp = Ramp::new(16, 0, start);
+        assert_eq!(ramp.open, 2);
+        // Not before a whole window has been measured.
+        assert_eq!(ramp.step(MIB, 100 * MIB, false, at(1)), 0);
+        // 2 connections: 1 MiB/s. Worth trying 4.
+        assert_eq!(ramp.step(2 * MIB, 100 * MIB, false, at(2)), 2);
+        // 4 connections: 2 MiB/s, twice as fast. Worth trying 8.
+        assert_eq!(ramp.step(6 * MIB, 90 * MIB, false, at(4)), 4);
+        // 8 connections: barely faster. It stays at 8 from here on.
+        assert_eq!(ramp.step(10 * MIB + MIB / 10, 80 * MIB, false, at(6)), 0);
+        assert_eq!(ramp.open, 8);
+        assert_eq!(ramp.step(40 * MIB, 50 * MIB, false, at(8)), 0);
+    }
+
+    #[test]
+    fn an_automatic_transfer_holds_on_a_refusal_near_the_end_and_at_its_cap() {
+        let start = Instant::now();
+        let later = start + Duration::from_secs(2);
+        let mut refused = Ramp::new(16, 0, start);
+        assert_eq!(refused.step(4 * MIB, 100 * MIB, true, later), 0);
+        let mut ending = Ramp::new(16, 0, start);
+        assert_eq!(ending.step(4 * MIB, 4 * MIB, false, later), 0);
+        let mut small = Ramp::new(4, 0, start);
+        assert_eq!(small.step(4 * MIB, 100 * MIB, false, later), 2);
+        assert_eq!(small.step(20 * MIB, 80 * MIB, false, later + Duration::from_secs(2)), 0);
+        assert_eq!(small.open, 4);
+        // A cap of one or two is already where it starts.
+        assert_eq!(Ramp::new(2, 0, start).step(4 * MIB, 100 * MIB, false, later), 0);
+    }
+
 }

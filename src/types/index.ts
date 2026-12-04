@@ -196,6 +196,11 @@ export interface DownloadRequest {
    * over. Null for everything else: a link pasted into Home needs no headers.
    */
   source?: SourceContext | null;
+  /**
+   * How many connections a file may be split over. Null: automatic, a few
+   * and more while they help. 1 keeps it to one.
+   */
+  connections?: number | null;
 }
 
 /**

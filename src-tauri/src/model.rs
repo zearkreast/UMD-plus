@@ -410,6 +410,11 @@ pub struct DownloadRequest {
     /// handed it over. `None` for everything typed or pasted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<SourceContext>,
+    /// How many connections this download may split a file over. `None` is
+    /// automatic: a few, and more only while they make it faster, up to the
+    /// setting. `Some(1)` keeps it to one; any other number is used as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connections: Option<u32>,
 }
 
 /// Where a link came from when the browser extension handed it over: the tab

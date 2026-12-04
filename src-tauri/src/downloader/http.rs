@@ -78,6 +78,10 @@ pub struct FetchOptions<'a> {
     /// How many connections the transfer may open. One keeps it on the
     /// single-connection path.
     pub connections: u32,
+    /// Start with a few connections and add more only while they make the
+    /// transfer faster, up to `connections`; see `segmented::Ramp`. Off, it
+    /// opens all of them at once.
+    pub adaptive: bool,
     /// The budget to draw on. `None` is no limit.
     pub throttle: Option<&'a Throttle>,
     /// Told how many connections a host served when it turned some away.

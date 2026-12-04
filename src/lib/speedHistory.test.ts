@@ -68,6 +68,20 @@ describe('the chart of it', () => {
     expect(speedChart(samples, 60_000, 600, 100).stalls).toEqual([[200, 60]]);
   });
 
+  it('says what the minute averaged and its peak, apart from the scale', () => {
+    const samples = [
+      { at: 0, bps: 3 * MB },
+      { at: 1000, bps: 0 },
+      { at: 2000, bps: 2 * MB },
+      { at: 3000, bps: 3 * MB },
+    ];
+    const chart = speedChart(samples, 3000, 600, 100);
+    expect(chart.average).toBe(2 * MB);
+    expect(chart.peak).toBe(3 * MB);
+    // The scale is a round figure above the peak, not a reading.
+    expect(chart.top).toBe(5 * MB);
+  });
+
   it('draws nothing from a single reading', () => {
     expect(speedChart([{ at: 0, bps: MB }], 1000, 600, 100).line).toBe('');
   });

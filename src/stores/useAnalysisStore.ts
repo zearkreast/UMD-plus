@@ -33,6 +33,8 @@ export interface DownloadOptions {
   embedSubtitles: boolean;
   /** Also write each chapter as a file of its own. */
   splitChapters: boolean;
+  /** Connections to split a file over. Null: automatic. */
+  connections: number | null;
 }
 
 interface AnalysisState {
@@ -85,6 +87,7 @@ const DEFAULT_OPTIONS: DownloadOptions = {
   subtitleLanguage: null,
   embedSubtitles: false,
   splitChapters: false,
+  connections: null,
 };
 
 /**
