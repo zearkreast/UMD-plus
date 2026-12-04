@@ -952,6 +952,7 @@ async fn fetch_subtitle(
     let path = subtitles::fetch(
         subtitles::FetchTarget {
             page: metadata.stream_page(),
+            file: track.url.as_deref(),
             language: &track.language,
             headers,
             stem: &stem,

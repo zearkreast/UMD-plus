@@ -118,6 +118,8 @@ export interface SubtitleTrack {
   name: string | null;
   /** Speech recognition or machine translation rather than a person. */
   automatic: boolean;
+  /** Set when a page named the file: the app fetches it, not the engine. */
+  url?: string | null;
 }
 
 /** One song of an album or playlist. */

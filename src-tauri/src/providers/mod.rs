@@ -19,6 +19,7 @@ pub mod direct;
 pub mod engine;
 pub mod generic;
 pub mod instagram;
+pub mod page_subtitles;
 pub mod photos;
 pub mod spotify;
 pub mod words;
@@ -147,7 +148,7 @@ pub async fn analyze_with_source(
     let refusal = match analyze_link(url, settings, source).await {
         Err(AppError::Canceled) => return Err(AppError::Canceled),
         Err(err) => err,
-        found => return found,
+        Ok(metadata) => return Ok(page_subtitles::complete(metadata, source, settings).await),
     };
     // A post picked from a page that cannot be read here can still be had as
     // the file the browser was showing, asked for as the browser asked.
@@ -159,7 +160,10 @@ pub async fn analyze_with_source(
     };
     log_info!("providers", "{} could not be read ({refusal}); taking the file the browser showed", url);
     let fallback = detect::unwrapped(fallback).unwrap_or_else(|| fallback.to_string());
-    analyze_link(&fallback, settings, Some(&rest)).await.map_err(|_| refusal)
+    match analyze_link(&fallback, settings, Some(&rest)).await {
+        Ok(metadata) => Ok(page_subtitles::complete(metadata, Some(&rest), settings).await),
+        Err(_) => Err(refusal),
+    }
 }
 
 async fn analyze_link(

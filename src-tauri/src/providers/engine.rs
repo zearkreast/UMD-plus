@@ -1098,11 +1098,11 @@ fn parse_subtitles(node: &Value) -> Vec<SubtitleTrack> {
 
     let mut subtitles: Vec<SubtitleTrack> = languages("subtitles")
         .into_iter()
-        .map(|(language, name)| SubtitleTrack { language, name, automatic: false })
+        .map(|(language, name)| SubtitleTrack { language, name, automatic: false, url: None })
         .collect();
     for (language, name) in languages("automatic_captions") {
         if !subtitles.iter().any(|track| track.language == language) {
-            subtitles.push(SubtitleTrack { language, name, automatic: true });
+            subtitles.push(SubtitleTrack { language, name, automatic: true, url: None });
         }
     }
     subtitles
@@ -2397,8 +2397,8 @@ mod tests {
         assert_eq!(
             meta.subtitles,
             vec![
-                SubtitleTrack { language: "tr".into(), name: Some("Türkçe".into()), automatic: false },
-                SubtitleTrack { language: "en-orig".into(), name: Some("English (Original)".into()), automatic: true },
+                SubtitleTrack { language: "tr".into(), name: Some("Türkçe".into()), automatic: false, url: None },
+                SubtitleTrack { language: "en-orig".into(), name: Some("English (Original)".into()), automatic: true, url: None },
             ]
         );
     }

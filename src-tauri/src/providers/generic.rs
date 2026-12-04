@@ -13,7 +13,7 @@ use regex::Regex;
 
 use crate::error::{AppError, AppResult};
 use crate::model::{FormatKind, MediaFormat, MediaKind, MediaMetadata, SourceContext, WatermarkSupport};
-use crate::providers::detect;
+use crate::providers::{detect, page_subtitles};
 use crate::settings::Settings;
 
 pub const PROVIDER_ID: &str = "generic";
@@ -187,7 +187,11 @@ impl GenericProvider {
             music: None,
             listing: false,
             list_url: None,
-            subtitles: Vec::new(),
+            subtitles: if media_kind == MediaKind::Video {
+                page_subtitles::find(&body, &final_url)
+            } else {
+                Vec::new()
+            },
             file_tags: Default::default(),
         })
     }
@@ -270,7 +274,7 @@ fn push_format(formats: &mut Vec<MediaFormat>, candidate: &str, base: &str, kind
 }
 
 /// Resolve a possibly-relative URL against the page it came from.
-fn absolutize(candidate: &str, base: &str) -> Option<String> {
+pub(crate) fn absolutize(candidate: &str, base: &str) -> Option<String> {
     let candidate = candidate.trim();
     if candidate.is_empty() {
         return None;
