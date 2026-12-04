@@ -140,6 +140,7 @@ async fn downloads_a_direct_file_and_writes_it_whole() {
             target: &target,
             low_resource: false,
             connections: 8,
+            adaptive: false,
             throttle: None,
             host_accepts: None,
         },
@@ -205,6 +206,7 @@ async fn recovers_from_an_interruption_against_a_live_host() {
                 target: &target,
                 low_resource: false,
                 connections: 1,
+                adaptive: false,
                 throttle: None,
                 host_accepts: None,
             },
@@ -237,6 +239,7 @@ async fn recovers_from_an_interruption_against_a_live_host() {
             target: &target,
             low_resource: false,
             connections: 1,
+            adaptive: false,
             throttle: None,
             host_accepts: None,
         },
@@ -374,6 +377,7 @@ async fn downloads_a_spotify_song_as_that_song() {
         subtitle_language: None,
         embed_subtitles: false,
         split_chapters: false,
+        connections: None,
         source: None,
     };
     providers::remember_analysis(&request.url, &settings, &album);
@@ -467,6 +471,7 @@ async fn a_video_arrives_with_its_subtitles_chapters_tags_and_cover() {
         subtitle_language: Some("en".into()),
         embed_subtitles,
         split_chapters: false,
+        connections: None,
         source: None,
     };
 
@@ -620,6 +625,7 @@ async fn a_tiktok_video_whose_best_picture_is_silent_downloads_with_its_sound() 
             subtitle_language: None,
             embed_subtitles: false,
             split_chapters: false,
+            connections: None,
             source: None,
         };
         let mut last_received = 0u64;

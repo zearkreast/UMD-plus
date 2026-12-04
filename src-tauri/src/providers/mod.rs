@@ -711,6 +711,7 @@ mod tests {
             subtitle_language: None,
             embed_subtitles: false,
             split_chapters: false,
+            connections: None,
             source: None,
         }
     }

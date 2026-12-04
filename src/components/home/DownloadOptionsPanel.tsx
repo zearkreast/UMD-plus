@@ -66,6 +66,9 @@ interface DownloadOptionsPanelProps {
 
 const MODE_ICONS = { video: Video, audio: Music, image: ImageIcon } as const;
 
+/** What a file may be split over: automatic, one connection, or a number. */
+const CONNECTION_CHOICES = ['auto', '1', '2', '4', '8', '16'] as const;
+
 export function DownloadOptionsPanel({
   metadata,
   options,
@@ -359,6 +362,23 @@ export function DownloadOptionsPanel({
                   })
                 }
               />
+              <Dropdown
+                label={t('options.connections')}
+                value={options.connections == null ? 'auto' : String(options.connections)}
+                options={CONNECTION_CHOICES.map((choice) => ({
+                  value: choice,
+                  label:
+                    choice === 'auto'
+                      ? t('options.connectionsAuto')
+                      : choice === '1'
+                        ? t('options.connectionsOff')
+                        : t('options.connectionsCount', { n: Number(choice) }),
+                }))}
+                onChange={(choice) => onChange({ connections: choice === 'auto' ? null : Number(choice) })}
+              />
+              <p className="-mt-1.5 px-0.5 text-[12px] leading-snug text-fg-muted">
+                {t(options.connections == null ? 'options.connectionsAutoHint' : 'options.connectionsFixedHint')}
+              </p>
             </div>
           </motion.div>
         )}

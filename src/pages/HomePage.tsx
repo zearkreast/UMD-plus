@@ -356,6 +356,7 @@ export function HomePage({
       // A link from the browser extension is fetched the way its page fetched
       // it, as its analysis was.
       source: handoff?.source ?? null,
+      connections: options.advanced ? options.connections : null,
     };
   };
 

@@ -49,8 +49,12 @@ export interface SpeedChart {
   line: string;
   /** The same shape closed down to the baseline, for the fill under it. */
   area: string;
-  /** The speed the top of the chart stands for. */
+  /** The speed the top of the chart stands for: the scale, not a reading. */
   top: number;
+  /** The mean of the readings shown, pauses included: what the minute averaged. */
+  average: number;
+  /** The fastest reading shown. */
+  peak: number;
   /** Stretches where nothing arrived, as `[x, width]` in the chart's units. */
   stalls: [number, number][];
 }
@@ -78,8 +82,11 @@ export function speedChart(
   height: number,
 ): SpeedChart {
   const shown = samples.filter((sample) => now - sample.at <= SPEED_WINDOW_MS);
-  const top = roundedTop(Math.max(0, ...shown.map((sample) => sample.bps)));
-  if (shown.length < 2) return { line: '', area: '', top, stalls: [] };
+  const peak = Math.max(0, ...shown.map((sample) => sample.bps));
+  const top = roundedTop(peak);
+  // One reading a second, so a plain mean is the time-weighted one.
+  const average = shown.length > 0 ? shown.reduce((sum, sample) => sum + sample.bps, 0) / shown.length : 0;
+  if (shown.length < 2) return { line: '', area: '', top, average, peak, stalls: [] };
 
   const x = (at: number) => Math.max(0, width - ((now - at) / SPEED_WINDOW_MS) * width);
   const y = (bps: number) => height - (Math.min(bps, top) / top) * height;
@@ -103,5 +110,5 @@ export function speedChart(
   }
   if (from != null) stalls.push([x(from), x(shown[shown.length - 1]!.at) - x(from)]);
 
-  return { line, area, top, stalls: stalls.filter(([, wide]) => wide > 0) };
+  return { line, area, top, average, peak, stalls: stalls.filter(([, wide]) => wide > 0) };
 }

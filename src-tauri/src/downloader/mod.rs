@@ -338,6 +338,20 @@ async fn download_analyzed(
     // Before anything is named after it: the file, the finished task and the
     // history entry all take their title from here.
     let (metadata, plan) = settle(metadata, request)?;
+    // A number chosen for this download stands for both ways of fetching it:
+    // the app's own connections and the engine's pieces of a stream.
+    let chosen;
+    let settings = match request.connections {
+        Some(count) => {
+            chosen = Settings {
+                connections_per_download: count.clamp(1, segmented::MAX_CONNECTIONS),
+                ..settings.clone()
+            };
+            &chosen
+        }
+        None => settings,
+    };
+    let adaptive = request.connections.is_none();
     let headers = request
         .source
         .as_ref()
@@ -385,7 +399,7 @@ async fn download_analyzed(
         run_via_engine(task_id, &plan, &metadata, &headers, page_url, request.source.as_ref(), settings, &control, &mut aggregate, on_update, temp_dir)
             .await?
     } else {
-        match run_natively(task_id, &plan, &metadata, settings, &control, &mut aggregate, on_update, temp_dir).await {
+        match run_natively(task_id, &plan, &metadata, settings, adaptive, &control, &mut aggregate, on_update, temp_dir).await {
             Ok(path) => path,
             // A CDN that refuses a plain ranged GET is not necessarily refusing
             // us: several hosts only serve a stream to the session that
@@ -530,11 +544,13 @@ async fn download_analyzed(
 }
 
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)]
 async fn run_natively(
     task_id: &str,
     plan: &DownloadPlan,
     metadata: &MediaMetadata,
     settings: &Settings,
+    adaptive: bool,
     control: &Arc<TaskControl>,
     aggregate: &mut Aggregator,
     on_update: UpdateSink<'_>,
@@ -555,7 +571,7 @@ async fn run_natively(
         aggregate.enter(stage, stage_index);
         let path = ffmpeg::intermediate_path(temp_dir, task_id, "v", &format.container);
         let written =
-            fetch_format(&client, format, metadata.stream_page(), &path, settings, control, aggregate, on_update)
+            fetch_format(&client, format, metadata.stream_page(), &path, settings, adaptive, control, aggregate, on_update)
                 .await?;
         aggregate.finish_stage(written);
         video_path = Some(path);
@@ -566,7 +582,7 @@ async fn run_natively(
         aggregate.enter(DownloadStage::Audio, stage_index);
         let path = ffmpeg::intermediate_path(temp_dir, task_id, "a", &format.container);
         let written =
-            fetch_format(&client, format, metadata.stream_page(), &path, settings, control, aggregate, on_update)
+            fetch_format(&client, format, metadata.stream_page(), &path, settings, adaptive, control, aggregate, on_update)
                 .await?;
         aggregate.finish_stage(written);
         audio_path = Some(path);
@@ -822,12 +838,14 @@ fn referer_for(page_url: &str) -> Option<String> {
 }
 
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)]
 async fn fetch_format(
     client: &reqwest::Client,
     format: &MediaFormat,
     page_url: &str,
     target: &Path,
     settings: &Settings,
+    adaptive: bool,
     control: &Arc<TaskControl>,
     aggregate: &mut Aggregator,
     on_update: UpdateSink<'_>,
@@ -858,6 +876,7 @@ async fn fetch_format(
             target,
             low_resource: settings.low_resource_mode,
             connections: host_limits::allowed(url, settings.connections_per_download),
+            adaptive,
             throttle: Some(throttle::shared()),
             host_accepts: Some(&host_accepts),
         },
@@ -1370,6 +1389,7 @@ mod tests {
             subtitle_language: None,
             embed_subtitles: false,
             split_chapters: false,
+            connections: None,
             source,
         }
     }

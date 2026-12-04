@@ -211,6 +211,7 @@ where
             target,
             low_resource: false,
             connections,
+            adaptive: false,
             throttle,
             host_accepts,
         },
@@ -265,6 +266,42 @@ async fn a_split_download_is_byte_exact_and_really_runs_in_parallel() {
     assert!(!segmented::state_path(&target).exists(), "the sidecar goes with the part file");
     assert!(server.peak() >= 4, "only {} connections ever ran at once", server.peak());
     assert_eq!(server.active.load(Ordering::SeqCst), 0);
+    std::fs::remove_file(&target).unwrap();
+}
+
+/// Automatic: two connections first, more once they are measured to help --
+/// here a host that paces each connection, so doubling them doubles the speed
+/// -- and never all eight at once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_automatic_download_adds_connections_only_once_they_pay() {
+    let server = start_server(Config {
+        cap: None,
+        delay: Duration::from_millis(80),
+    });
+    let target = scratch("seg-ramp.bin");
+    let client = net::client(&Settings::default()).unwrap();
+    let written = http::fetch(
+        &client,
+        http::FetchOptions {
+            url: &server.url(),
+            headers: &[],
+            target: &target,
+            low_resource: false,
+            connections: 8,
+            adaptive: true,
+            throttle: None,
+            host_accepts: None,
+        },
+        TaskControl::shared(),
+        &mut |_| {},
+    )
+    .await
+    .expect("download should succeed");
+
+    assert_eq!(written as usize, BODY_LEN);
+    assert_eq!(std::fs::read(&target).unwrap(), body());
+    let peak = server.peak();
+    assert!((3..=4).contains(&peak), "{peak} connections at once: it should have grown past two and stopped near the end");
     std::fs::remove_file(&target).unwrap();
 }
 
