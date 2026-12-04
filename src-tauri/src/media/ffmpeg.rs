@@ -454,8 +454,14 @@ pub fn embed_args(input: &Path, output: &Path, extras: &Embedding<'_>) -> Vec<St
         }
         args.extend([format!("-disposition:v:{stream}"), "attached_pic".into()]);
     }
-    if let Some((_, language)) = subtitle {
-        if let Some(codec) = subtitle_codec(&target) {
+    if let Some((path, language)) = subtitle {
+        // Matroska keeps `.ass` styling; anything else is converted.
+        let styled = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("ass") || e.eq_ignore_ascii_case("ssa"));
+        let codec = if target == "mkv" && styled { Some("ass") } else { subtitle_codec(&target) };
+        if let Some(codec) = codec {
             args.extend(["-c:s".into(), codec.into()]);
         }
         if let Some(tag) = subtitle_language_tag(language) {
@@ -2009,6 +2015,12 @@ mod tests {
 
         assert_eq!(subtitle_codec("mkv"), Some("srt"));
         assert_eq!(subtitle_codec("avi"), None);
+
+        let styled = Embedding { subtitle: Some((Path::new("s.ass"), "tr")), ..Embedding::default() };
+        let text = embed_args(Path::new("v.mkv"), Path::new("o.mkv"), &styled).join(" ");
+        assert!(text.contains("-c:s ass"), "an .ass script keeps its styling in Matroska: {text}");
+        let text = embed_args(Path::new("v.mp4"), Path::new("o.mp4"), &styled).join(" ");
+        assert!(text.contains("-c:s mov_text"), "{text}");
     }
 
     #[test]

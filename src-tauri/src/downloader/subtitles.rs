@@ -4,6 +4,9 @@
 //! be asked for them along the way. One short engine run that downloads nothing
 //! else serves both paths the same.
 //!
+//! A track a page named by address is fetched over the app's own connections
+//! instead: the engine has no reader for that site.
+//!
 //! They are an extra: anything that goes wrong here costs the subtitles, never
 //! the video.
 
@@ -18,7 +21,10 @@ use crate::{log_info, process, tools};
 /// A stuck host cannot hold a finished video back for longer than this.
 const RUN_LIMIT: Duration = Duration::from_secs(60);
 
-const EXTENSIONS: &[&str] = &["srt", "vtt", "ass", "ttml", "srv3", "json3"];
+const EXTENSIONS: &[&str] = &["srt", "vtt", "ass", "ssa", "ttml", "srv3", "json3"];
+
+/// Fonts embedded in an `.ass` file make it large.
+const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
 
 /// The track to fetch for a language: that one exactly, or else a form of it,
 /// a person's ahead of a machine's. A list is asked for "en" before any of its
@@ -38,6 +44,8 @@ pub fn pick<'a>(tracks: &'a [SubtitleTrack], wanted: &str) -> Option<&'a Subtitl
 
 pub struct FetchTarget<'a> {
     pub page: &'a str,
+    /// The file itself, when the track has an address of its own.
+    pub file: Option<&'a str>,
     pub language: &'a str,
     pub headers: &'a [(String, String)],
     /// The name is this, a dot, the language and the format.
@@ -46,6 +54,19 @@ pub struct FetchTarget<'a> {
 
 /// Fetch one track, and say where it landed.
 pub async fn fetch(target: FetchTarget<'_>, settings: &Settings) -> Option<PathBuf> {
+    if let Some(file) = target.file {
+        return match tokio::time::timeout(RUN_LIMIT, fetch_file(file, &target, settings)).await {
+            Ok(Ok(path)) => Some(path),
+            Ok(Err(reason)) => {
+                log_info!("subtitles", "the file could not be had: {reason}");
+                None
+            }
+            Err(_) => {
+                log_info!("subtitles", "gave up after {} seconds", RUN_LIMIT.as_secs());
+                None
+            }
+        };
+    }
     let binary = tools::engine_path()?;
     let args = fetch_args(&target, engine::base_args(settings), tools::ffmpeg_location());
     engine::log_engine_invocation(&args);
@@ -80,6 +101,56 @@ fn fetch_args(target: &FetchTarget<'_>, base: Vec<String>, ffmpeg_location: Opti
     args.extend(engine::header_args(target.headers));
     args.push(target.page.to_string());
     args
+}
+
+/// A page's subtitle address often names no format (`admin-ajax.php?...`), so
+/// the downloaded text decides it.
+async fn fetch_file(url: &str, target: &FetchTarget<'_>, settings: &Settings) -> Result<PathBuf, String> {
+    let client = crate::net::client(settings).map_err(|err| err.to_string())?;
+    let mut response = client
+        .get(url)
+        .headers(crate::net::header_map(target.headers))
+        .send()
+        .await
+        .map_err(|err| err.to_string())?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(format!("HTTP {}", status.as_u16()));
+    }
+    if response.content_length().is_some_and(|length| length > MAX_FILE_BYTES as u64) {
+        return Err("too large to be subtitles".into());
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|err| err.to_string())? {
+        body.extend_from_slice(&chunk);
+        if body.len() > MAX_FILE_BYTES {
+            return Err("too large to be subtitles".into());
+        }
+    }
+    let format = format_of(&body).ok_or("the answer is not a subtitle file")?;
+    let stem = target.stem.file_name().and_then(|name| name.to_str()).ok_or("the file has no name")?;
+    let path = target.stem.with_file_name(format!("{stem}.{}.{format}", target.language));
+    std::fs::write(&path, &body).map_err(|err| err.to_string())?;
+    Ok(path)
+}
+
+/// None for anything else, most often an error page.
+fn format_of(body: &[u8]) -> Option<&'static str> {
+    let head = String::from_utf8_lossy(&body[..body.len().min(4096)]);
+    let text = head.trim_start_matches('\u{feff}').trim_start();
+    if text.starts_with("WEBVTT") {
+        return Some("vtt");
+    }
+    if text.get(..13).is_some_and(|start| start.eq_ignore_ascii_case("[script info]")) {
+        let older = text.lines().any(|line| {
+            line.trim().strip_prefix("ScriptType:").is_some_and(|kind| kind.trim().eq_ignore_ascii_case("v4.00"))
+        });
+        return Some(if older { "ssa" } else { "ass" });
+    }
+    let mut lines = text.lines().map(str::trim);
+    let numbered = lines.next().is_some_and(|line| !line.is_empty() && line.chars().all(|ch| ch.is_ascii_digit()));
+    let timed = lines.next().is_some_and(|line| line.contains("-->") && line.contains(':'));
+    (numbered && timed).then_some("srt")
 }
 
 fn written(stem: &Path) -> Option<PathBuf> {
@@ -122,6 +193,7 @@ mod tests {
             language: language.into(),
             name: None,
             automatic,
+            url: None,
         }
     }
 
@@ -145,6 +217,7 @@ mod tests {
         let headers = vec![("Referer".to_string(), "https://site.example/".to_string())];
         let target = FetchTarget {
             page: "https://site.example/watch/5",
+            file: None,
             language: "tr",
             headers: &headers,
             stem: Path::new("temp/dl_1.subtitle"),
@@ -165,6 +238,16 @@ mod tests {
 
         let plain = fetch_args(&target, Vec::new(), None);
         assert!(!plain.iter().any(|arg| arg == "--convert-subs"), "there is nothing to convert with");
+    }
+
+    #[test]
+    fn a_file_from_a_page_is_known_by_its_text() {
+        assert_eq!(format_of("\u{feff}[Script Info]\r\nScriptType: v4.00+\r\n".as_bytes()), Some("ass"));
+        assert_eq!(format_of(b"[Script Info]\nScriptType: v4.00\n"), Some("ssa"));
+        assert_eq!(format_of(b"WEBVTT\n\n00:01.000 --> 00:02.000\nMerhaba"), Some("vtt"));
+        assert_eq!(format_of(b"1\r\n00:00:01,000 --> 00:00:02,000\r\nMerhaba\r\n"), Some("srt"));
+        assert_eq!(format_of(b"<!doctype html><title>403</title>"), None);
+        assert_eq!(format_of(b"0"), None);
     }
 
     #[test]

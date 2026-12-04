@@ -269,6 +269,9 @@ pub struct SubtitleTrack {
     pub name: Option<String>,
     /// Speech recognition or machine translation rather than a person.
     pub automatic: bool,
+    /// Set when a page named the file: the app fetches it, not the engine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 /// One song of an album or playlist, as the interface lists it.
