@@ -641,7 +641,8 @@ describe('rows', () => {
       userAgent: UA,
       thumbnail: 'https://site.example/poster.jpg',
     });
-    assert.deepEqual(Object.keys(row.payload), PAYLOAD_FIELDS);
+    // A fallback rides only beside a post picked from a page.
+    assert.deepEqual(Object.keys(row.payload), PAYLOAD_FIELDS.filter((field) => field !== 'fallback'));
     for (const key of Object.keys(row.payload)) assert.ok(PAYLOAD_FIELDS.includes(key), key);
   });
 
@@ -670,6 +671,32 @@ describe('pickedRow', () => {
     assert.equal(row.payload.kind, 'page');
     assert.equal(row.thumbnail, 'https://pbs.twimg.com/amplify_video_thumb/1/img/a.jpg');
     assert.deepEqual(row.meta, { label: 'site', site: 'X', parts: [] });
+  });
+
+  test('a picked post carries the file the browser showed, when it has an address', () => {
+    const state = { url: 'https://www.reddit.com/r/videos/', items: [] };
+    const video = pick({
+      tag: 'video',
+      href: state.url,
+      src: 'https://packaged-media.redd.it/abc/pb/m2-res_720p.mp4?m=DASHPlaylist.mpd&v=1&e=1795000000&s=f00',
+      links: ['https://www.reddit.com/r/videos/comments/1y0hltk/a_title/'],
+    });
+    const { row } = pickedRow(state, [frame({ href: state.url })], video, { userAgent: UA });
+    assert.equal(row.payload.url, 'https://www.reddit.com/r/videos/comments/1y0hltk/a_title/');
+    assert.match(row.payload.fallback, /^https:\/\/packaged-media\.redd\.it\/abc\/pb\/m2-res_720p\.mp4/);
+
+    const gif = pick({
+      tag: 'image',
+      href: state.url,
+      src: 'https://i.redd.it/3wo5zwtydw2i1.gif',
+      links: ['https://www.reddit.com/r/videos/comments/1y0hltk/a_title/'],
+    });
+    assert.equal(pickedRow(state, [], gif).row.payload.fallback, 'https://i.redd.it/3wo5zwtydw2i1.gif');
+
+    // A player's blob: address is nothing the app can fetch.
+    const feed = { url: 'https://x.com/home', items: [] };
+    const blob = pick({ tag: 'video', href: feed.url, src: 'blob:https://x.com/1', links: ['https://x.com/a/status/1790000000000000001'] });
+    assert.equal(pickedRow(feed, [frame({ href: feed.url })], blob).row.payload.fallback, undefined);
   });
 
   test('a picture under an overlay on Instagram is the post its link names', () => {

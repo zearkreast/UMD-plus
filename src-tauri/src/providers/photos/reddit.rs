@@ -55,11 +55,31 @@ pub async fn analyze(url: &str, settings: &Settings) -> AppResult<Option<MediaMe
         }
     };
 
+    let address = format!("https://www.reddit.com/comments/{id}/.json?raw_json=1");
+    // Reddit answers a signed-out reader 403 for most posts now, and an
+    // adult one always: the account the browser lends is asked with first.
+    let account = crate::bridge::site_cookie_header(settings, crate::bridge::Site::Reddit, &address);
+    if let Some(account) = account {
+        let response = client
+            .get(&address)
+            .header(ACCEPT, "application/json")
+            .header(COOKIE, format!("{account}; over18=1"))
+            .send()
+            .await?;
+        if response.status().is_success() {
+            let body = response.text().await?;
+            let listing: Value = serde_json::from_str(&body).map_err(|err| {
+                AppError::Parse(format!("Reddit answered with something other than the post: {err}"))
+            })?;
+            return Ok(parse_listing(&listing, url));
+        }
+    }
+
     let mut fresh = false;
     loop {
         let cookies = session(&client, settings, fresh).await?;
         let response = client
-            .get(format!("https://www.reddit.com/comments/{id}/.json?raw_json=1"))
+            .get(&address)
             .header(ACCEPT, "application/json")
             .header(COOKIE, format!("{cookies}; over18=1"))
             .send()

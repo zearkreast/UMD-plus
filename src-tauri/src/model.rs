@@ -435,6 +435,11 @@ pub struct SourceContext {
     /// asked for again. See [`crate::providers::captured`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub playlists: Vec<CapturedPlaylist>,
+    /// The file the browser itself was showing when a post was picked from a
+    /// page: the picture, or the video it played. Taken when the post cannot
+    /// be read or downloaded, with the headers above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback_url: Option<String>,
 }
 
 /// One playlist as the browser received it.

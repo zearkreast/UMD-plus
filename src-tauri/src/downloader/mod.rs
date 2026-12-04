@@ -209,7 +209,10 @@ pub async fn execute(
         Err(err) => Err(err),
     };
     let result = match item {
-        Ok(item) => download_analyzed(task_id, request, settings, control, on_update, &temp_dir, item).await,
+        Ok(item) => {
+            download_analyzed(task_id, request, settings, Arc::clone(&control), &mut *on_update, &temp_dir, item)
+                .await
+        }
         Err(err) => Err(err),
     };
     // The streams it named may be what failed; a retry has to look again. A
@@ -217,7 +220,51 @@ pub async fn execute(
     if matches!(&result, Err(err) if !matches!(err, AppError::Canceled)) {
         providers::forget_analysis(&request.url);
     }
-    result
+    match result {
+        Err(err) if worth_the_fallback(&err) => match fallback_request(request) {
+            Some(fallback) => {
+                log_info!(
+                    "downloader",
+                    "task {task_id}: the post could not be downloaded ({err}); taking the file the browser showed"
+                );
+                Box::pin(execute(task_id, &fallback, settings, control, on_update))
+                    .await
+                    .map_err(|_| err)
+            }
+            None => Err(err),
+        },
+        other => other,
+    }
+}
+
+/// Whether a failed download is one the browser's own file might get past:
+/// not one that stopped for the user, the disk or a missing tool.
+fn worth_the_fallback(err: &AppError) -> bool {
+    !matches!(
+        err,
+        AppError::Canceled
+            | AppError::DiskFull
+            | AppError::Permission(_)
+            | AppError::FfmpegMissing
+            | AppError::EngineMissing
+    )
+}
+
+/// The same download, of the file the browser showed for the picked post, or
+/// `None` when the browser sent none. It goes with the page's headers and
+/// without a second fallback, and as the whole of that file rather than one
+/// item of the post.
+fn fallback_request(request: &DownloadRequest) -> Option<DownloadRequest> {
+    let source = request.source.as_ref()?;
+    let fallback = source.fallback_url.clone().filter(|fallback| *fallback != request.url)?;
+    Some(DownloadRequest {
+        url: providers::detect::unwrapped(&fallback).unwrap_or(fallback),
+        entry: None,
+        video_format_id: None,
+        audio_format_id: None,
+        source: Some(SourceContext { fallback_url: None, ..source.clone() }),
+        ..request.clone()
+    })
 }
 
 /// What [`execute`] would fetch for `request`, worked out the way it works it

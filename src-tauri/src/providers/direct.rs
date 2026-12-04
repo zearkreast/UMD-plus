@@ -25,8 +25,10 @@ impl DirectProvider {
     /// dedicated platform, so a Reddit page ending in `.mp4` still goes to the
     /// engine, which knows how to read the post around it.
     pub fn can_handle(&self, url: &str) -> bool {
-        detect::classify(url)
-            .is_some_and(|info| info.direct_extension.is_some() && info.platform == PlatformId::Generic)
+        detect::classify(url).is_some_and(|info| {
+            info.direct_extension.is_some()
+                && (info.platform == PlatformId::Generic || detect::is_media_host(&info.host))
+        })
     }
 
     pub async fn analyze(

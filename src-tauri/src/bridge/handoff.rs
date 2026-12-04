@@ -70,6 +70,8 @@ pub struct Handoff {
     pub thumbnail: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub playlists: Vec<CapturedPlaylist>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback: Option<String>,
     /// Unix seconds, stamped by the host when it accepted the link.
     pub received_at: i64,
 }
@@ -132,6 +134,7 @@ impl Handoff {
                 origin: given(&self.origin),
                 user_agent: given(&self.user_agent),
                 playlists: self.playlists.clone(),
+                fallback_url: given(&self.fallback),
             }),
         }
     }
@@ -184,6 +187,9 @@ pub fn validate(download: &Download, received_at: i64) -> Result<Handoff, &'stat
         user_agent,
         thumbnail,
         playlists: usable_playlists(&download.playlists),
+        // Only ever a second chance, so one that is not a web address is
+        // dropped rather than the link refused.
+        fallback: web_address(download.fallback.as_deref()).ok().flatten(),
         received_at,
     })
 }
@@ -393,6 +399,7 @@ mod tests {
             user_agent: None,
             thumbnail: None,
             playlists: Vec::new(),
+            fallback: None,
             received_at,
         }
     }
@@ -611,8 +618,27 @@ mod tests {
             user_agent: Some("Mozilla/5.0".into()),
             thumbnail: Some("https://cdn.example.com/poster.jpg".into()),
             playlists: Vec::new(),
+            fallback: None,
             received_at: 1_790_000_000,
         }
+    }
+
+    #[test]
+    fn a_fallback_that_is_not_a_web_address_is_dropped_not_refused() {
+        let kept = validate(&wire(serde_json::json!({ "fallback": "https://i.redd.it/a.gif" })), 0).unwrap();
+        assert_eq!(kept.fallback.as_deref(), Some("https://i.redd.it/a.gif"));
+        let dropped = validate(&wire(serde_json::json!({ "fallback": "blob:https://x.com/1" })), 0).unwrap();
+        assert_eq!(dropped.fallback, None);
+    }
+
+    #[test]
+    fn a_picked_file_rides_along_as_the_fallback() {
+        let handed = Handoff {
+            fallback: Some("https://packaged-media.redd.it/a.mp4?m=1".into()),
+            ..stream()
+        };
+        let source = handed.to_request(&defaults()).source.unwrap();
+        assert_eq!(source.fallback_url.as_deref(), Some("https://packaged-media.redd.it/a.mp4?m=1"));
     }
 
     #[test]

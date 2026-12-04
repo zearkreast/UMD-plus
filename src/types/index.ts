@@ -212,6 +212,8 @@ export interface SourceContext {
   userAgent?: string | null;
   /** What the page's player was answered, for playlists no one can re-read. */
   playlists?: CapturedPlaylist[];
+  /** The file the browser showed for a picked post, taken if the post fails. */
+  fallbackUrl?: string | null;
 }
 
 /** One playlist as the browser received it. */
@@ -240,6 +242,8 @@ export interface Handoff {
   userAgent: string | null;
   thumbnail: string | null;
   playlists?: CapturedPlaylist[];
+  /** The file the picked element showed, for a post the app cannot read. */
+  fallback?: string;
   /** Seconds since the epoch, stamped by the host. */
   receivedAt: number;
 }

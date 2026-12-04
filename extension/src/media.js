@@ -38,6 +38,7 @@ export const PAYLOAD_FIELDS = [
   'origin',
   'userAgent',
   'thumbnail',
+  'fallback',
 ];
 
 const HLS_TYPES = new Set([
@@ -675,6 +676,7 @@ export function toPayload(raw) {
     origin: origin && origin.origin === raw.origin ? raw.origin : undefined,
     userAgent: agentOk ? raw.userAgent : undefined,
     thumbnail: web(raw.thumbnail),
+    fallback: web(raw.fallback),
   };
   for (const field of PAYLOAD_FIELDS) {
     if (out[field] === undefined) delete out[field];
@@ -1119,6 +1121,18 @@ function postOf(pick) {
   );
 }
 
+// The file the picked element itself shows: the picture, or what the player
+// plays when that is an address of its own (a `blob:` one means nothing to
+// the app). Sent beside a post as its fallback, for when the app cannot read
+// the post or fetch what the post names -- the browser had this file already.
+export function shownFile(pick, postUrl) {
+  const src = typeof pick?.src === 'string' ? pick.src : '';
+  if (!isHttpUrl(src) || src === postUrl) return undefined;
+  if (pick.tag === 'image') return src;
+  const found = classify({ url: src, type: 'media' });
+  return found && found !== 'segment' && found !== 'noise' ? dedupeKey(src) : undefined;
+}
+
 const TIKTOK_PLAYER = /^xgwrapper-\d+-(\d{6,25})$/;
 const TIKTOK_PROFILE = /^\/@([\w.-]+)\/?$/;
 
@@ -1177,10 +1191,10 @@ export function pickedRow(state, reported = [], pick = null, { userAgent = '' } 
       payload: status === 'ready' ? fields.payload : null,
     },
   });
-  const offer = ({ locked = false, referer, origin, ...fields }) => {
+  const offer = ({ locked = false, referer, origin, fallback, ...fields }) => {
     const title = fields.title ?? pageTitle;
     const thumbnail = fields.thumbnail ?? picture;
-    const payload = toPayload({ url: fields.url, kind: fields.kind, title, pageUrl, referer, origin, userAgent: agent, thumbnail });
+    const payload = toPayload({ url: fields.url, kind: fields.kind, title, pageUrl, referer, origin, userAgent: agent, thumbnail, fallback });
     if (!payload) return entry('unavailable');
     return entry(locked ? 'protected' : 'ready', { ...fields, title, thumbnail, payload });
   };
@@ -1197,6 +1211,7 @@ export function pickedRow(state, reported = [], pick = null, { userAgent = '' } 
       url: post.url,
       thumbnail: picture || (here ? ogImage : ''),
       meta: { label: 'site', site: post.site, parts: [] },
+      fallback: shownFile(pick, post.url),
     });
   }
 

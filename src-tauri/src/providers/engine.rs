@@ -136,6 +136,17 @@ impl EngineProvider {
             }
         }
 
+        // The site's own session refused is not the end of it: a session the
+        // site has stopped honouring, or one it serves a post differently to,
+        // still leaves the post as anyone sees it. Asked once more with none;
+        // what the session run said stands if that fails too.
+        if own_session && matches!(&result, Err(err) if !matches!(err, AppError::Canceled)) {
+            let plain = run_engine(&engine, &args, url, None).await?;
+            if let Ok(found) = interpret(&plain, url) {
+                result = Ok(found);
+            }
+        }
+
         if let (false, Err(refusal)) = (own_session, &result) {
             if let Some(session) = session_for(refusal, url, settings) {
                 let jar = session.path().to_string_lossy().into_owned();

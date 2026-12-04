@@ -217,6 +217,47 @@ pub fn is_audio_extension(ext: &str) -> bool {
     AUDIO_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str())
 }
 
+/// Hosts that serve a social site's files themselves, rather than its pages.
+/// A link to one is the file, and is fetched as one, whichever site it
+/// belongs to: every host under redd.it but the short-link domain itself
+/// (i., v., preview., packaged-media.), every one under twimg.com, and
+/// Instagram's and Facebook's.
+const MEDIA_HOST_SUFFIXES: &[&str] = &["redd.it", "twimg.com", "cdninstagram.com", "fbcdn.net"];
+
+pub fn is_media_host(host: &str) -> bool {
+    MEDIA_HOST_SUFFIXES
+        .iter()
+        .any(|known| host.ends_with(&format!(".{known}")))
+}
+
+/// The file a link really stands for, when the link is only a way of showing
+/// it: Reddit's picture viewer (`reddit.com/media?url=<file>`), which is what
+/// a picture in a Reddit post links to, and X's picture address, which names
+/// its format in the query (`pbs.twimg.com/media/<id>?format=jpg&name=small`)
+/// and is asked for here at full size. `None` for every other link.
+pub fn unwrapped(raw: &str) -> Option<String> {
+    let url = reqwest::Url::parse(raw.trim()).ok()?;
+    let host = url.host_str()?.to_ascii_lowercase();
+
+    if (host == "reddit.com" || host.ends_with(".reddit.com")) && url.path() == "/media" {
+        let inner = url.query_pairs().find(|(key, _)| key == "url")?.1.into_owned();
+        let parsed = reqwest::Url::parse(&inner).ok()?;
+        return matches!(parsed.scheme(), "http" | "https").then_some(inner);
+    }
+
+    if host == "pbs.twimg.com" && url.path().starts_with("/media/") && !url.path().contains('.') {
+        let format = url.query_pairs().find(|(key, _)| key == "format")?.1.to_ascii_lowercase();
+        if !IMAGE_EXTENSIONS.contains(&format.as_str()) {
+            return None;
+        }
+        // The original is kept only as it was uploaded. WebP is X's smaller
+        // copy of a JPEG, and at full size it answers 404.
+        let format = if format == "webp" { "jpg".to_string() } else { format };
+        return Some(format!("https://pbs.twimg.com{}.{format}?name=orig", url.path()));
+    }
+    None
+}
+
 pub fn is_image_extension(ext: &str) -> bool {
     IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str())
 }
@@ -350,5 +391,40 @@ mod tests {
     fn unknown_extensions_are_not_direct() {
         assert!(classify("https://cdn.test/file.exe").unwrap().direct_extension.is_none());
         assert!(classify("https://cdn.test/page").unwrap().direct_extension.is_none());
+    }
+
+    #[test]
+    fn a_viewer_link_is_the_file_it_shows() {
+        assert_eq!(
+            unwrapped("https://www.reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fsflz42q9h72i1.png")
+                .as_deref(),
+            Some("https://i.redd.it/sflz42q9h72i1.png")
+        );
+        assert_eq!(
+            unwrapped("https://pbs.twimg.com/media/HXk_T7cWcAAEUL9?format=webp&name=medium").as_deref(),
+            Some("https://pbs.twimg.com/media/HXk_T7cWcAAEUL9.jpg?name=orig")
+        );
+        assert_eq!(unwrapped("https://www.reddit.com/media?url=javascript%3Aalert(1)"), None);
+        assert_eq!(unwrapped("https://www.reddit.com/r/pics/comments/abc/"), None);
+        assert_eq!(unwrapped("https://pbs.twimg.com/media/X.jpg?name=small"), None);
+        assert_eq!(unwrapped("https://pbs.twimg.com/media/X?format=exe"), None);
+    }
+
+    #[test]
+    fn a_social_site_s_file_hosts_are_files() {
+        let files = [
+            "i.redd.it",
+            "packaged-media.redd.it",
+            "pbs.twimg.com",
+            "video.twimg.com",
+            "scontent-ams2-1.cdninstagram.com",
+            "scontent.xx.fbcdn.net",
+        ];
+        for host in files {
+            assert!(is_media_host(host), "{host}");
+        }
+        for host in ["redd.it", "reddit.com", "x.com", "instagram.com", "notfbcdn.net"] {
+            assert!(!is_media_host(host), "{host}");
+        }
     }
 }
