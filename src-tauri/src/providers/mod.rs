@@ -142,6 +142,31 @@ pub async fn analyze_with_source(
     settings: &Settings,
     source: Option<&SourceContext>,
 ) -> AppResult<MediaMetadata> {
+    let unwrapped = detect::unwrapped(url);
+    let url = unwrapped.as_deref().unwrap_or(url);
+    let refusal = match analyze_link(url, settings, source).await {
+        Err(AppError::Canceled) => return Err(AppError::Canceled),
+        Err(err) => err,
+        found => return found,
+    };
+    // A post picked from a page that cannot be read here can still be had as
+    // the file the browser was showing, asked for as the browser asked.
+    let Some((fallback, rest)) = source.and_then(|source| {
+        let fallback = source.fallback_url.as_deref().filter(|fallback| *fallback != url)?;
+        Some((fallback, SourceContext { fallback_url: None, ..source.clone() }))
+    }) else {
+        return Err(refusal);
+    };
+    log_info!("providers", "{} could not be read ({refusal}); taking the file the browser showed", url);
+    let fallback = detect::unwrapped(fallback).unwrap_or_else(|| fallback.to_string());
+    analyze_link(&fallback, settings, Some(&rest)).await.map_err(|_| refusal)
+}
+
+async fn analyze_link(
+    url: &str,
+    settings: &Settings,
+    source: Option<&SourceContext>,
+) -> AppResult<MediaMetadata> {
     let info = detect::classify(url)
         .ok_or_else(|| AppError::InvalidUrl(format!("not an http(s) address: {url}")))?;
 

@@ -293,7 +293,17 @@ pub fn own_first(session_first: bool, site: Site) -> bool {
 /// to `url`, by the same rules as `other_lease`, and with only the cookies
 /// whose domain `url`'s host is under: the header goes to that host alone.
 pub fn other_cookie_header(settings: &Settings, url: &str) -> Option<String> {
-    let lease = other_lease(settings, url, None)?;
+    cookie_header(other_lease(settings, url, None)?, url)
+}
+
+/// `site`'s own session as a `Cookie` header for a request of the app's own
+/// to `url`, when the browser lends one, with only the cookies `url`'s host is
+/// under.
+pub fn site_cookie_header(settings: &Settings, site: Site, url: &str) -> Option<String> {
+    cookie_header(lease(settings, site)?, url)
+}
+
+fn cookie_header(lease: CookieLease, url: &str) -> Option<String> {
     let host = reqwest::Url::parse(url).ok()?.host_str()?.to_ascii_lowercase();
     let text = std::fs::read_to_string(lease.path()).ok()?;
     let pairs: Vec<String> = cookies::read(&text)

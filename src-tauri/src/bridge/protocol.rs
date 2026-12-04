@@ -391,6 +391,9 @@ pub struct Download {
     /// cannot be asked for again.
     #[serde(default)]
     pub playlists: Vec<CapturedPlaylist>,
+    /// The file the picked element showed, for a post the app cannot read.
+    #[serde(default)]
+    pub fallback: Option<String>,
 }
 
 /// Who is speaking. Present on every request so the host can bind, and check,

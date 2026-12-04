@@ -98,8 +98,17 @@ pub async fn run(
     drop(other);
     let refusal = match first {
         Ok(size) => return Ok(size),
-        // The site's own session was behind this attempt already.
-        Err(err) if own_session => return Err(AppError::after_session(err)),
+        Err(AppError::Canceled) => return Err(AppError::Canceled),
+        // The site's own session was behind this attempt already. The file
+        // may still be one anyone can fetch, so it is tried once without;
+        // what the session run said stands if that fails too.
+        Err(err) if own_session => {
+            return match attempt(&options, settings, &control, on_progress, None).await {
+                Ok(size) => Ok(size),
+                Err(AppError::Canceled) => Err(AppError::Canceled),
+                Err(_) => Err(AppError::after_session(err)),
+            };
+        }
         Err(err) => err,
     };
 
