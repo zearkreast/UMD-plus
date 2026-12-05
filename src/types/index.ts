@@ -150,6 +150,45 @@ export interface SongCandidate {
   confidence: MatchConfidence;
 }
 
+export type SubtitleSource = 'openSubtitles' | 'subdl';
+
+/** Subtitles picked from a subtitle site; see `ExternalSubtitle` in `model.rs`. */
+export interface ExternalSubtitle {
+  source: SubtitleSource;
+  id: string;
+  language: string;
+  episode?: number | null;
+}
+
+export interface SubtitleQuery {
+  query: string;
+  year: number | null;
+  season: number | null;
+  episode: number | null;
+  /** ISO 639-1, as `tr`. */
+  language: string;
+}
+
+export interface SubtitleHit {
+  subtitle: ExternalSubtitle;
+  /** The release it was timed to. */
+  release: string;
+  title: string | null;
+  year: number | null;
+  season: number | null;
+  episode: number | null;
+  downloads: number | null;
+  trusted: boolean;
+  /** Translated by a machine rather than a person. */
+  machine: boolean;
+  hearingImpaired: boolean;
+}
+
+export interface SubtitleSearch {
+  hits: SubtitleHit[];
+  failures: { source: SubtitleSource; message: string }[];
+}
+
 export type LyricsMode = 'off' | 'embed' | 'file' | 'both';
 
 export type MatchConfidence = 'guess' | 'likely' | 'exact' | 'picked';
@@ -233,6 +272,8 @@ export interface DownloadRequest {
   subtitleLanguage?: string | null;
   /** Write them into the video rather than beside it. */
   embedSubtitles?: boolean;
+  /** Subtitles picked from a subtitle site, in place of the video's own. */
+  externalSubtitle?: ExternalSubtitle | null;
   /** Also write each chapter as a file of its own, in a folder beside it. */
   splitChapters?: boolean;
   /**
@@ -786,6 +827,11 @@ export interface Settings {
   saveCover: boolean;
   /** Where a song's lyrics from LRCLIB go. */
   lyrics?: LyricsMode;
+  /** Keys for the subtitle sites; empty leaves a site out. */
+  opensubtitlesApiKey?: string;
+  opensubtitlesUsername?: string;
+  opensubtitlesPassword?: string;
+  subdlApiKey?: string;
   /** On a phone, start downloads only off mobile data. */
   wifiOnly: boolean;
   /** Take the parts SponsorBlock marks out of a YouTube download. */

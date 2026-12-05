@@ -1536,6 +1536,7 @@ mod tests {
             audio_language: audio_language.map(str::to_string),
             collection: None,
             subtitle_language: None,
+            external_subtitle: None,
             embed_subtitles: false,
             split_chapters: false,
             connections: None,

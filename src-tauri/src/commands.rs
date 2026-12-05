@@ -461,6 +461,15 @@ pub async fn choose_song(
     Ok(Some(metadata))
 }
 
+/// Subtitles for a film or an episode, from every subtitle site with a key set.
+#[tauri::command]
+pub async fn search_subtitles(
+    state: State<'_, AppState>,
+    query: crate::model::SubtitleQuery,
+) -> AppResult<crate::model::SubtitleSearch> {
+    providers::subsearch::search(&query, &state.settings()).await
+}
+
 #[tauri::command]
 pub async fn get_thumbnail(state: State<'_, AppState>, url: String) -> AppResult<String> {
     cache::thumbnail_data_url(&url, &state.settings()).await

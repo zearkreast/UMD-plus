@@ -23,6 +23,7 @@ pub mod page_subtitles;
 pub mod photos;
 pub mod lyrics;
 pub mod spotify;
+pub mod subsearch;
 pub mod words;
 pub mod ytmusic;
 
@@ -740,6 +741,7 @@ mod tests {
             audio_language: None,
             collection: None,
             subtitle_language: None,
+            external_subtitle: None,
             embed_subtitles: false,
             split_chapters: false,
             connections: None,

@@ -792,7 +792,70 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
           onChange={(checked) => void update({ subscriptionNotify: checked })}
         />
       </SettingGroup>
+
+      <SubtitleSitesGroup settings={settings} update={update} />
     </>
+  );
+}
+
+type SiteField = 'opensubtitlesApiKey' | 'opensubtitlesUsername' | 'opensubtitlesPassword' | 'subdlApiKey';
+
+/** The subtitle sites' keys, saved as each field is left rather than as it is typed. */
+function SubtitleSitesGroup({ settings, update }: { settings: Settings; update: UpdateFn }) {
+  const { t } = useTranslation();
+  const field = (key: SiteField, title: TranslationKey, hint: TranslationKey | null, secret: boolean) => (
+    <SettingRow
+      title={t(title)}
+      description={hint ? t(hint) : undefined}
+      stacked={IS_MOBILE}
+      control={
+        <div className={controlWidth('w-[260px]')}>
+          <SiteInput
+            value={settings[key] ?? ''}
+            secret={secret}
+            label={t(title)}
+            onCommit={(value) => void update({ [key]: value.trim() })}
+          />
+        </div>
+      }
+    />
+  );
+
+  return (
+    <SettingGroup title={t('settings.subtitleSites')} description={t('settings.subtitleSitesHint')}>
+      {field('opensubtitlesApiKey', 'settings.opensubtitlesKey', 'settings.opensubtitlesKeyHint', true)}
+      {field('opensubtitlesUsername', 'settings.opensubtitlesUser', 'settings.opensubtitlesAccountHint', false)}
+      {field('opensubtitlesPassword', 'settings.opensubtitlesPassword', null, true)}
+      {field('subdlApiKey', 'settings.subdlKey', 'settings.subdlKeyHint', true)}
+    </SettingGroup>
+  );
+}
+
+function SiteInput({
+  value,
+  secret,
+  label,
+  onCommit,
+}: {
+  value: string;
+  secret: boolean;
+  label: string;
+  onCommit: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <TextInput
+      type={secret ? 'password' : 'text'}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        if (draft !== value) onCommit(draft);
+      }}
+      autoComplete="off"
+      spellCheck={false}
+      aria-label={label}
+    />
   );
 }
 
