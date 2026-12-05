@@ -35,6 +35,8 @@ import type {
   QueueOutlook,
   Settings,
   SongCandidate,
+  SubtitleQuery,
+  SubtitleSearch,
   SongInfo,
   SourceContext,
   ToolInstallProgress,
@@ -157,6 +159,8 @@ export interface SongChoice {
   /** The download to run again with it. Without one, the song is analysed again. */
   taskId: string | null;
 }
+
+export const searchSubtitles = (query: SubtitleQuery) => invoke<SubtitleSearch>('search_subtitles', { query });
 
 export const chooseSong = (choice: SongChoice) => invoke<MediaMetadata | null>('choose_song', { ...choice });
 

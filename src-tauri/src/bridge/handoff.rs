@@ -123,6 +123,7 @@ impl Handoff {
             audio_language: None,
             collection: None,
             subtitle_language: None,
+            external_subtitle: None,
             embed_subtitles: false,
             split_chapters: false,
             connections: None,

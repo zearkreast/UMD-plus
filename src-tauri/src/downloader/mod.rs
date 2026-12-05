@@ -513,12 +513,27 @@ async fn download_analyzed(
         _ => produced,
     };
 
-    let subtitle = match request.subtitle_language.as_deref().filter(|_| plan.video.is_some()) {
-        Some(wanted) => {
+    let subtitle = match (request.external_subtitle.as_ref(), request.subtitle_language.as_deref()) {
+        _ if plan.video.is_none() => None,
+        (Some(picked), _) => {
+            on_update(aggregate.processing(DownloadStage::Finalizing, Some(96.0)));
+            let stem = temp_dir.join(format!("{task_id}.subtitle"));
+            match crate::providers::subsearch::fetch(picked, &stem, settings).await {
+                Ok(path) => Some(FetchedSubtitle {
+                    path,
+                    language: picked.language.clone(),
+                }),
+                Err(err) => {
+                    log_info!("downloader", "task {task_id}: the picked subtitles could not be had: {err}");
+                    None
+                }
+            }
+        }
+        (None, Some(wanted)) => {
             on_update(aggregate.processing(DownloadStage::Finalizing, Some(96.0)));
             fetch_subtitle(task_id, &metadata, wanted, &headers, settings, temp_dir).await
         }
-        None => None,
+        (None, None) => None,
     };
     on_update(aggregate.processing(DownloadStage::Finalizing, Some(97.0)));
     // A song was written with its own tags above, and a picture is its own file.
@@ -1467,6 +1482,7 @@ mod tests {
             audio_language: None,
             collection: None,
             subtitle_language: None,
+            external_subtitle: None,
             embed_subtitles: false,
             split_chapters: false,
             connections: None,

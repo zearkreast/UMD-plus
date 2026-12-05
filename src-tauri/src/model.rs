@@ -456,6 +456,10 @@ pub struct DownloadRequest {
     /// whole list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subtitle_language: Option<String>,
+    /// Subtitles picked from a subtitle site, fetched in place of the video's
+    /// own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_subtitle: Option<ExternalSubtitle>,
     /// Write them into the video rather than beside it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub embed_subtitles: bool,
@@ -1556,4 +1560,71 @@ pub struct ExtensionFolder {
     pub version: Option<String>,
     /// The signed Firefox add-on beside the folder, when there is one.
     pub firefox_path: Option<String>,
+}
+
+/// A site subtitles are searched on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SubtitleSource {
+    OpenSubtitles,
+    Subdl,
+}
+
+/// Subtitles picked from a subtitle site for a download.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExternalSubtitle {
+    pub source: SubtitleSource,
+    /// OpenSubtitles' file id, or SubDL's path to the archive.
+    pub id: String,
+    pub language: String,
+    /// The episode to take from an archive that holds a whole season.
+    #[serde(default)]
+    pub episode: Option<u32>,
+}
+
+/// What to search subtitles by.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubtitleQuery {
+    pub query: String,
+    pub year: Option<u32>,
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    /// ISO 639-1, as `tr` or `en`.
+    pub language: String,
+}
+
+/// One subtitle file a site offers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubtitleHit {
+    pub subtitle: ExternalSubtitle,
+    /// The release it was timed to, which says whether it will line up.
+    pub release: String,
+    pub title: Option<String>,
+    pub year: Option<u32>,
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    pub downloads: Option<u64>,
+    /// Uploaded by someone the site vouches for.
+    pub trusted: bool,
+    /// Translated by a machine rather than a person.
+    pub machine: bool,
+    pub hearing_impaired: bool,
+}
+
+/// What every site that was asked found, and what each that failed said.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubtitleSearch {
+    pub hits: Vec<SubtitleHit>,
+    pub failures: Vec<SubtitleFailure>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubtitleFailure {
+    pub source: SubtitleSource,
+    pub message: String,
 }

@@ -110,6 +110,18 @@ pub struct Settings {
     /// Find a song's lyrics on LRCLIB, and where to put them.
     #[serde(default)]
     pub lyrics: LyricsMode,
+    /// Keys for the subtitle sites, each from the user's own account there.
+    /// Empty leaves that site out.
+    #[serde(default)]
+    pub opensubtitles_api_key: String,
+    /// An OpenSubtitles account raises its daily downloads. Empty downloads
+    /// without one.
+    #[serde(default)]
+    pub opensubtitles_username: String,
+    #[serde(default)]
+    pub opensubtitles_password: String,
+    #[serde(default)]
+    pub subdl_api_key: String,
     /// On a phone, start downloads only on a connection that does not count
     /// its data. Means nothing on a desktop, which is not asked.
     #[serde(default)]
@@ -220,6 +232,10 @@ impl Default for Settings {
             session_first: false,
             save_cover: false,
             lyrics: LyricsMode::default(),
+            opensubtitles_api_key: String::new(),
+            opensubtitles_username: String::new(),
+            opensubtitles_password: String::new(),
+            subdl_api_key: String::new(),
             wifi_only: false,
             skip_sponsors: false,
             subscription_interval_hours: default_subscription_interval(),
