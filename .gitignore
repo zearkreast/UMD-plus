@@ -41,5 +41,6 @@ extension-full.zip
 # LLM files
 settings.local.json
 CLAUDE.md
+GEMINI.md
 HANDOFF.md
 .claude
