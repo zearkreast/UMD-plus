@@ -496,6 +496,12 @@ export const en = {
   'settings.skipSponsors': 'Skip sponsored parts',
   'settings.skipSponsorsHint':
     'In YouTube videos, the sponsor, self-promotion and "subscribe" parts the community has marked in SponsorBlock are cut out after the download. The video\'s id is sent to SponsorBlock for this.',
+  'settings.lyrics': 'Song lyrics',
+  'settings.lyricsHint': 'Lyrics of a song from Spotify are looked up on LRCLIB, timed line by line where they can be.',
+  'settings.lyricsOff': 'Off',
+  'settings.lyricsEmbed': 'Into the file',
+  'settings.lyricsFile': 'As an .lrc file beside it',
+  'settings.lyricsBoth': 'Both',
   'settings.saveCover': 'Keep the cover as a picture',
   'settings.saveCoverHint': 'The cover of a video or a song is saved beside the file, under the same name.',
   'settings.connectionsCapped': 'Low resource mode is on, so at most two are used.',

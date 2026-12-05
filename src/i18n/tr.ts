@@ -489,6 +489,12 @@ export const tr: Record<TranslationKey, string> = {
   'settings.skipSponsors': 'Sponsor bölümlerini atla',
   'settings.skipSponsorsHint':
     'YouTube videolarında topluluğun SponsorBlock ile işaretlediği sponsor, tanıtım ve "abone ol" bölümleri indirdikten sonra kesilir. Bunun için videonun kimliği SponsorBlock\'a sorulur.',
+  'settings.lyrics': 'Şarkı sözleri',
+  'settings.lyricsHint': "Spotify'dan gelen şarkıların sözleri LRCLIB'de aranır; bulunabildiğinde satır satır zamanlı gelir.",
+  'settings.lyricsOff': 'Kapalı',
+  'settings.lyricsEmbed': 'Dosyanın içine',
+  'settings.lyricsFile': 'Yanına .lrc dosyası olarak',
+  'settings.lyricsBoth': 'İkisi de',
   'settings.saveCover': 'Kapağı ayrı kaydet',
   'settings.saveCoverHint': 'Videonun ya da şarkının kapak görseli, dosyanın yanına aynı adla kaydedilir.',
   'settings.connectionsCapped': 'Düşük kaynak modu açık, bu yüzden en fazla iki tane kullanılır.',

@@ -47,6 +47,7 @@ import type {
   HotkeyAction,
   QualityPreference,
   LanguageCode,
+  LyricsMode,
   Settings,
   ThemePreference,
   ToolKind,
@@ -696,6 +697,26 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
           description={t('settings.skipSponsorsHint')}
           checked={settings.skipSponsors === true}
           onChange={(checked) => void update({ skipSponsors: checked })}
+        />
+
+        <SettingRow
+          title={t('settings.lyrics')}
+          description={t('settings.lyricsHint')}
+          stacked={IS_MOBILE}
+          control={
+            <div className={controlWidth('w-[220px]')}>
+              <Dropdown
+                value={settings.lyrics ?? 'off'}
+                options={[
+                  { value: 'off', label: t('settings.lyricsOff') },
+                  { value: 'embed', label: t('settings.lyricsEmbed') },
+                  { value: 'file', label: t('settings.lyricsFile') },
+                  { value: 'both', label: t('settings.lyricsBoth') },
+                ]}
+                onChange={(value) => void update({ lyrics: value as LyricsMode })}
+              />
+            </div>
+          }
         />
 
         <ToggleRow

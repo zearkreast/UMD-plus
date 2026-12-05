@@ -20,6 +20,29 @@ pub enum ThemePreference {
     System,
 }
 
+/// Where a song's lyrics go.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LyricsMode {
+    #[default]
+    Off,
+    /// Into the file's own tags.
+    Embed,
+    /// As an `.lrc` file beside it, which players show line by line.
+    File,
+    Both,
+}
+
+impl LyricsMode {
+    pub fn embeds(self) -> bool {
+        matches!(self, Self::Embed | Self::Both)
+    }
+
+    pub fn writes_file(self) -> bool {
+        matches!(self, Self::File | Self::Both)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum HotkeyAction {
@@ -84,6 +107,9 @@ pub struct Settings {
     /// Keep a download's cover as a picture beside it, named after it.
     #[serde(default)]
     pub save_cover: bool,
+    /// Find a song's lyrics on LRCLIB, and where to put them.
+    #[serde(default)]
+    pub lyrics: LyricsMode,
     /// On a phone, start downloads only on a connection that does not count
     /// its data. Means nothing on a desktop, which is not asked.
     #[serde(default)]
@@ -193,6 +219,7 @@ impl Default for Settings {
             quick_download: false,
             session_first: false,
             save_cover: false,
+            lyrics: LyricsMode::default(),
             wifi_only: false,
             skip_sponsors: false,
             subscription_interval_hours: default_subscription_interval(),

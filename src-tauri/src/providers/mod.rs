@@ -21,6 +21,7 @@ pub mod generic;
 pub mod instagram;
 pub mod page_subtitles;
 pub mod photos;
+pub mod lyrics;
 pub mod spotify;
 pub mod words;
 pub mod ytmusic;

@@ -150,6 +150,8 @@ export interface SongCandidate {
   confidence: MatchConfidence;
 }
 
+export type LyricsMode = 'off' | 'embed' | 'file' | 'both';
+
 export type MatchConfidence = 'guess' | 'likely' | 'exact' | 'picked';
 
 /** One language of subtitles a video offers. */
@@ -782,6 +784,8 @@ export interface Settings {
   sessionFirst: boolean;
   /** Keep a download's cover as a picture beside it. */
   saveCover: boolean;
+  /** Where a song's lyrics from LRCLIB go. */
+  lyrics?: LyricsMode;
   /** On a phone, start downloads only off mobile data. */
   wifiOnly: boolean;
   /** Take the parts SponsorBlock marks out of a YouTube download. */
