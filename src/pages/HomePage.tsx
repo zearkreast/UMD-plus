@@ -353,7 +353,8 @@ export function HomePage({
       platform: metadata.platform,
       audioLanguage: options.audioLanguage,
       subtitleLanguage: options.subtitleLanguage,
-      embedSubtitles: options.subtitleLanguage != null && options.embedSubtitles,
+      embedSubtitles: (options.subtitleLanguage != null || options.externalSubtitle != null) && options.embedSubtitles,
+      externalSubtitle: options.mode === 'video' ? (options.externalSubtitle?.subtitle ?? null) : null,
       splitChapters: (metadata.chapterCount ?? 0) > 1 && options.mode !== 'image' && options.splitChapters,
       // A link from the browser extension is fetched the way its page fetched
       // it, as its analysis was.

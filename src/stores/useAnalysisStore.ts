@@ -10,6 +10,7 @@ import type {
   MediaMetadata,
   PlatformId,
   QualityPreference,
+  SubtitleHit,
   WatermarkPreference,
 } from '@/types';
 
@@ -31,6 +32,8 @@ export interface DownloadOptions {
   subtitleLanguage: string | null;
   /** Write them into the video rather than beside it. */
   embedSubtitles: boolean;
+  /** Subtitles picked from a subtitle site, in place of the video's own. */
+  externalSubtitle: SubtitleHit | null;
   /** Also write each chapter as a file of its own. */
   splitChapters: boolean;
   /** Connections to split a file over. Null: automatic. */
@@ -88,6 +91,7 @@ const DEFAULT_OPTIONS: DownloadOptions = {
   audioLanguage: null,
   subtitleLanguage: null,
   embedSubtitles: false,
+  externalSubtitle: null,
   splitChapters: false,
   connections: null,
 };

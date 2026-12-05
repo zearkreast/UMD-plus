@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type Ref } from 'react';
 
+import { SubtitleSearchDialog } from '@/components/home/SubtitleSearchDialog';
 import { useToolInstall } from '@/components/home/useToolInstall';
 import { InstallProgress } from '@/components/settings/ToolCard';
 import { Button } from '@/components/ui/Button';
@@ -106,6 +107,7 @@ export function DownloadOptionsPanel({
   const watermark = watermarkState(metadata);
   const languages = useMemo(() => audioLanguageOptions(metadata), [metadata]);
   const subtitles = useMemo(() => subtitleOptions(metadata), [metadata]);
+  const [findingSubtitles, setFindingSubtitles] = useState(false);
 
   const request = useMemo<DownloadRequest>(
     () => ({
@@ -218,7 +220,7 @@ export function DownloadOptionsPanel({
             label={t('options.subtitles')}
             value={options.subtitleLanguage ?? ''}
             options={subtitles}
-            onChange={(language) => onChange({ subtitleLanguage: language || null })}
+            onChange={(language) => onChange({ subtitleLanguage: language || null, externalSubtitle: null })}
           />
           {options.subtitleLanguage && (
             <Segmented
@@ -232,6 +234,50 @@ export function DownloadOptionsPanel({
               size="sm"
             />
           )}
+        </div>
+      )}
+
+      {options.mode === 'video' && !metadata.listing && !metadata.song && (
+        <div className="mt-3 grid gap-3">
+          <div className="flex items-center gap-3 rounded-[var(--radius-control)] bg-fill px-3 py-2.5">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-medium text-fg">{t('subsearch.row')}</span>
+              <span className="block truncate text-[12px] text-fg-muted">
+                {options.externalSubtitle
+                  ? options.externalSubtitle.release || t('subsearch.unnamed')
+                  : t('subsearch.rowHint')}
+              </span>
+            </span>
+            {options.externalSubtitle && (
+              <Button variant="ghost" size="sm" onClick={() => onChange({ externalSubtitle: null })}>
+                {t('subsearch.remove')}
+              </Button>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => setFindingSubtitles(true)}>
+              {options.externalSubtitle ? t('subsearch.change') : t('subsearch.find')}
+            </Button>
+          </div>
+          {options.externalSubtitle && !options.subtitleLanguage && (
+            <Segmented
+              label={t('options.subtitlePlacement')}
+              value={options.embedSubtitles ? 'embed' : 'file'}
+              options={[
+                { value: 'file', label: t('options.subtitleFile') },
+                { value: 'embed', label: t('options.subtitleEmbed') },
+              ]}
+              onChange={(value) => onChange({ embedSubtitles: value === 'embed' })}
+              size="sm"
+            />
+          )}
+          <SubtitleSearchDialog
+            open={findingSubtitles}
+            onClose={() => setFindingSubtitles(false)}
+            title={metadata.title}
+            onPick={(hit) => {
+              onChange({ externalSubtitle: hit, subtitleLanguage: null });
+              setFindingSubtitles(false);
+            }}
+          />
         </div>
       )}
 

@@ -34,7 +34,7 @@ use crate::model::{
     DownloadProgress, DownloadRequest, DownloadStage, MediaFormat, MediaMetadata,
     MusicTags, PlatformId, SourceContext,
 };
-use crate::settings::Settings;
+use crate::settings::{LyricsMode, Settings};
 use crate::media::ffmpeg;
 use crate::{filename, log_debug, log_info, paths, providers};
 
@@ -484,12 +484,18 @@ async fn download_analyzed(
 
     // A song shared from a music service is named and tagged as that song,
     // not as the upload its sound came from.
-    let produced = match metadata.music.as_ref() {
-        Some(song) if plan.video.is_none() && plan.image.is_none() => {
+    let song = metadata.music.as_ref().filter(|_| plan.video.is_none() && plan.image.is_none());
+    let lyrics = match song {
+        Some(song) if settings.lyrics != LyricsMode::Off => crate::providers::lyrics::find(song, settings).await,
+        _ => None,
+    };
+    let produced = match song {
+        Some(song) => {
             on_update(aggregate.processing(DownloadStage::Finalizing, Some(98.0)));
-            tag_song(task_id, &produced, song, settings, &control, temp_dir).await?
+            let words = lyrics.as_ref().filter(|_| settings.lyrics.embeds()).and_then(|lyrics| lyrics.text());
+            tag_song(task_id, &produced, song, words.as_deref(), settings, &control, temp_dir).await?
         }
-        _ => produced,
+        None => produced,
     };
 
     // Sponsored parts out of a YouTube download, when asked. The chapters
@@ -507,12 +513,27 @@ async fn download_analyzed(
         _ => produced,
     };
 
-    let subtitle = match request.subtitle_language.as_deref().filter(|_| plan.video.is_some()) {
-        Some(wanted) => {
+    let subtitle = match (request.external_subtitle.as_ref(), request.subtitle_language.as_deref()) {
+        _ if plan.video.is_none() => None,
+        (Some(picked), _) => {
+            on_update(aggregate.processing(DownloadStage::Finalizing, Some(96.0)));
+            let stem = temp_dir.join(format!("{task_id}.subtitle"));
+            match crate::providers::subsearch::fetch(picked, &stem, settings).await {
+                Ok(path) => Some(FetchedSubtitle {
+                    path,
+                    language: picked.language.clone(),
+                }),
+                Err(err) => {
+                    log_info!("downloader", "task {task_id}: the picked subtitles could not be had: {err}");
+                    None
+                }
+            }
+        }
+        (None, Some(wanted)) => {
             on_update(aggregate.processing(DownloadStage::Finalizing, Some(96.0)));
             fetch_subtitle(task_id, &metadata, wanted, &headers, settings, temp_dir).await
         }
-        None => None,
+        (None, None) => None,
     };
     on_update(aggregate.processing(DownloadStage::Finalizing, Some(97.0)));
     // A song was written with its own tags above, and a picture is its own file.
@@ -537,6 +558,14 @@ async fn download_analyzed(
     let final_path = finalize(&produced, &final_path)?;
     if let Some(subtitle) = subtitle {
         subtitles::keep_beside(&final_path, &subtitle.path, &subtitle.language);
+    }
+    if let Some(lrc) = lyrics.as_ref().filter(|_| settings.lyrics.writes_file()).and_then(|lyrics| lyrics.lrc()) {
+        let beside = final_path.with_extension("lrc");
+        if !beside.exists() {
+            if let Err(err) = std::fs::write(&beside, lrc) {
+                log_info!("downloader", "task {task_id}: the lyrics were not kept: {err}");
+            }
+        }
     }
     if request.split_chapters && plan.image.is_none() {
         let written = cuts::split_into_chapters(task_id, &final_path, &metadata.file_tags.chapters, &control).await?;
@@ -1096,6 +1125,7 @@ async fn tag_song(
     task_id: &str,
     produced: &Path,
     song: &MusicTags,
+    lyrics: Option<&str>,
     settings: &Settings,
     control: &Arc<TaskControl>,
     temp_dir: &Path,
@@ -1119,7 +1149,7 @@ async fn tag_song(
         produced,
         cover.as_ref().map(|(path, art)| (path.as_path(), *art)),
         &tagged,
-        &song_tags(song),
+        &song_tags(song, lyrics),
     );
     let mut quiet = |_: ffmpeg::FfmpegProgress| {};
     let result = ffmpeg::run_with_progress(&args, None, Arc::clone(control), &mut quiet).await;
@@ -1146,7 +1176,7 @@ async fn tag_song(
 
 /// The tags a song is written with, under the names FFmpeg maps onto each
 /// container's own.
-fn song_tags(song: &MusicTags) -> Vec<(&'static str, String)> {
+fn song_tags(song: &MusicTags, lyrics: Option<&str>) -> Vec<(&'static str, String)> {
     let mut tags = vec![("title", song.title.clone()), ("artist", song.artist_line())];
     if let Some(album) = &song.album {
         tags.push(("album", album.clone()));
@@ -1169,6 +1199,9 @@ fn song_tags(song: &MusicTags) -> Vec<(&'static str, String)> {
     }
     if let Some(label) = &song.label {
         tags.push(("publisher", label.clone()));
+    }
+    if let Some(lyrics) = lyrics {
+        tags.push(("lyrics", lyrics.to_string()));
     }
     // A local file of a playlist has no page of its own.
     if song.page_url.starts_with("https://") && !song.page_url.contains('#') {
@@ -1449,6 +1482,7 @@ mod tests {
             audio_language: None,
             collection: None,
             subtitle_language: None,
+            external_subtitle: None,
             embed_subtitles: false,
             split_chapters: false,
             connections: None,
