@@ -390,6 +390,77 @@ pub async fn analyze_url(
     Ok(metadata)
 }
 
+/// The song a download names: `entry` of the album or playlist at `url`, or
+/// the song at `url` itself.
+async fn song_item(url: &str, entry: Option<u32>, settings: &crate::settings::Settings) -> AppResult<MediaMetadata> {
+    let metadata = match providers::recent_analysis(url, settings) {
+        Some(metadata) => metadata,
+        None => {
+            let metadata = providers::analyze(url, settings).await?;
+            providers::remember_analysis(url, settings, &metadata);
+            metadata
+        }
+    };
+    providers::select_entry(metadata, entry)
+}
+
+/// A song from Spotify, with the recordings it may be, to pick from when the
+/// one found is wrong.
+#[tauri::command]
+pub async fn song_choices(
+    state: State<'_, AppState>,
+    url: String,
+    entry: Option<u32>,
+) -> AppResult<crate::model::MusicTags> {
+    let settings = state.settings();
+    let item = song_item(&url, entry, &settings).await?;
+    providers::spotify::choices(item, &settings).await
+}
+
+/// Keep `choice` as the recording of a song from Spotify, and get it again:
+/// the download `task_id` once more, or, with no task, the song's analysis.
+/// A finished download's file is the wrong song, and goes.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn choose_song(
+    state: State<'_, AppState>,
+    url: String,
+    entry: Option<u32>,
+    choice: String,
+    candidate: Option<crate::model::SongCandidate>,
+    turned_down: Option<String>,
+    task_id: Option<String>,
+) -> AppResult<Option<MediaMetadata>> {
+    let settings = state.settings();
+    let item = song_item(&url, entry, &settings).await?;
+    let page_url = item
+        .music
+        .as_ref()
+        .map(|song| song.page_url.clone())
+        .ok_or_else(|| AppError::Unsupported("this is not a song from Spotify".into()))?;
+    providers::spotify::choose(&page_url, choice.trim(), candidate, turned_down.as_deref(), &settings).await?;
+    // A song's own analysis holds the recording it was matched to.
+    providers::forget_analysis(&url);
+
+    if let Some(id) = task_id {
+        if let Some(task) = state.queue.list().into_iter().find(|task| task.id == id) {
+            if task.status == crate::model::DownloadStatus::Completed {
+                if let Some(path) = task.output_path.as_deref() {
+                    if let Err(err) = std::fs::remove_file(path) {
+                        log_warn!("commands", "the wrong song's file was not removed: {err}");
+                    }
+                }
+            }
+            state.queue.retry(&id);
+        }
+        return Ok(None);
+    }
+
+    let metadata = providers::analyze(&url, &settings).await?;
+    providers::remember_analysis(&url, &settings, &metadata);
+    Ok(Some(metadata))
+}
+
 #[tauri::command]
 pub async fn get_thumbnail(state: State<'_, AppState>, url: String) -> AppResult<String> {
     cache::thumbnail_data_url(&url, &state.settings()).await

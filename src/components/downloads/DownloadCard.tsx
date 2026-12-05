@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUpToLine,
   FolderOpen,
+  ListMusic,
   Pause,
   Play,
   RotateCw,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 
+import { SongPicker } from '@/components/songs/SongPicker';
 import { IconButton } from '@/components/ui/IconButton';
 import { ROW_LINE } from '@/components/ui/ListGroup';
 import { PlatformBadge } from '@/components/ui/PlatformBadge';
@@ -19,7 +21,7 @@ import { Progress } from '@/components/ui/Progress';
 import { SourceLink } from '@/components/ui/SourceLink';
 import { useFileActions } from '@/hooks/useFileActions';
 import { useThumbnail } from '@/hooks/useThumbnail';
-import { errorCopy, useTranslation } from '@/i18n';
+import { errorCopy, errorMessage, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { PROBLEM_TEXT } from '@/lib/fileProblem';
@@ -28,7 +30,7 @@ import { COLLAPSE, LIST_ITEM } from '@/lib/motion';
 import { IS_MOBILE } from '@/lib/platform';
 import { qualityText } from '@/lib/qualityLabel';
 import * as ipc from '@/services/ipc';
-import type { DownloadStage, DownloadTask } from '@/types';
+import type { DownloadStage, DownloadTask, SongCandidate, SongInfo } from '@/types';
 
 interface DownloadCardProps {
   task: DownloadTask;
@@ -114,6 +116,33 @@ export const DownloadCard = memo(function DownloadCard({
   // A row still to finish opens its detail window, as a finished one opens
   // its file.
   const details = onDetails && !isDone && !isAbandoned ? () => onDetails(task.id) : null;
+
+  // A song from Spotify that came out wrong, or not at all, can have its
+  // recording picked by hand and be downloaded again with it.
+  const pickable = task.platform === 'spotify' && (isDone || status === 'failed');
+  const [picking, setPicking] = useState(false);
+  const [song, setSong] = useState<SongInfo | null>(null);
+  const [songError, setSongError] = useState<string | null>(null);
+  const openPicker = () => {
+    setPicking(true);
+    setSong(null);
+    setSongError(null);
+    ipc
+      .songChoices(task.request.url, task.request.entry ?? null)
+      .then(setSong)
+      .catch((error) => setSongError(errorMessage(ipc.toAppError(error), IS_MOBILE)));
+  };
+  const chooseSong = async (choice: string, candidate: SongCandidate | null) => {
+    await ipc.chooseSong({
+      url: task.request.url,
+      entry: task.request.entry ?? null,
+      choice,
+      candidate,
+      turnedDown: song?.matched?.url ?? null,
+      taskId: task.id,
+    });
+    setPicking(false);
+  };
 
   const copy = task.error ? errorCopy(task.error, IS_MOBILE) : null;
   const errorTitle = copy?.title ?? t('downloads.failed');
@@ -362,6 +391,14 @@ export const DownloadCard = memo(function DownloadCard({
               onClick={() => onResume(task.id)}
             />
           )}
+          {pickable && (
+            <IconButton
+              icon={<ListMusic size={15} />}
+              label={t('song.pickAction')}
+              size={ACTION_SIZE}
+              onClick={openPicker}
+            />
+          )}
           {isAbandoned && (
             <IconButton
               icon={<RotateCw size={15} />}
@@ -409,6 +446,17 @@ export const DownloadCard = memo(function DownloadCard({
           )}
         </div>
       </div>
+
+      {pickable && (
+        <SongPicker
+          open={picking}
+          onClose={() => setPicking(false)}
+          song={song}
+          loadError={songError}
+          note={t(isDone ? 'song.pickNoteReplace' : 'song.pickNoteRetry')}
+          onChoose={chooseSong}
+        />
+      )}
 
       <AnimatePresence initial={false}>
         {showError && technical && (

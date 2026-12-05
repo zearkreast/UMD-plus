@@ -206,8 +206,9 @@ pub struct MediaMetadata {
     #[serde(default)]
     pub items: Vec<GalleryItem>,
     /// What a song is, from the service it was shared from. Written into the
-    /// finished file as its tags.
-    #[serde(skip)]
+    /// finished file as its tags. Shown to the interface as `song`, and never
+    /// taken back from it.
+    #[serde(skip_deserializing, rename = "song", skip_serializing_if = "Option::is_none")]
     pub music: Option<MusicTags>,
     /// A playlist or a channel, read as a list of links. `formats` is empty:
     /// nothing is known of an item until its own download reads it, so the
@@ -320,23 +321,75 @@ pub struct GalleryItem {
 }
 
 /// A song as the music service describes it.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MusicTags {
     pub title: String,
     pub artists: Vec<String>,
     pub album: Option<String>,
     pub album_artist: Option<String>,
     pub track_number: Option<u32>,
+    pub disc_number: Option<u32>,
     /// `YYYY` or `YYYY-MM-DD`, as the service gives it.
     pub release_date: Option<String>,
     pub duration_sec: Option<f64>,
     pub cover_url: Option<String>,
+    pub isrc: Option<String>,
+    /// The record label.
+    pub label: Option<String>,
     /// The song's own page on the service.
     pub page_url: String,
     /// The album or playlist it was queued from, which names its folder.
     pub collection: Option<String>,
     /// Where its recording was found. `None` until it has been looked for.
     pub stream_page: Option<String>,
+    /// The recording at `stream_page`, as the search described it.
+    pub matched: Option<SongCandidate>,
+    /// Other recordings the search turned up, best first, to pick from when
+    /// the match is wrong.
+    pub candidates: Vec<SongCandidate>,
+    /// Looked for, and nothing good enough was found.
+    pub not_found: bool,
+}
+
+/// A recording on YouTube that may be a song.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SongCandidate {
+    pub url: String,
+    pub video_id: String,
+    pub title: String,
+    pub artists: String,
+    pub album: Option<String>,
+    pub duration_sec: Option<f64>,
+    pub thumbnail_url: Option<String>,
+    pub kind: CandidateKind,
+    pub confidence: MatchConfidence,
+}
+
+/// What YouTube Music files a result as: the song itself, as the label
+/// published it, or an upload of it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CandidateKind {
+    #[default]
+    Song,
+    Video,
+}
+
+/// How sure the app is that a recording is the song.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MatchConfidence {
+    /// Best of what was found, but nothing vouches for it.
+    #[default]
+    Guess,
+    /// The same name, artist and length.
+    Likely,
+    /// Found by the song's ISRC, or the same album as well.
+    Exact,
+    /// Chosen by the user.
+    Picked,
 }
 
 impl MusicTags {
