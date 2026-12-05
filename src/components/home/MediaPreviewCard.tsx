@@ -8,11 +8,13 @@ import { cn } from '@/lib/cn';
 import { formatCount, formatDuration, formatUploadDate } from '@/lib/format';
 import type { MediaMetadata } from '@/types';
 
-/** The reader's warnings, as `providers/instagram.rs` names them. */
-const INSTAGRAM_WARNINGS: [string, TranslationKey][] = [
+/** The readers' warnings, as `providers/instagram.rs` and `providers/spotify` name them. */
+const READER_WARNINGS: [string, TranslationKey][] = [
   ['instagramSignIn', 'preview.warningInstagramSignIn'],
   ['instagramPartial', 'preview.warningInstagramPartial'],
   ['instagramPaused', 'preview.warningInstagramPaused'],
+  ['spotifyLimited', 'preview.warningSpotifyLimited'],
+  ['spotifyPartial', 'preview.warningSpotifyPartial'],
 ];
 
 /** A fact laid over the thumbnail: the running time, "live", the item count.
@@ -131,11 +133,12 @@ export function MediaPreviewCard({ metadata }: { metadata: MediaMetadata }) {
 
         {/* Notes the source itself could not tell us: that no provider
             recognised the site, so the result is a best-effort read of the
-            page's own tags, or how far an Instagram account was read. */}
+            page's own tags, or how far an Instagram account or a playlist
+            was read. */}
         {metadata.warnings.includes('generic') && (
           <InlineNotice className="mt-3">{t('preview.warningGeneric')}</InlineNotice>
         )}
-        {INSTAGRAM_WARNINGS.filter(([code]) => metadata.warnings.includes(code)).map(([code, key]) => (
+        {READER_WARNINGS.filter(([code]) => metadata.warnings.includes(code)).map(([code, key]) => (
           <InlineNotice key={code} className="mt-3">
             {t(key)}
           </InlineNotice>

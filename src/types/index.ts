@@ -110,7 +110,47 @@ export interface MediaMetadata {
   subtitles?: SubtitleTrack[];
   /** How many chapters the source marks. */
   chapterCount?: number;
+  /** A song shared from a music service, and the recording found for it. */
+  song?: SongInfo | null;
 }
+
+/** A song as the music service describes it; see `MusicTags` in `model.rs`. */
+export interface SongInfo {
+  title: string;
+  artists: string[];
+  album: string | null;
+  albumArtist: string | null;
+  trackNumber: number | null;
+  discNumber: number | null;
+  releaseDate: string | null;
+  durationSec: number | null;
+  coverUrl: string | null;
+  isrc: string | null;
+  label: string | null;
+  pageUrl: string;
+  collection: string | null;
+  streamPage: string | null;
+  matched: SongCandidate | null;
+  candidates: SongCandidate[];
+  /** Looked for, and nothing good enough was found. */
+  notFound: boolean;
+}
+
+/** A recording on YouTube that may be a song. */
+export interface SongCandidate {
+  url: string;
+  videoId: string;
+  title: string;
+  artists: string;
+  album: string | null;
+  durationSec: number | null;
+  thumbnailUrl: string | null;
+  /** The song as the label published it, or an upload of it. */
+  kind: 'song' | 'video';
+  confidence: MatchConfidence;
+}
+
+export type MatchConfidence = 'guess' | 'likely' | 'exact' | 'picked';
 
 /** One language of subtitles a video offers. */
 export interface SubtitleTrack {

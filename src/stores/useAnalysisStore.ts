@@ -71,6 +71,8 @@ interface AnalysisState {
   analyze: (url: string, defaults: Partial<DownloadOptions>, handoff?: HandoffContext) => Promise<void>;
   cancel: () => void;
   reset: () => void;
+  /** The same link read again, as when a song's recording was chosen by hand. */
+  replaceMetadata: (metadata: MediaMetadata) => void;
   setOptions: (patch: Partial<DownloadOptions>) => void;
 }
 
@@ -172,6 +174,16 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
       options: DEFAULT_OPTIONS,
       handoff: null,
     });
+  },
+
+  replaceMetadata: (metadata) => {
+    requestToken += 1;
+    set((state) => ({
+      phase: 'ready',
+      metadata,
+      error: null,
+      options: reconcileOptions(state.options, metadata),
+    }));
   },
 
   setOptions: (patch) => {

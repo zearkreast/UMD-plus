@@ -1157,8 +1157,22 @@ fn song_tags(song: &MusicTags) -> Vec<(&'static str, String)> {
     if let Some(number) = song.track_number {
         tags.push(("track", number.to_string()));
     }
+    if let Some(number) = song.disc_number {
+        tags.push(("disc", number.to_string()));
+    }
     if let Some(date) = &song.release_date {
         tags.push(("date", date.clone()));
+    }
+    // FFmpeg drops these from an M4A, which has no field for them.
+    if let Some(isrc) = &song.isrc {
+        tags.push(("ISRC", isrc.clone()));
+    }
+    if let Some(label) = &song.label {
+        tags.push(("publisher", label.clone()));
+    }
+    // A local file of a playlist has no page of its own.
+    if song.page_url.starts_with("https://") && !song.page_url.contains('#') {
+        tags.push(("comment", song.page_url.clone()));
     }
     tags
 }

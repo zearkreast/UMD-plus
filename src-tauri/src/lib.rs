@@ -275,6 +275,8 @@ pub fn run() {
             commands::check_tool_update,
             commands::detect_platform,
             commands::analyze_url,
+            commands::song_choices,
+            commands::choose_song,
             commands::get_thumbnail,
             commands::summarize_plan,
             commands::list_downloads,

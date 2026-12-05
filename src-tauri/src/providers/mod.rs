@@ -23,6 +23,7 @@ pub mod page_subtitles;
 pub mod photos;
 pub mod spotify;
 pub mod words;
+pub mod ytmusic;
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};

@@ -34,6 +34,8 @@ import type {
   KnownLink,
   QueueOutlook,
   Settings,
+  SongCandidate,
+  SongInfo,
   SourceContext,
   ToolInstallProgress,
   ToolKind,
@@ -137,6 +139,26 @@ export const detectPlatform = (url: string) => invoke<PlatformId>('detect_platfo
 export const analyzeUrl = (url: string, source: SourceContext | null = null) =>
   invoke<MediaMetadata>('analyze_url', { url, source });
 export const getThumbnail = (url: string) => invoke<string>('get_thumbnail', { url });
+
+/** A song from Spotify, with the recordings it may be. `entry` picks a song of an album or playlist. */
+export const songChoices = (url: string, entry: number | null = null) =>
+  invoke<SongInfo>('song_choices', { url, entry });
+
+export interface SongChoice {
+  /** The song's link, or its album's or playlist's with `entry`. */
+  url: string;
+  entry: number | null;
+  /** The recording's YouTube link. */
+  choice: string;
+  /** How a search described it; null for a link pasted by hand. */
+  candidate: SongCandidate | null;
+  /** The recording it replaces, to be left out of its matches from now on. */
+  turnedDown: string | null;
+  /** The download to run again with it. Without one, the song is analysed again. */
+  taskId: string | null;
+}
+
+export const chooseSong = (choice: SongChoice) => invoke<MediaMetadata | null>('choose_song', { ...choice });
 
 /**
  * What the current options would actually download.

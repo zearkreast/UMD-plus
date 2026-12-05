@@ -13,6 +13,7 @@ import { GalleryPicker } from '@/components/home/GalleryPicker';
 import { Hero } from '@/components/home/Hero';
 import { MediaPreviewCard } from '@/components/home/MediaPreviewCard';
 import { PlatformIndicator } from '@/components/home/PlatformIndicator';
+import { SongMatch } from '@/components/home/SongMatch';
 import { TrackList } from '@/components/home/TrackList';
 import { UrlInput, type UrlInputHandle } from '@/components/home/UrlInput';
 import { useToolInstall } from '@/components/home/useToolInstall';
@@ -109,6 +110,7 @@ export function HomePage({
   const setOptions = useAnalysisStore((state) => state.setOptions);
   const analyze = useAnalysisStore((state) => state.analyze);
   const reset = useAnalysisStore((state) => state.reset);
+  const replaceMetadata = useAnalysisStore((state) => state.replaceMetadata);
 
   const tools = useToolsStore((state) => state.tools);
   const checkingTools = useToolsStore((state) => state.checking);
@@ -622,6 +624,10 @@ export function HomePage({
             >
               <MediaPreviewCard metadata={metadata} />
 
+              {metadata.song && (
+                <SongMatch metadata={metadata} song={metadata.song} onChosen={replaceMetadata} />
+              )}
+
               {metadata.listUrl && !metadata.listing && (
                 <NoteRow
                   icon={ListVideo}
@@ -727,31 +733,35 @@ export function HomePage({
                 )}
               </AnimatePresence>
 
-              <DownloadOptionsPanel
-                metadata={metadata}
-                options={options}
-                onChange={setOptions}
-                defaultDownloadDir={settings.downloadDir}
-                submitting={submitting}
-                onDownload={() => void startDownload()}
-                downloadRef={downloadButtonRef}
-                stale={stale}
-                downloadError={enqueueError}
-                downloadLabel={
-                  tracks.length > 0
-                    ? t('action.downloadCount', { n: picked.size })
-                    : pickingItems
-                      ? galleryDownloadLabel(pickable, picked)
-                      : undefined
-                }
-                nothingPicked={
-                  tracks.length > 0 ? picked.size === 0 : pickingItems && pickedCount === 0
-                }
-                // The line describes the first item, which says nothing about
-                // a pick from a post whose items need not be alike, and a list
-                // has read none of its own.
-                showPlan={!pickingItems && !metadata.listing}
-              />
+              {/* A song with no recording found has nothing to download until
+                  one is picked above. */}
+              {!metadata.song?.notFound && (
+                <DownloadOptionsPanel
+                  metadata={metadata}
+                  options={options}
+                  onChange={setOptions}
+                  defaultDownloadDir={settings.downloadDir}
+                  submitting={submitting}
+                  onDownload={() => void startDownload()}
+                  downloadRef={downloadButtonRef}
+                  stale={stale}
+                  downloadError={enqueueError}
+                  downloadLabel={
+                    tracks.length > 0
+                      ? t('action.downloadCount', { n: picked.size })
+                      : pickingItems
+                        ? galleryDownloadLabel(pickable, picked)
+                        : undefined
+                  }
+                  nothingPicked={
+                    tracks.length > 0 ? picked.size === 0 : pickingItems && pickedCount === 0
+                  }
+                  // The line describes the first item, which says nothing about
+                  // a pick from a post whose items need not be alike, and a list
+                  // has read none of its own.
+                  showPlan={!pickingItems && !metadata.listing}
+                />
+              )}
 
               <button
                 type="button"
