@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="{{raw}}/docs/logo.png" width="88" alt="">
+  <img src="{{raw}}/docs/logo.png" width="84" alt="">
 </p>
 
 <h1 align="center">Universal Media Downloader+ {{version}}</h1>
@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="{{download}}/UMD-Plus_x64-setup.exe"><img alt="Windows" src="https://img.shields.io/badge/Windows-%C4%B0ndir-0078D4?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="{{download}}/UMD-Plus_android_arm64.apk"><img alt="Android" src="https://img.shields.io/badge/Android-%C4%B0ndir-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
-  <a href="{{download}}/UMD-Plus_x86_64.pkg.tar.zst"><img alt="Arch Linux" src="https://img.shields.io/badge/Arch%20Linux-%C4%B0ndir-1793D1?style=for-the-badge&logo=archlinux&logoColor=white"></a>
-  <a href="{{download}}/extension-full.zip"><img alt="Tarayıcı eklentisi" src="https://img.shields.io/badge/Eklenti-%C4%B0ndir-ff7a3d?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="{{download}}/UMD-Plus_x64-setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="{{raw}}/docs/assets/dl-windows-tr-dark.svg"><source media="(prefers-color-scheme: light)" srcset="{{raw}}/docs/assets/dl-windows-tr-light.svg"><img src="{{raw}}/docs/assets/dl-windows-tr-dark.svg" width="196" alt="Windows İndir"></picture></a>
+  <a href="{{download}}/UMD-Plus_android_arm64.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="{{raw}}/docs/assets/dl-android-tr-dark.svg"><source media="(prefers-color-scheme: light)" srcset="{{raw}}/docs/assets/dl-android-tr-light.svg"><img src="{{raw}}/docs/assets/dl-android-tr-dark.svg" width="196" alt="Android İndir"></picture></a>
+  <a href="{{download}}/UMD-Plus_x86_64.pkg.tar.zst"><picture><source media="(prefers-color-scheme: dark)" srcset="{{raw}}/docs/assets/dl-arch-tr-dark.svg"><source media="(prefers-color-scheme: light)" srcset="{{raw}}/docs/assets/dl-arch-tr-light.svg"><img src="{{raw}}/docs/assets/dl-arch-tr-dark.svg" width="196" alt="Arch Linux İndir"></picture></a>
+  <a href="{{download}}/extension-full.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="{{raw}}/docs/assets/dl-extension-tr-dark.svg"><source media="(prefers-color-scheme: light)" srcset="{{raw}}/docs/assets/dl-extension-tr-light.svg"><img src="{{raw}}/docs/assets/dl-extension-tr-dark.svg" width="196" alt="Tarayıcı eklentisi"></picture></a>
 </p>
 
 <p align="center">
-  <img src="{{raw}}/docs/screens/home.png" width="860" alt="UMD+ ana sayfası">
+  <img src="{{raw}}/docs/screens/tr/home.png" width="860" alt="UMD+ ana sayfası">
 </p>
 
 ## Yenilikler
@@ -26,12 +26,12 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="{{raw}}/docs/screens/playlist.png" alt="Bir oynatma listesinden video seçmek"></td>
-    <td width="50%"><img src="{{raw}}/docs/screens/downloads.png" alt="İndirmeler ekranı"></td>
+    <td width="50%"><img src="{{raw}}/docs/screens/tr/playlist.png" alt="Bir listeden veya Spotify albümünden seçim"></td>
+    <td width="50%"><img src="{{raw}}/docs/screens/tr/downloads.png" alt="İndirmeler ekranı"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Listeden istediğin videoları seç</sub></td>
-    <td align="center"><sub>İndirmeler, hızı ve kalan süresiyle</sub></td>
+    <td align="center"><sub>Listeden veya Spotify albümünden seç</sub></td>
+    <td align="center"><sub>Aktif kuyruk, Geçmiş ve Abonelikler</sub></td>
   </tr>
 </table>
 
@@ -62,7 +62,7 @@ Daha önce kurulmuş bir sürüm varsa üzerine kurulur; ayarlarınız ve geçmi
 <details>
 <summary><b>Android</b></summary>
 
-<img src="{{raw}}/docs/screens/phone.png" width="220" align="right" alt="UMD+ telefonda">
+<img src="{{raw}}/docs/screens/tr/phone.png" width="220" align="right" alt="UMD+ telefonda">
 
 1. Telefonun tarayıcısında `UMD-Plus_android_arm64.apk` dosyasını indirin.
 2. İndirilen dosyaya dokunun. Android "bilinmeyen kaynaklar" için izin isterse bu kez izin verin.

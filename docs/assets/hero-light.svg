@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="266" viewBox="0 0 860 266" fill="none">
+  <defs>
+    <linearGradient id="hero_en_light_b0" x1="37.81" y1="21.98" x2="42.76" y2="36.53" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,79,44)"/><stop offset="1" stop-color="rgb(255,111,48)"/></linearGradient><linearGradient id="hero_en_light_b1" x1="35.20" y1="32.34" x2="28.40" y2="46.13" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,79,44)"/><stop offset="1" stop-color="rgb(255,112,49)"/></linearGradient><linearGradient id="hero_en_light_b2" x1="26.02" y1="37.81" x2="11.47" y2="42.76" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,88,45)"/><stop offset="1" stop-color="rgb(255,128,51)"/></linearGradient><linearGradient id="hero_en_light_b3" x1="15.66" y1="35.20" x2="1.87" y2="28.40" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,100,47)"/><stop offset="1" stop-color="rgb(255,151,54)"/></linearGradient><linearGradient id="hero_en_light_b4" x1="10.19" y1="26.02" x2="5.24" y2="11.47" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,108,48)"/><stop offset="1" stop-color="rgb(255,166,56)"/></linearGradient><linearGradient id="hero_en_light_b5" x1="12.80" y1="15.66" x2="19.60" y2="1.87" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,108,48)"/><stop offset="1" stop-color="rgb(255,166,56)"/></linearGradient><linearGradient id="hero_en_light_b6" x1="21.98" y1="10.19" x2="36.53" y2="5.24" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,99,47)"/><stop offset="1" stop-color="rgb(255,149,54)"/></linearGradient><linearGradient id="hero_en_light_b7" x1="32.34" y1="12.80" x2="46.13" y2="19.60" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,87,45)"/><stop offset="1" stop-color="rgb(255,127,51)"/></linearGradient><linearGradient id="hero_en_light_p" x1="17.23" y1="17.23" x2="30.77" y2="30.77" gradientUnits="userSpaceOnUse"><stop stop-color="rgb(255,168,56)"/><stop offset="1" stop-color="rgb(255,78,44)"/></linearGradient>
+    <radialGradient id="glow_en_light" cx="50%" cy="0%" r="85%">
+      <stop offset="0%" stop-color="#ff7a3d" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#ff4e2c" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#ff4e2c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plus_en_light" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffa838"/>
+      <stop offset="100%" stop-color="#ff4e2c"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="858" height="264" rx="18" fill="#f7f5f2" stroke="rgba(178,60,11,0.18)"/>
+  <rect x="1" y="1" width="858" height="264" rx="18" fill="url(#glow_en_light)"/>
+  <rect x="394" y="28" width="72" height="72" rx="20" fill="#ffffff" stroke="rgba(70,40,20,0.1)"/>
+  <g transform="translate(406 40) scale(1.0000)"><g><path d="M37.81 21.98L45.77 29.93A22.56 22.56 0 0 1 37.81 41.84Z" fill="url(#hero_en_light_b0)"/><path d="M35.20 32.34L35.20 43.59A22.56 22.56 0 0 1 21.16 46.38Z" fill="url(#hero_en_light_b1)"/><path d="M26.02 37.81L18.07 45.77A22.56 22.56 0 0 1 6.16 37.81Z" fill="url(#hero_en_light_b2)"/><path d="M15.66 35.20L4.41 35.20A22.56 22.56 0 0 1 1.62 21.16Z" fill="url(#hero_en_light_b3)"/><path d="M10.19 26.02L2.23 18.07A22.56 22.56 0 0 1 10.19 6.16Z" fill="url(#hero_en_light_b4)"/><path d="M12.80 15.66L12.80 4.41A22.56 22.56 0 0 1 26.84 1.62Z" fill="url(#hero_en_light_b5)"/><path d="M21.98 10.19L29.93 2.23A22.56 22.56 0 0 1 41.84 10.19Z" fill="url(#hero_en_light_b6)"/><path d="M32.34 12.80L43.59 12.80A22.56 22.56 0 0 1 46.38 26.84Z" fill="url(#hero_en_light_b7)"/></g><g fill="url(#hero_en_light_p)"><rect x="17.23" y="21.74" width="13.54" height="4.51" rx="0.95"/><rect x="21.74" y="17.23" width="4.51" height="13.54" rx="0.95"/></g></g>
+  <text x="430" y="140" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.6" fill="#1c1816">Universal Media Downloader<tspan fill="url(#plus_en_light)">+</tspan></text>
+  <text x="430" y="170" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14.5" fill="#5e5752"><tspan font-weight="600" fill="#1c1816">Paste a link, download it.</tspan> Video, sound, subtitles, lyrics and photos from YouTube, Spotify,</text>
+  <text x="430" y="191" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14.5" fill="#5e5752">TikTok, Instagram, X, Reddit and many more.</text>
+  <g transform="translate(246.0 214)">
+        <rect width="72" height="24" rx="12" fill="rgba(70,40,20,0.055)" stroke="rgba(70,40,20,0.12)"/>
+        <text x="36.0" y="15.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4a433e">No ads</text>
+      </g>
+  <g transform="translate(326.0 214)">
+        <rect width="96" height="24" rx="12" fill="rgba(70,40,20,0.055)" stroke="rgba(70,40,20,0.12)"/>
+        <text x="48.0" y="15.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4a433e">No account</text>
+      </g>
+  <g transform="translate(430.0 214)">
+        <rect width="98" height="24" rx="12" fill="rgba(70,40,20,0.055)" stroke="rgba(70,40,20,0.12)"/>
+        <text x="49.0" y="15.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4a433e">No tracking</text>
+      </g>
+  <g transform="translate(536.0 214)">
+        <rect width="78" height="24" rx="12" fill="rgba(70,40,20,0.055)" stroke="rgba(70,40,20,0.12)"/>
+        <text x="39.0" y="15.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4a433e">GPL-3.0</text>
+      </g>
+</svg>
