@@ -19,6 +19,8 @@ repository root.
 | `generate/` | Files that are generated but committed | |
 | `generate/icon.py` | The mark at every size the app, the README and Android use | `python scripts/generate/icon.py` |
 | `generate/licenses.py` | The third-party licence list shown in About | `python scripts/generate/licenses.py` |
+| `generate/readme-assets.mjs` | Theme-aware SVG hero banners and download buttons for README and releases | `node scripts/generate/readme-assets.mjs` |
+| `generate/readme-screens.mjs` | English and Turkish v3.3.7 UI screenshots from `dist/` + `mock-tauri.js` | `node scripts/generate/readme-screens.mjs` |
 | `release/notes.mjs` | The text of the release page | `npm run release:notes` |
 | `intro-video/` | Renders the phone's first-run film to stills or a video | `node scripts/intro-video/render.mjs --sheet` |
 

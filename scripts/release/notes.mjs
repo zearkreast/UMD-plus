@@ -20,7 +20,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
 
 const version = JSON.parse(read('src-tauri/tauri.conf.json')).version;
-const repo = process.env.GITHUB_REPOSITORY || 'zearkreast/downloader-plus';
+const repo = process.env.GITHUB_REPOSITORY || 'zearkreast/UMD-plus';
 const sha = process.env.GITHUB_SHA || execSync('git rev-parse HEAD', { cwd: root }).toString().trim();
 
 const changesFile = `docs/releases/${version}.md`;

@@ -1,44 +1,104 @@
 <p align="center">
-  <img src="docs/logo.png" width="120" alt="">
-</p>
-
-<h1 align="center">Universal Media Downloader+</h1>
-
-<p align="center">
-  <b>Paste a link, download it.</b> Video, sound and photos from YouTube, TikTok, Instagram, X and many more.<br>
-  No ads, no account, no tracking.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
+    <img src="docs/assets/hero-dark.svg" width="860" alt="Universal Media Downloader+">
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/zearkreast/downloader-plus/releases/latest/download/UMD-Plus_x64-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Windows-Download-0078D4?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="https://github.com/zearkreast/downloader-plus/releases/latest/download/UMD-Plus_android_arm64.apk"><img alt="Download for Android" src="https://img.shields.io/badge/Android-Download-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
-  <a href="https://github.com/zearkreast/downloader-plus/releases/latest/download/UMD-Plus_x86_64.pkg.tar.zst"><img alt="Download for Arch Linux" src="https://img.shields.io/badge/Arch_Linux-Download-1793D1?style=for-the-badge&logo=archlinux&logoColor=white"></a>
-  <a href="#browser-extension"><img alt="Browser extension" src="https://img.shields.io/badge/Browser_extension-Download-ff7a3d?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_x64-setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dl-windows-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/dl-windows-light.svg"><img src="docs/assets/dl-windows-dark.svg" width="196" alt="Download for Windows"></picture></a>
+  <a href="https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_android_arm64.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dl-android-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/dl-android-light.svg"><img src="docs/assets/dl-android-dark.svg" width="196" alt="Download for Android"></picture></a>
+  <a href="https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_x86_64.pkg.tar.zst"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dl-arch-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/dl-arch-light.svg"><img src="docs/assets/dl-arch-dark.svg" width="196" alt="Download for Arch Linux"></picture></a>
+  <a href="#browser-extension"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dl-extension-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/dl-extension-light.svg"><img src="docs/assets/dl-extension-dark.svg" width="196" alt="Browser extension"></picture></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/zearkreast/downloader-plus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/zearkreast/downloader-plus?style=flat-square&label=release&color=3c3c40"></a>
+  <a href="https://github.com/zearkreast/UMD-plus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/zearkreast/UMD-plus?style=flat-square&label=release&color=ff6e34"></a>
   <a href="LICENSE"><img alt="GPL-3.0 License" src="https://img.shields.io/badge/license-GPL--3.0-3c3c40?style=flat-square"></a>
+  <a href="README.tr.md"><img alt="Türkçe" src="https://img.shields.io/badge/T%C3%BCrk%C3%A7e-README.tr.md-3c3c40?style=flat-square"></a>
 </p>
 
 <p align="center">
   <img src="docs/screens/home.png" width="860" alt="UMD+ with a video ready to download">
 </p>
 
+## What it does
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Video, sound &amp; galleries</h3>
+      <ul>
+        <li><b>Real qualities only:</b> shows what a link actually offers (title, creator, length and real streams) — never a fake 4K option for a 720p video.</li>
+        <li><b>Playlists, channels &amp; subscriptions:</b> open lists in seconds, pick items, sort into <code>{platform}/{creator}/{title}</code> folders, and auto-check channels for new uploads.</li>
+        <li><b>Adaptive split downloads:</b> starts on 2 connections and doubles automatically while speed climbs, with pause, resume and dropped-connection recovery.</li>
+        <li><b>Photos &amp; profiles:</b> full-size Instagram posts/carousels, Instagram account videos (paced slowly on purpose), X, TikTok photo posts, Reddit galleries and Pinterest pins.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Spotify, lyrics &amp; subtitles</h3>
+      <ul>
+        <li><b>ISRC song matching:</b> full Spotify playlists and albums matched on YouTube Music by ISRC, with cover art, artists, album, disc/track and a <b>Not this one</b> picker if a match is off.</li>
+        <li><b>Synced song lyrics:</b> fetches lyrics from <a href="https://lrclib.net">LRCLIB</a> (no account or key needed) and embeds them or saves a timed <code>.lrc</code> beside the track.</li>
+        <li><b>Subtitle site search:</b> look up film and episode subtitles on OpenSubtitles and SubDL (with your own free API key), or capture page subtitles (<code>.ass</code>, <code>.srt</code>, <code>.vtt</code>) automatically.</li>
+        <li><b>SponsorBlock &amp; chapters:</b> optionally cut sponsored YouTube segments or split a video by its chapters into separate files.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Cut, join &amp; convert</h3>
+      <ul>
+        <li><b>Waveform &amp; frame editor:</b> trim and join video or audio clips against a waveform and a strip of frames.</li>
+        <li><b>Smart conversion:</b> converts video, audio and images between common formats without re-encoding when codecs already fit.</li>
+        <li><b>Fit a target size:</b> compress a video to stay under a megabyte limit for messaging apps.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Browser link &amp; phone sync</h3>
+      <ul>
+        <li><b>Player-bound streams (Windows):</b> the Firefox (Mozilla-signed) and Chromium extension captures expiring HLS/DASH streams directly from what the tab is playing (<code>Alt+Shift+S</code>).</li>
+        <li><b>Send to phone via QR:</b> lend browser sessions to the Android app over your local Wi-Fi, encrypted with <code>ChaCha20-Poly1305</code> — nothing touches the internet or any server.</li>
+        <li><b>Stays out of the way:</b> global speed limits, scheduled hours, Wi-Fi-only mode on Android, duplicate detection and post-queue close, sleep or shutdown.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screens/playlist.png" alt="Picking tracks from a Spotify album"></td>
+    <td width="50%"><img src="docs/screens/downloads.png" alt="Downloads, History and Subscriptions"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Pick songs from a playlist or Spotify album</sub></td>
+    <td align="center"><sub>Active queue, History and Subscriptions</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screens/editor.png" alt="Edit and Convert screen"></td>
+    <td width="50%" align="center"><img src="docs/screens/phone.png" width="210" alt="UMD+ on Android"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Edit clips or convert formats in one place</sub></td>
+    <td align="center"><sub>Android app with Share sheet support</sub></td>
+  </tr>
+</table>
+
 ## Which file do I need?
 
 | Your device | Download |
 | --- | --- |
-| **Windows 10 / 11** | [`UMD-Plus_x64-setup.exe`](https://github.com/zearkreast/downloader-plus/releases/latest/download/UMD-Plus_x64-setup.exe) |
-| **Android phone** (almost every phone) | [`UMD-Plus_android_arm64.apk`](https://github.com/zearkreast/downloader-plus/releases/latest/download/UMD-Plus_android_arm64.apk) |
-| Older 32-bit Android phone | [`UMD-Plus_android_armv7.apk`](https://github.com/zearkreast/downloader-plus/releases/latest/download/UMD-Plus_android_armv7.apk) |
-| **Arch Linux, CachyOS, EndeavourOS, Manjaro** | [`UMD-Plus_x86_64.pkg.tar.zst`](https://github.com/zearkreast/downloader-plus/releases/latest/download/UMD-Plus_x86_64.pkg.tar.zst) |
-| **Chrome, Edge, Brave, Opera, Vivaldi** extension | [`extension-full.zip`](https://github.com/zearkreast/downloader-plus/releases/latest/download/extension-full.zip) |
-| **Firefox** extension | [`extension-firefox.xpi`](https://github.com/zearkreast/downloader-plus/releases/latest/download/extension-firefox.xpi) (signed by Mozilla; updates itself) |
+| **Windows 10 / 11** | [`UMD-Plus_x64-setup.exe`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_x64-setup.exe) |
+| **Android phone** (almost every phone) | [`UMD-Plus_android_arm64.apk`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_android_arm64.apk) |
+| Older 32-bit Android phone | [`UMD-Plus_android_armv7.apk`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_android_armv7.apk) |
+| **Arch Linux, CachyOS, EndeavourOS, Manjaro** | [`UMD-Plus_x86_64.pkg.tar.zst`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_x86_64.pkg.tar.zst) |
+| **Chrome, Edge, Brave, Opera, Vivaldi** extension | [`extension-full.zip`](https://github.com/zearkreast/UMD-plus/releases/latest/download/extension-full.zip) |
+| **Firefox** extension | [`extension-firefox.xpi`](https://github.com/zearkreast/UMD-plus/releases/latest/download/extension-firefox.xpi) (signed by Mozilla; updates itself) or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/connector@umdplus.app/) |
 
 The links always point at the newest build. Everything else, including an MSI
-for managed installs and x86_64 Android, is on the
-[releases page](https://github.com/zearkreast/downloader-plus/releases/latest).
+for managed installs, x86_64 Android and `SHA256SUMS.txt`, is on the
+[releases page](https://github.com/zearkreast/UMD-plus/releases/latest).
 
 ## Install
 
@@ -114,45 +174,6 @@ For Firefox, install it from [Firefox Add-ons](https://addons.mozilla.org/firefo
 Mozilla, so it stays installed, and Firefox fetches each newer version itself.
 </details>
 
-## What it does
-
-**Downloading**
-- Shows what a link really offers (title, creator, length and the actual qualities) and downloads the one you pick. A 720p video never shows a 4K option.
-- Whole **playlists and channels**: they open in seconds, you tick the videos, and they land in a folder named after the list.
-- **Subscriptions** to channels and lists: new videos are checked for every few hours while the app runs, and queued with the options you chose.
-- **Several links at once**: paste them together and queue them all, or send videos from the browser straight to the queue.
-- **Photos** too: Instagram posts and carousels, X, TikTok photo posts, Reddit galleries and Pinterest pins, at full size.
-- **An Instagram account's videos** from its profile link, to pick from or subscribe to. All of them with the browser's Instagram session; the newest without. Read and downloaded slowly on purpose, so the account is not restricted.
-- **Fast**: large files are split over several connections, and the queue can be paused, resumed and retried without losing progress.
-- **Subtitles** beside the video or inside it, and the file's **title, creator, chapters and cover** written into it.
-- **Sponsored parts cut out** of YouTube videos using SponsorBlock, and a video **split by its chapters** into separate files (both optional).
-- **Folders from the file name**: `{platform}/{creator}/{title}` sorts downloads by site and channel.
-
-**Staying out of the way**
-- A **speed limit** for all downloads together, and **scheduled hours** for the queue.
-- Waits out a **dropped connection** and carries on when it is back, instead of failing. On the phone, can wait for **Wi-Fi**.
-- When the queue runs out, the app can close, or the computer can sleep or shut down, after a countdown you can call off.
-- Points out a link you have already downloaded.
-
-**Working with files**
-- **Converts** video, sound and pictures between the common formats, without re-encoding when it does not have to, or a video to **no more than a size** for a messaging app.
-- **Cuts and joins** clips in the editor, against a waveform and a strip of frames.
-
-**From the browser** (Windows)
-- The extension lists what a tab is playing. Press **Get**, or right-click a link, a video or a page, or press `Alt+Shift+S`.
-- Streams whose links work only inside their player are downloaded from what the player received.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screens/playlist.png" alt="Picking videos from a playlist"></td>
-    <td width="50%"><img src="docs/screens/downloads.png" alt="The Downloads screen"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Pick the videos you want from a playlist</sub></td>
-    <td align="center"><sub>Downloads, with speed and time left</sub></td>
-  </tr>
-</table>
-
 ## Download from a page
 
 Some videos cannot be downloaded from their link, because the player's stream
@@ -167,10 +188,10 @@ loaded can be downloaded.
 
 ## Sites
 
-YouTube, TikTok, Instagram, X, Reddit, Facebook, Twitch, Pinterest, Vimeo,
-Dailymotion and SoundCloud, plus direct media files and most pages that publish
-their media. A song shared from Spotify is downloaded as the same recording
-published on YouTube.
+YouTube, Spotify, TikTok, Instagram, X, Reddit, Facebook, Twitch, Pinterest,
+Vimeo, Dailymotion and SoundCloud, plus direct media files and most pages that
+publish their media. A song shared from Spotify is matched by ISRC to the same
+recording on YouTube Music.
 
 Whether a link yields anything is up to the site: some keep parts of their
 catalogue behind a sign-in, and the app says so plainly rather than pretending.
@@ -185,9 +206,12 @@ No account, no ads, no analytics, no telemetry. Links are read by tools
 running on your computer, and the app talks only to the site you are
 downloading from and to GitHub, to fetch its tools and to check for updates.
 When a phone's own DNS cannot find a site, the app asks Cloudflare's or
-Google's public resolver for that one host name. With sponsor skipping turned
-on (it is off until you turn it on), the id of each YouTube video downloaded
-is sent to [SponsorBlock](https://sponsor.ajay.app) to ask which parts to cut.
+Google's public resolver for that one host name.
+
+Optional features that contact third-party services (all off until you enable them):
+- **SponsorBlock:** sends the YouTube video ID to [SponsorBlock](https://sponsor.ajay.app) to ask which parts to cut.
+- **Song lyrics:** queries [LRCLIB](https://lrclib.net) for lyrics using track title, artist and duration.
+- **Subtitle search:** queries OpenSubtitles and/or SubDL using the free API keys you enter.
 
 The browser extension sends nothing off your computer. What it reads is listed
 in [`extension/PRIVACY.md`](extension/PRIVACY.md). Send to phone moves the
@@ -199,14 +223,14 @@ goes through the internet or any server.
 
 Made with Tauri 2, React 19, TypeScript and Rust.
 
-```
+```text
 src/            the interface (React, TypeScript): screens in pages/, parts in components/
 src-tauri/      the core (Rust): reading links, downloading, FFmpeg, the browser link,
                 and the Android project in gen/android/
 extension/      the browser extension: what ships in src/, its tests, its store listing
 scripts/        tools for working on it: previews, packing, generators, release notes
 packaging/      the Arch Linux package
-docs/           for developers and releases, screenshots, release notes
+docs/           for developers and releases, screenshots, vector assets, release notes
 .github/        the release workflow and the release page's template
 ```
 
