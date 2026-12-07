@@ -430,10 +430,10 @@ fn work_snapshot(state: &AppState) -> (u32, u32, i32) {
     for task in state.queue.list() {
         if matches!(
             task.status,
-            DownloadStatus::Downloading | DownloadStatus::Merging | DownloadStatus::Processing
+            DownloadStatus::Downloading | DownloadStatus::Processing
         ) {
             if let Some(p) = task.progress.percent {
-                sum += f64::from(p.clamp(0.0, 100.0));
+                sum += p.clamp(0.0, 100.0);
                 count += 1;
             }
         }
@@ -441,7 +441,7 @@ fn work_snapshot(state: &AppState) -> (u32, u32, i32) {
     for job in state.converter.list() {
         if job.status == ConvertStatus::Running {
             if let Some(p) = job.percent {
-                sum += f64::from(p.clamp(0.0, 100.0));
+                sum += p.clamp(0.0, 100.0);
                 count += 1;
             }
         }
