@@ -97,7 +97,9 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
     override fun load(webView: WebView) {
         this.webView = webView
         MediaStreamClient.install(webView)
-        receive(activity.intent)
+        if ((activity as? MainActivity)?.hasUnconsumedIntent() != false) {
+            receive(activity.intent)
+        }
         requestLegacyStorage()
     }
 
@@ -115,6 +117,8 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun receive(intent: Intent?): Boolean {
         if (intent == null) return false
+        // Reopened from Recents, the task's first intent comes back again.
+        if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false
         val text = when (intent.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "umdplus" }?.toString()
@@ -123,6 +127,7 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
         sharedText = text
         // Consumed: a configuration change re-reads the same intent.
         intent.action = null
+        (activity as? MainActivity)?.markIntentConsumed()
         return true
     }
 

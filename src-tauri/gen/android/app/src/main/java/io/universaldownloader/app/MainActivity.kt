@@ -1,5 +1,6 @@
 package io.universaldownloader.app
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -12,7 +13,17 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
+  // Persisted across process death: Android recreates a killed task with its original intent.
+  private var intentConsumed = false
+
+  fun hasUnconsumedIntent(): Boolean = !intentConsumed
+
+  fun markIntentConsumed() {
+    intentConsumed = true
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
+    intentConsumed = savedInstanceState?.getBoolean(INTENT_CONSUMED) ?: false
     enableEdgeToEdge()
     // The window opens in the phone's theme (app_background), so the bars'
     // icons follow it too: dark on a light phone, light on a dark one. The
@@ -31,6 +42,19 @@ class MainActivity : TauriActivity() {
       window.navigationBarColor = ContextCompat.getColor(this, R.color.app_background)
     }
     super.onCreate(savedInstanceState)
+  }
+
+  // `setIntent` first: a plugin not loaded yet never sees the forwarded intent,
+  // and reads `activity.intent` once it loads instead.
+  override fun onNewIntent(intent: Intent) {
+    setIntent(intent)
+    intentConsumed = false
+    super.onNewIntent(intent)
+  }
+
+  override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    outState.putBoolean(INTENT_CONSUMED, intentConsumed)
   }
 
   /**
@@ -56,5 +80,9 @@ class MainActivity : TauriActivity() {
       WindowInsetsCompat.CONSUMED
     }
     ViewCompat.requestApplyInsets(content)
+  }
+
+  private companion object {
+    const val INTENT_CONSUMED = "intentConsumed"
   }
 }
