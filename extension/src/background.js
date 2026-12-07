@@ -134,7 +134,15 @@ function profileId() {
   return profileIdPromise;
 }
 
-async function browserFamily() {
+// Fixed for the session, and asked on every message to the app.
+let familyPromise = null;
+
+function browserFamily() {
+  familyPromise ??= detectBrowserFamily();
+  return familyPromise;
+}
+
+async function detectBrowserFamily() {
   const agent = navigator.userAgent;
   if (/\bFirefox\//.test(agent)) return 'firefox';
   if (/\bEdg\//.test(agent)) return 'edge';
@@ -534,8 +542,12 @@ function updateTab(tabId, change) {
     const stored = await readTab(tabId);
     const current = stored ?? blankTab();
     const next = await change(structuredClone(current), stored !== null);
-    if (!next) return current;
-    await chrome.storage.session.set({ [`${TAB_PREFIX}${tabId}`]: next });
+    if (!next) {
+      rememberListed(tabId, current);
+      return current;
+    }
+    await storeTab(tabId, next);
+    rememberListed(tabId, next);
     showCount(tabId, next);
     return next;
   });
@@ -547,8 +559,43 @@ function updateTab(tabId, change) {
   return settled;
 }
 
+// Session storage shares a 10 MB cap across tabs; evict the least-recently-active tab's playlists first.
+async function storeTab(tabId, record) {
+  const entry = { [`${TAB_PREFIX}${tabId}`]: record };
+  for (;;) {
+    try {
+      await chrome.storage.session.set(entry);
+      return;
+    } catch (err) {
+      if (!/quota/i.test(String(err?.message ?? err)) || !(await dropOldestPlaylists(tabId))) throw err;
+    }
+  }
+}
+
+async function dropOldestPlaylists(keepTabId) {
+  const stored = await chrome.storage.session.get(null);
+  const keep = `${TAB_PREFIX}${keepTabId}`;
+  const lastActive = (record) => Math.max(0, ...record.items.map((item) => item.at ?? 0));
+  const oldest = Object.entries(stored)
+    .filter(([key, record]) => key.startsWith(TAB_PREFIX) && key !== keep && record?.items?.some((item) => item.text))
+    .sort(([, a], [, b]) => lastActive(a) - lastActive(b))[0];
+  if (!oldest) return false;
+  const [key, record] = oldest;
+  for (const item of record.items) delete item.text;
+  await chrome.storage.session.set({ [key]: record });
+  return true;
+}
+
+// Cached (url -> size) per tab so repeated byte-range requests skip reading and cloning stored playlists.
+const listed = new Map();
+
+function rememberListed(tabId, record) {
+  listed.set(tabId, new Map(record.items.map((item) => [item.url, item.size])));
+}
+
 function dropTab(tabId) {
   playing.delete(tabId);
+  listed.delete(tabId);
   const run = (chains.get(tabId) ?? Promise.resolve()).then(() =>
     chrome.storage.session.remove([`${TAB_PREFIX}${tabId}`, `${PICK_PREFIX}${tabId}`]),
   );
@@ -616,6 +663,8 @@ function onHeaders(details) {
   if (tooSmall(kind, size)) return;
 
   const url = dedupeKey(details.url);
+  const listedSize = listed.get(details.tabId)?.get(url);
+  if (listedSize !== undefined && (typeof size !== 'number' || listedSize === size)) return;
   void updateTab(details.tabId, async (record) => {
     const known = record.items.find((item) => item.url === url);
     if (known) {
@@ -1444,13 +1493,19 @@ function buildMenu() {
 
 // There is no row to mark, so the toolbar badge says how it went, and then
 // goes back to the count.
+// One timer a tab: an earlier send's would put the count back over this one's word.
+const sendResultTimers = new Map();
+
 async function showSendResult(tabId, word) {
   if (!Number.isInteger(tabId) || tabId < 0) return;
+  clearTimeout(sendResultTimers.get(tabId));
   await chrome.action.setBadgeText({ tabId, text: word }).catch(() => {});
-  setTimeout(async () => {
+  const timer = setTimeout(async () => {
+    if (sendResultTimers.get(tabId) === timer) sendResultTimers.delete(tabId);
     const record = await readTab(tabId);
     showCount(tabId, record, record ? undefined : 0);
   }, SEND_RESULT_MS);
+  sendResultTimers.set(tabId, timer);
 }
 
 // The page as the popup would offer it: the video its player is playing,
