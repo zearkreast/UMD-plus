@@ -17,7 +17,7 @@ pre-release for copies from before 3.3.3: those read only that release. From
 | `UMD-Plus_android_arm64.apk`, `_armv7.apk`, `_x86_64.apk` | `ubuntu-latest` | yes, through Android's installer |
 | `UMD-Plus_x86_64.pkg.tar.zst` | an Arch Linux container | no; pacman replaces it |
 | `extension-full.zip`, `extension-firefox.zip` | `ubuntu-latest` | no |
-| `extension-firefox.xpi`, `firefox-updates.json` | `ubuntu-latest`, signed by addons.mozilla.org | yes; Firefox reads `firefox-updates.json` |
+| `extension-firefox.xpi`, `firefox-updates.json` | `ubuntu-latest`, signed by addons.mozilla.org; added by the Firefox (signed) workflow | yes; Firefox reads `firefox-updates.json` |
 | `SHA256SUMS.txt` | | |
 
 The names are fixed. The updater (`src-tauri/src/updater.rs`) looks files up
@@ -29,10 +29,6 @@ GitHub sends to the release marked latest.
 1. **Check.** The Android signing secrets are present, the interface
    type-checks and builds, and the interface and extension tests pass.
 2. **Build.** Windows, Android and Arch build in parallel from the same commit.
-   Only once all three succeed is the Firefox add-on signed by
-   addons.mozilla.org, right before publish, so a failed platform build never
-   consumes an AMO version number. A failed or skipped signing does not stop
-   the run: that release simply has no `.xpi`.
 3. **Publish.** Only if all three built. The files replace the rolling
    release's old ones and the `latest` tag is moved to the commit they were
    built from. Then the version is tagged, its release is made as a draft,
@@ -88,10 +84,15 @@ secret**:
 
 ### The Firefox signing keys
 
-Release Firefox installs only add-ons Mozilla has signed. The workflow sends
-the Firefox build to addons.mozilla.org as an **unlisted** add-on: it is
+Release Firefox installs only add-ons Mozilla has signed. The Release workflow
+does not sign it, so a failed platform build never uses up an AMO version
+number. Once Release has published the version, run **Actions → Firefox
+(signed) → Run workflow** (`.github/workflows/firefox.yml`). It sends the
+Firefox build to addons.mozilla.org as an **unlisted** add-on: it is
 checked automatically and signed, but not shown in the store, and updates come
 from `firefox-updates.json` on this repository's release rather than from AMO.
+The signed `.xpi` and `firefox-updates.json` are attached to the version's
+release and to `latest`, and `SHA256SUMS.txt` on both is updated.
 
 1. Sign in at <https://addons.mozilla.org/developers/> with a Firefox account.
 2. Open <https://addons.mozilla.org/developers/addon/api/key/> and generate
@@ -100,21 +101,21 @@ from `firefox-updates.json` on this repository's release rather than from AMO.
 
 ### Firefox Add-ons (AMO)
 
-The Release workflow sends the build to the unlisted channel only. To publish
+The Firefox (signed) workflow sends the build to the unlisted channel only. To publish
 a version on the add-on's AMO page as well, run **Actions → Firefox (AMO) →
 Run workflow** (`.github/workflows/amo.yml`). It submits the Firefox build to
 the listed channel, with no `update_url`, and with release notes from
 `docs/releases/<version>.md`. Mozilla reviews it; nothing comes back to the
 release.
 
-AMO takes a version number once across both channels, and the Release workflow
-has already used the app's own number for the unlisted channel. So the listed
+AMO takes a version number once across both channels, and the Firefox (signed)
+workflow has already used the app's own number for the unlisted channel. So the listed
 one goes out with a fourth part, `.1` unless a version is given: 3.3.4 goes to
 AMO as 3.3.4.1, and a second try needs 3.3.4.2.
 
-AMO signs each version once. If a run fails after the Firefox job finished, use
-**Re-run failed jobs**, which keeps the signed file; a fresh run of the same
-version is refused by AMO. The add-on's id is `connector@umdplus.app`
+AMO signs each version once. If the Firefox (signed) run fails after the
+signing step, a fresh run of the same version is refused by AMO; bump the
+version instead. The add-on's id is `connector@umdplus.app`
 (`scripts/extension/pack.mjs`); changing it makes a different add-on, which
 installed copies will not update to.
 Keep the keystore file and its password somewhere safe and backed up. Every

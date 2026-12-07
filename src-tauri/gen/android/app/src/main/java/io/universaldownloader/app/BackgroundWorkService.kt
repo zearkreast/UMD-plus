@@ -136,7 +136,7 @@ class BackgroundWorkService : Service() {
                     builder.javaClass
                         .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
                         .invoke(builder, true)
-                } catch (_: Exception) {
+                } catch (ignored: Exception) {
                 }
             }
 
@@ -179,7 +179,7 @@ class BackgroundWorkService : Service() {
             val get = props.getMethod("get", String::class.java, String::class.java)
             val miOs = (get.invoke(null, "ro.mi.os.version.name", "") as? String).orEmpty()
             miOs.isNotBlank()
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
             false
         }
     }
