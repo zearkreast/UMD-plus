@@ -17,8 +17,6 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tokio::io::{AsyncBufReadExt, BufReader};
-
 use crate::downloader::control::TaskControl;
 use crate::downloader::plan;
 use crate::error::{AppError, AppResult};
@@ -1841,19 +1839,22 @@ pub(crate) async fn run_pass(
     let mut full_args: Vec<String> = vec!["-progress".into(), "pipe:2".into()];
     full_args.extend_from_slice(args);
 
-    let mut child = process::command(&binary)
-        .args(&full_args)
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|err| AppError::Other(format!("FFmpeg could not be started: {err}")))?;
+    // As a family, so an encoder still running when the app exits dies with it.
+    let mut tree = process::spawn_tree(
+        process::command(&binary)
+            .args(&full_args)
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped()),
+    )
+    .map_err(|err| AppError::Other(format!("FFmpeg could not be started: {err}")))?;
 
-    let stderr = child
+    let stderr = tree
+        .child
         .stderr
         .take()
         .ok_or_else(|| AppError::Other("FFmpeg produced no output stream".into()))?;
 
-    let mut reader = BufReader::new(stderr).lines();
+    let mut reader = process::Lines::new(stderr);
     let mut trouble = String::new();
     let mut bytes_written = 0u64;
     let mut last_emit = Instant::now();
@@ -1919,12 +1920,12 @@ pub(crate) async fn run_pass(
     };
 
     if interrupted {
-        let _ = child.kill().await;
-        let _ = child.wait().await;
+        tree.kill().await;
         return Err(AppError::Canceled);
     }
 
-    let status = child
+    let status = tree
+        .child
         .wait()
         .await
         .map_err(|err| AppError::Other(format!("FFmpeg did not exit cleanly: {err}")))?;

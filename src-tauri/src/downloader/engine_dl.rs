@@ -21,8 +21,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tokio::io::{AsyncBufReadExt, BufReader};
-
 use crate::downloader::control::TaskControl;
 use crate::downloader::http::ProgressSample;
 use crate::downloader::plan::KeptRange;
@@ -183,7 +181,7 @@ async fn attempt(
     let stderr_handle = tokio::spawn(async move {
         let mut collected = Diagnostics::default();
         if let Some(stderr) = stderr {
-            let mut lines = BufReader::new(stderr).lines();
+            let mut lines = process::Lines::new(stderr);
             while let Ok(Some(line)) = lines.next_line().await {
                 collected.push(&logging::redact(&line));
             }
@@ -191,7 +189,7 @@ async fn attempt(
         collected.into_text()
     });
 
-    let mut reader = BufReader::new(stdout).lines();
+    let mut reader = process::Lines::new(stdout);
     let mut last_sample: Option<ProgressSample> = None;
     let mut run_progress = RunProgress::default();
     let mut rate = Rate::new(fragments_on_disk(options.target));

@@ -218,9 +218,28 @@ fn names_subtitle_file(value: &str) -> bool {
             .is_some_and(|(stem, extension)| !stem.is_empty() && EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str()))
 }
 
+static ATTRIBUTES: Lazy<Vec<(&'static str, Regex)>> = Lazy::new(|| {
+    ["kind", "src", "srclang", "label"]
+        .into_iter()
+        .map(|name| (name, attribute_pattern(name)))
+        .collect()
+});
+
+fn attribute_pattern(name: &str) -> Regex {
+    Regex::new(&format!(r#"(?is)\b{name}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))"#))
+        .expect("attribute pattern is valid")
+}
+
 fn attribute(tag: &str, name: &str) -> Option<String> {
-    let pattern = format!(r#"(?is)\b{name}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))"#);
-    let found = Regex::new(&pattern).ok()?.captures(tag)?;
+    let compiled;
+    let pattern = match ATTRIBUTES.iter().find(|(known, _)| *known == name) {
+        Some((_, pattern)) => pattern,
+        None => {
+            compiled = attribute_pattern(name);
+            &compiled
+        }
+    };
+    let found = pattern.captures(tag)?;
     found.get(1).or_else(|| found.get(2)).or_else(|| found.get(3)).map(|value| value.as_str().trim().to_string())
 }
 

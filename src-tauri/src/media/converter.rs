@@ -1514,9 +1514,8 @@ impl ConvertManager {
         let mut probed = probed;
         let mut source = input.clone();
         let _unpacked = if job.kind != ConvertKind::Audio && is_tiled_still(&probed) {
-            let dir = paths::cache_dir()?.join("convert");
-            std::fs::create_dir_all(&dir)?;
-            let whole = ScratchFile(dir.join(format!("{}.png", job.id)));
+            // In the temp folder, which the start-up sweep clears after a crash.
+            let whole = ScratchFile(paths::temp_dir()?.join(format!("convert-{}.png", job.id)));
             let grid = match ffprobe_path() {
                 Some(binary) => tile_grid(&binary, &job.input_path).await,
                 None => None,

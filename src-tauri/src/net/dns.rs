@@ -124,12 +124,13 @@ where
         found.into_iter().map(|ip| SocketAddr::new(ip, 0)).collect()
     };
     let name = public_name(host);
+    // Kept for the end rather than asked again there.
+    let mut asked_first = None;
 
     if let Some(name) = name.clone().filter(|_| prefer_fallback()) {
-        if let Ok(found) = public(name).await {
-            if !found.is_empty() {
-                return Ok((sockets(found), None));
-            }
+        match public(name).await {
+            Ok(found) if !found.is_empty() => return Ok((sockets(found), None)),
+            answer => asked_first = Some(answer),
         }
     }
 
@@ -141,8 +142,12 @@ where
     let Some(name) = name else {
         return Err(failure);
     };
+    let answer = match asked_first {
+        Some(answer) => answer,
+        None => public(name).await,
+    };
 
-    match public(name).await {
+    match answer {
         Ok(found) if !found.is_empty() => {
             *SYSTEM_FAILED_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
             Ok((sockets(found), Some(failure)))
@@ -198,6 +203,15 @@ async fn ask(name: &str, record: Record) -> Result<Vec<IpAddr>, String> {
                 if answers.len() >= ANSWER_LIMIT {
                     let now = Instant::now();
                     answers.retain(|_, (expires, _)| *expires > now);
+                    if answers.len() >= ANSWER_LIMIT {
+                        let soonest = answers
+                            .iter()
+                            .min_by_key(|(_, (expires, _))| *expires)
+                            .map(|(key, _)| key.clone());
+                        if let Some(soonest) = soonest {
+                            answers.remove(&soonest);
+                        }
+                    }
                 }
                 answers.insert(key, (Instant::now() + ttl, found.clone()));
                 return Ok(found);

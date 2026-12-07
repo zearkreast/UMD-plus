@@ -16,6 +16,7 @@
 
 use std::process::Stdio;
 
+use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::{Child, Command};
 
 use crate::error::{AppError, AppResult};
@@ -284,6 +285,36 @@ pub async fn run_with_timeout(
     })
 }
 
+/// Lossy line reader for tool output: `tokio::io::Lines` aborts on non-UTF-8
+/// bytes, leaving the pipe undrained so the tool blocks on a full buffer.
+pub struct Lines<R> {
+    reader: BufReader<R>,
+    pending: Vec<u8>,
+}
+
+impl<R: AsyncRead + Unpin> Lines<R> {
+    pub fn new(inner: R) -> Self {
+        Self { reader: BufReader::new(inner), pending: Vec::new() }
+    }
+
+    /// Cancel-safe, so it can sit in a `select!`: bytes read before a
+    /// cancellation stay in `pending` for the next call.
+    pub async fn next_line(&mut self) -> std::io::Result<Option<String>> {
+        self.reader.read_until(b'\n', &mut self.pending).await?;
+        if self.pending.is_empty() {
+            return Ok(None);
+        }
+        let mut line = std::mem::take(&mut self.pending);
+        if line.last() == Some(&b'\n') {
+            line.pop();
+            if line.last() == Some(&b'\r') {
+                line.pop();
+            }
+        }
+        Ok(Some(String::from_utf8_lossy(&line).into_owned()))
+    }
+}
+
 /// Locate an executable on `PATH`. Used to prefer a copy the user already has
 /// installed over downloading a second one.
 pub fn which(name: &str) -> Option<std::path::PathBuf> {
@@ -301,4 +332,19 @@ pub fn which(name: &str) -> Option<std::path::PathBuf> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_stray_byte_does_not_end_the_read() {
+        let output: &[u8] = b"first \xff line\r\nsecond\nlast";
+        let mut lines = Lines::new(output);
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("first \u{fffd} line"));
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("second"));
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("last"));
+        assert_eq!(lines.next_line().await.unwrap(), None);
+    }
 }

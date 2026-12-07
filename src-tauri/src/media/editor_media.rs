@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter};
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
+use tokio::io::AsyncReadExt;
 
 use crate::downloader::control::TaskControl;
 use crate::error::{AppError, AppResult};
@@ -265,7 +265,7 @@ impl TimelineManager {
         // Nothing below works without it, and this is a far clearer way to
         // learn that than a failure to spawn a process.
         tools::require_ffmpeg()?;
-        let probe = converter::probe(&request.path).await?;
+        let probe = facts::probe(&request.path).await?;
 
         match request.kind {
             TimelineKind::Waveform => {
@@ -313,7 +313,7 @@ impl TimelineManager {
             });
         }
 
-        let rate = sample_rate(&request.path).await?;
+        let rate = facts::sample_rate(&request.path).await?;
         let total = length_sec * f64::from(rate);
         // Never more buckets than there are samples to fill them. Past that
         // point the extra buckets cannot receive anything, and a row of empty
@@ -737,6 +737,61 @@ fn frame_args(input: &Path, seconds: f64, height: u32) -> Vec<String> {
     ]
 }
 
+/// What the timeline reads about its file, kept while the file is unchanged:
+/// every zoom redraws both tracks, and each answer is an ffprobe run.
+mod facts {
+    use std::sync::Mutex;
+    use std::time::SystemTime;
+
+    use crate::error::AppResult;
+    use crate::media::converter;
+    use crate::model::MediaProbe;
+
+    type FileId = (String, u64, Option<SystemTime>);
+    type Kept = (FileId, Option<MediaProbe>, Option<u32>);
+
+    /// The editor works on one file at a time, so one is all that is kept.
+    static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
+
+    fn id(path: &str) -> Option<FileId> {
+        let meta = std::fs::metadata(path).ok()?;
+        Some((path.to_string(), meta.len(), meta.modified().ok()))
+    }
+
+    fn with_kept<T>(id: &FileId, read: impl FnOnce(&mut Option<MediaProbe>, &mut Option<u32>) -> T) -> T {
+        let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+        if kept.as_ref().is_none_or(|(kept_id, _, _)| kept_id != id) {
+            *kept = Some((id.clone(), None, None));
+        }
+        let (_, probe, rate) = kept.as_mut().expect("just filled");
+        read(probe, rate)
+    }
+
+    pub async fn probe(path: &str) -> AppResult<MediaProbe> {
+        let Some(id) = id(path) else {
+            return converter::probe(path).await;
+        };
+        if let Some(found) = with_kept(&id, |probe, _| probe.clone()) {
+            return Ok(found);
+        }
+        let found = converter::probe(path).await?;
+        with_kept(&id, |probe, _| *probe = Some(found.clone()));
+        Ok(found)
+    }
+
+    pub async fn sample_rate(path: &str) -> AppResult<u32> {
+        let Some(id) = id(path) else {
+            return super::sample_rate(path).await;
+        };
+        if let Some(found) = with_kept(&id, |_, rate| *rate) {
+            return Ok(found);
+        }
+        let found = super::sample_rate(path).await?;
+        with_kept(&id, |_, rate| *rate = Some(found));
+        Ok(found)
+    }
+}
+
 /// The rate FFmpeg will decode this file's audio at.
 ///
 /// Asked for on its own although the probe before it has already read the same
@@ -869,7 +924,7 @@ async fn run_for_files(
 /// frame cannot grow this without bound.
 async fn collect(stderr: tokio::process::ChildStderr) -> String {
     let mut text = String::new();
-    let mut lines = BufReader::new(stderr).lines();
+    let mut lines = process::Lines::new(stderr);
     while let Ok(Some(line)) = lines.next_line().await {
         if !line.trim().is_empty() && text.len() < 4096 {
             text.push_str(line.trim());
