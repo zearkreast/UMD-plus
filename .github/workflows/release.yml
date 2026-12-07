@@ -84,46 +84,6 @@ jobs:
       - name: Extension tests
         run: npm run test:extension
 
-  # Signed only after every platform build succeeds so a failed build never
-  # burns an AMO version number. Without the AMO secrets, or if AMO fails, this
-  # job still passes and the release goes out without the .xpi.
-  firefox:
-    name: Firefox (signed)
-    needs: [windows, android, arch]
-    runs-on: ubuntu-latest
-    env:
-      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Sign with addons.mozilla.org
-        if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
-        continue-on-error: true
-        run: |
-          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest"
-          node scripts/extension/pack.mjs --firefox --update-url "$base/firefox-updates.json"
-          mkdir -p build/firefox signed out
-          unzip -q extension-firefox.zip -d build/firefox
-          npx --yes web-ext@10.1.0 sign --channel unlisted --source-dir build/firefox --artifacts-dir signed --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
-          xpi=$(ls signed/*.xpi | head -n 1)
-          cp "$xpi" out/extension-firefox.xpi
-          node scripts/extension/firefox-updates.mjs build/firefox/manifest.json out/extension-firefox.xpi "$base/extension-firefox.xpi" > out/firefox-updates.json
-          ls -l out
-
-      - name: Say it was left out
-        if: env.AMO_JWT_ISSUER == '' || env.AMO_JWT_SECRET == ''
-        run: echo "::warning::No AMO_JWT_ISSUER / AMO_JWT_SECRET; the release goes out without a signed Firefox add-on. See docs/RELEASING.md."
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: firefox
-          path: out/*
-          if-no-files-found: ignore
-
   windows:
     name: Windows (x64)
     needs: check
@@ -340,7 +300,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [windows, android, arch, firefox]
+    needs: [windows, android, arch]
     runs-on: ubuntu-latest
     permissions:
       contents: write

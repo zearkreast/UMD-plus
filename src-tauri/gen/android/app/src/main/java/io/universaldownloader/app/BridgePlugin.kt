@@ -214,7 +214,7 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
             val fallback = if (args.dark) "#141211" else "#F7F5F2"
             val background = try {
                 Color.parseColor(args.color ?: fallback)
-            } catch (_: IllegalArgumentException) {
+            } catch (ignored: IllegalArgumentException) {
                 Color.parseColor(fallback)
             }
             window.decorView.setBackgroundColor(background)
@@ -271,8 +271,8 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
         }
 
         val result = JSObject()
-        if (recommended != null) result.put("recommended", recommended) else result.put("recommended", JSObject.NULL)
-        if (osName != null) result.put("osName", osName) else result.put("osName", JSObject.NULL)
+        recommended?.let { result.put("recommended", it) }
+        osName?.let { result.put("osName", it) }
         result.put("supportsBlur", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         invoke.resolve(result)
     }
@@ -281,7 +281,7 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
         val props = Class.forName("android.os.SystemProperties")
         val get = props.getMethod("get", String::class.java, String::class.java)
         (get.invoke(null, key, "") as? String)?.trim().orEmpty()
-    } catch (_: Exception) {
+    } catch (ignored: Exception) {
         ""
     }
 

@@ -5,8 +5,8 @@
 # Mozilla reviews the version and Firefox users who installed from AMO take it
 # from there, so nothing is waited for and no file comes back.
 #
-# AMO takes a version number once, across both channels, and the Release
-# workflow already sends each version to the unlisted (self-distributed)
+# AMO takes a version number once, across both channels, and the Firefox
+# (signed) workflow sends each version to the unlisted (self-distributed)
 # channel under the app's own number. So this one sends it as that number with
 # a fourth part, `.1` unless a version is given: 3.3.4 goes to AMO as 3.3.4.1.
 # Running it again for a version already sent needs the next one, 3.3.4.2.

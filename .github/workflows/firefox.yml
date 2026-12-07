@@ -1,0 +1,88 @@
+# Run by hand after Release: AMO signs a version number once, so a failed
+# platform build must not be what uses it up. Needs AMO_JWT_ISSUER and
+# AMO_JWT_SECRET.
+
+name: Firefox (signed)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firefox-signed
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    name: Sign and attach
+    runs-on: ubuntu-latest
+    if: github.ref_name == github.event.repository.default_branch
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: The AMO secrets are set
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::error::AMO_JWT_ISSUER and AMO_JWT_SECRET are needed. See docs/RELEASING.md."
+            exit 1
+          fi
+
+      - name: The version's release exists
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if ! gh release view "v$version" > /dev/null 2>&1; then
+            echo "::error::There is no v$version release yet. Run Release first."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_ENV"
+
+      - name: Extension tests
+        run: npm ci && npm run test:extension
+
+      - name: Sign with addons.mozilla.org
+        run: |
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest"
+          node scripts/extension/pack.mjs --firefox --update-url "$base/firefox-updates.json"
+          mkdir -p build/firefox signed out
+          unzip -q extension-firefox.zip -d build/firefox
+          npx --yes web-ext@10.1.0 sign --channel unlisted --source-dir build/firefox --artifacts-dir signed --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+          xpi=$(ls signed/*.xpi | head -n 1)
+          cp "$xpi" out/extension-firefox.xpi
+          node scripts/extension/firefox-updates.mjs build/firefox/manifest.json out/extension-firefox.xpi "$base/extension-firefox.xpi" > out/firefox-updates.json
+          ls -l out
+
+      # The xpi before the manifest that points at it.
+      - name: Attach to the releases
+        run: |
+          for tag in "v$version" latest; do
+            gh release upload "$tag" out/extension-firefox.xpi --clobber
+            gh release upload "$tag" out/firefox-updates.json --clobber
+
+            rm -rf sums && mkdir sums
+            if gh release download "$tag" --pattern SHA256SUMS.txt --dir sums 2> /dev/null; then
+              grep -v -E ' (extension-firefox\.xpi|firefox-updates\.json)$' sums/SHA256SUMS.txt > sums/next.txt || true
+            else
+              : > sums/next.txt
+            fi
+            (cd out && sha256sum -- extension-firefox.xpi firefox-updates.json) >> sums/next.txt
+            mv sums/next.txt sums/SHA256SUMS.txt
+            gh release upload "$tag" sums/SHA256SUMS.txt --clobber
+          done
+
+      - name: Summary
+        run: |
+          {
+            echo "### Signed the Firefox add-on for $version"
+            echo
+            echo "Attached to v$version and latest."
+          } >> "$GITHUB_STEP_SUMMARY"
