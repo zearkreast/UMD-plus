@@ -1053,12 +1053,40 @@ pub async fn platform_pick_media_files(
 }
 
 #[tauri::command]
-pub async fn platform_set_system_bars(app: AppHandle, dark: bool) -> AppResult<()> {
+pub async fn platform_set_system_bars(
+    app: AppHandle,
+    dark: bool,
+    color: Option<String>,
+) -> AppResult<()> {
     #[cfg(target_os = "android")]
-    return crate::android::set_system_bars(app, dark).await;
+    return crate::android::set_system_bars(app, dark, color).await;
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (app, dark);
+        let _ = (app, dark, color);
+        Ok(())
+    }
+}
+
+#[tauri::command]
+pub async fn platform_device_ui_hint(app: AppHandle) -> AppResult<Option<serde_json::Value>> {
+    #[cfg(target_os = "android")]
+    return crate::android::device_ui_hint(app)
+        .await
+        .map(|hint| serde_json::to_value(hint).ok());
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+pub async fn platform_haptic(app: AppHandle, kind: String) -> AppResult<()> {
+    #[cfg(target_os = "android")]
+    return crate::android::haptic(app, kind).await;
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, kind);
         Ok(())
     }
 }

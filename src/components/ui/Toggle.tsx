@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { cn } from '@/lib/cn';
 import { SPRING } from '@/lib/motion';
 import { IS_MOBILE } from '@/lib/platform';
+import { triggerHaptic } from '@/lib/uiStyle';
 
 interface ToggleProps {
   checked: boolean;
@@ -21,7 +22,10 @@ export function Toggle({ checked, onChange, disabled = false, label, id }: Toggl
       aria-checked={checked}
       aria-label={label}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        triggerHaptic('click');
+        onChange(!checked);
+      }}
       // No `pressable` here, unlike every other control: the knob inside is a
       // layout animation, and Motion measures it against an ancestor it does
       // not know is being scaled. The knob crossing the track is the feedback.

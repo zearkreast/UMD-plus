@@ -6,6 +6,8 @@ import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { SPRING, T } from '@/lib/motion';
+import { triggerHaptic } from '@/lib/uiStyle';
+import type { UiStyle } from '@/types';
 import { badgeFor, type Route } from './Sidebar';
 
 const ENTRIES: { route: Route; label: TranslationKey; icon: LucideIcon }[] = [
@@ -36,6 +38,7 @@ interface BottomNavProps {
   onNavigate: (route: Route) => void;
   activeCount: number;
   convertingCount: number;
+  uiStyle?: UiStyle;
 }
 
 /**
@@ -55,16 +58,23 @@ export const BottomNav = memo(function BottomNav({
   onNavigate,
   activeCount,
   convertingCount,
+  uiStyle = 'standard',
 }: BottomNavProps) {
   const { t } = useTranslation();
+  const isHyper = uiStyle === 'hyperOs';
+  const isOneUi = uiStyle === 'oneUi';
 
-  return (
+  const navContent = (
     <nav
       aria-label={t('app.name')}
-      // The page's own colour, because Android paints the system navigation
-      // bar under this one with it: a fill of its own left a faint band
-      // between the two. The hairline alone says where the bar begins.
-      className="relative z-20 flex h-16 shrink-0 border-t border-[var(--border)] bg-bg"
+      className={cn(
+        'relative z-20 flex shrink-0',
+        isHyper
+          ? 'hyper-glass h-[62px] rounded-[26px] px-1.5'
+          : isOneUi
+            ? 'h-16 border-t border-[var(--border)] bg-bg px-2'
+            : 'h-16 border-t border-[var(--border)] bg-bg',
+      )}
     >
       {ENTRIES.map((entry) => {
         const Icon = entry.icon;
@@ -76,30 +86,45 @@ export const BottomNav = memo(function BottomNav({
             key={entry.route}
             type="button"
             data-tour={`nav-${entry.route}`}
-            onClick={() => onNavigate(entry.route)}
+            onClick={() => {
+              if (!active) triggerHaptic('tick');
+              onNavigate(entry.route);
+            }}
             aria-current={active ? 'page' : undefined}
             whileTap="pressed"
             className={cn(
               'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1',
               'text-[12px] font-medium transition-colors duration-150 ease-out-quint',
-              active ? 'text-fg' : 'text-fg-muted',
+              isOneUi && active
+                ? 'font-semibold text-accent'
+                : active
+                  ? 'text-fg'
+                  : 'text-fg-muted',
             )}
           >
-            {/* Placed where the icon's slot is, and not inside it, so the
-                press that shrinks the icon leaves the pill's size alone. */}
-            {active && (
+            {active && isOneUi && (
               <motion.span
                 layoutId="bottom-nav-active"
                 transition={SPRING.glide}
                 aria-hidden="true"
-                className="absolute left-[calc(50%-28px)] top-[calc(50%-25px)] h-[30px] w-14 rounded-full bg-accent-soft"
+                className="absolute top-0 h-[3px] w-8 rounded-full bg-accent"
+              />
+            )}
+            {active && !isOneUi && (
+              <motion.span
+                layoutId="bottom-nav-active"
+                transition={SPRING.glide}
+                aria-hidden="true"
+                className={cn(
+                  'absolute rounded-full bg-accent-soft',
+                  isHyper
+                    ? 'inset-x-1.5 inset-y-1.5 rounded-[20px]'
+                    : 'left-[calc(50%-28px)] top-[calc(50%-25px)] h-[30px] w-14',
+                )}
               />
             )}
 
             <motion.span variants={PRESS} className="relative flex h-[30px] items-center">
-              {/* Arriving at the tab, the icon springs up from slightly small:
-                  the one movement in the bar that belongs to the new tab
-                  rather than to the selection travelling. */}
               <motion.span
                 initial={false}
                 animate={{ scale: active ? [0.86, 1] : 1 }}
@@ -107,7 +132,8 @@ export const BottomNav = memo(function BottomNav({
                 className="flex"
               >
                 <Icon
-                  size={21}
+                  size={isOneUi ? 22 : 21}
+                  strokeWidth={isOneUi && active ? 2.3 : 2}
                   className={cn(
                     'transition-colors duration-150 ease-out-quint',
                     active ? 'text-accent' : 'text-fg-muted',
@@ -129,4 +155,10 @@ export const BottomNav = memo(function BottomNav({
       })}
     </nav>
   );
+
+  if (isHyper) {
+    return <div className="px-3 pb-2.5 pt-1">{navContent}</div>;
+  }
+
+  return navContent;
 });

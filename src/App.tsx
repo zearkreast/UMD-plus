@@ -9,7 +9,7 @@ import { DESKTOP_TOUR, MOBILE_TOUR, markTour, tourPending } from '@/components/t
 import { Background } from '@/components/layout/Background';
 import { BottomNav, PHONE_TABS } from '@/components/layout/BottomNav';
 import { NAV_ORDER, Sidebar, type Route } from '@/components/layout/Sidebar';
-import { Topbar } from '@/components/layout/Topbar';
+import { ROUTE_TITLES, Topbar } from '@/components/layout/Topbar';
 import { DesktopUpdater } from '@/components/updates/DesktopUpdater';
 import { TransferLinkPrompt } from '@/components/settings/TransferLinkPrompt';
 import { transferLinkIn, type TransferLink } from '@/components/settings/phoneTransfer';
@@ -32,6 +32,8 @@ import {
   type PhoneMove,
 } from '@/lib/motion';
 import { IS_MOBILE } from '@/lib/platform';
+import { effectiveUiStyle } from '@/lib/uiStyle';
+import { useTranslation } from '@/i18n';
 import { quickRequest } from '@/lib/quickRequest';
 import { extractFirstUrl } from '@/lib/url';
 import { AboutPage } from '@/pages/AboutPage';
@@ -269,6 +271,7 @@ function writeHistory(history: PhoneHistory, want: Level[]) {
 }
 
 export function App() {
+  const { t } = useTranslation();
   const settings = useSettingsStore((state) => state.settings);
   const settingsLoading = useSettingsStore((state) => state.loading);
   const loadSettings = useSettingsStore((state) => state.load);
@@ -874,6 +877,14 @@ export function App() {
   // With only a minimum here, the editor's height was its content's, and a tall
   // settings column grew the whole screen and pushed the timeline off the
   // bottom.
+  const uiStyle = effectiveUiStyle(settings);
+  const showOneUiHeroTitle =
+    IS_MOBILE &&
+    uiStyle === 'oneUi' &&
+    !nav.section &&
+    !immersive &&
+    route !== 'home' &&
+    route !== 'about';
   const fill = cn('flex flex-col', route === 'editor' ? 'h-full' : 'min-h-full');
 
   const screen = (
@@ -983,12 +994,21 @@ export function App() {
                       inert={immersive}
                       className="absolute inset-x-0 top-0 z-20"
                     >
-                      <Topbar route={route} onOpenAbout={openAbout} onBack={closeOver} />
+                      <Topbar route={route} onOpenAbout={openAbout} onBack={closeOver} uiStyle={uiStyle} />
                     </motion.div>
                   </>
                 )}
                 <div className="min-h-0 flex-1 overflow-y-auto">
-                  <div className={fill}>{screen}</div>
+                  <div className={fill}>
+                    {showOneUiHeroTitle && (
+                      <div className="shrink-0 px-5 pb-4 pt-7">
+                        <h2 className="text-[30px] font-bold leading-[1.12] tracking-[-0.03em] text-fg">
+                          {t(ROUTE_TITLES[route])}
+                        </h2>
+                      </div>
+                    )}
+                    {screen}
+                  </div>
                 </div>
               </motion.div>
             </AnimatePresence>
@@ -1020,7 +1040,12 @@ export function App() {
           // slides down out of the way over the editor's lower edge. It stays
           // mounted throughout, only inert while it is away.
           <>
-            {!immersive && <div aria-hidden="true" className="h-16 shrink-0" />}
+            {!immersive && (
+              <div
+                aria-hidden="true"
+                className={cn('shrink-0', uiStyle === 'hyperOs' ? 'h-[76px]' : 'h-16')}
+              />
+            )}
             <motion.div
               variants={PHONE_TAB_BAR}
               custom={stillScreens}
@@ -1034,6 +1059,7 @@ export function App() {
                 onNavigate={setRoute}
                 activeCount={inFlight}
                 convertingCount={converting}
+                uiStyle={uiStyle}
               />
             </motion.div>
           </>

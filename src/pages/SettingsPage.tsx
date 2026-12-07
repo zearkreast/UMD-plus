@@ -19,6 +19,7 @@ import { BrowserLinkCard, useBridgeStatus } from '@/components/settings/BrowserL
 import { PhoneSessionsCard } from '@/components/settings/PhoneSessionsCard';
 import { HotkeyRecorder } from '@/components/settings/HotkeyRecorder';
 import { ToolCard } from '@/components/settings/ToolCard';
+import { UiStylePicker } from '@/components/settings/UiStylePicker';
 import { Button } from '@/components/ui/Button';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { InlineNotice } from '@/components/ui/InlineNotice';
@@ -901,60 +902,91 @@ function speedLimitOptions(current: number) {
 
 function AppearanceSection({ settings, update }: { settings: Settings; update: UpdateFn }) {
   const { t } = useTranslation();
+  const uiStyle = settings.uiStyle ?? 'standard';
 
   return (
-    <SettingGroup>
-      {/* The only place the theme is switched, so it leads the section and
-          says in so many words that light and dark are what it chooses between. */}
-      <SettingRow
-        title={t('settings.theme')}
-        description={t('settings.themeHint')}
-        stacked={IS_MOBILE}
-        control={
-          <div className={controlWidth('w-[240px]')}>
-            <Segmented
-              value={settings.theme}
-              options={[
-                { value: 'system', label: t('settings.themeSystem') },
-                { value: 'light', label: t('settings.themeLight') },
-                { value: 'dark', label: t('settings.themeDark') },
-              ]}
-              onChange={(theme) => void update({ theme: theme as ThemePreference })}
-              size="sm"
+    <div className="space-y-6">
+      {IS_MOBILE && (
+        <SettingGroup title={t('settings.uiStyle')}>
+          <div className="px-4 py-3.5">
+            <UiStylePicker
+              value={uiStyle}
+              brandAccent={Boolean(settings.uiStyleBrandAccent)}
+              onChange={(next) => void update({ uiStyle: next })}
             />
           </div>
-        }
-      />
-      <SettingRow
-        title={t('settings.language')}
-        stacked={IS_MOBILE}
-        control={
-          <div className={controlWidth('w-[180px]')}>
-            <Dropdown
-              value={settings.language}
-              options={LANGUAGES.map((entry) => ({ value: entry.code, label: entry.label }))}
-              onChange={(language) => void update({ language: language as LanguageCode })}
+          {uiStyle !== 'standard' && (
+            <ToggleRow
+              title={t('settings.uiStyleBrandAccent')}
+              description={t('settings.uiStyleBrandAccentHint')}
+              checked={Boolean(settings.uiStyleBrandAccent)}
+              onChange={(value) => void update({ uiStyleBrandAccent: value })}
             />
-          </div>
-        }
-      />
-      <ToggleRow
-        title={t('settings.reduceMotion')}
-        description={t('settings.reduceMotionHint')}
-        checked={settings.reduceMotion}
-        onChange={(value) => void update({ reduceMotion: value })}
-      />
-      {/* On a phone only low resource mode takes the glow away (see App), so
-          the switch would have nothing to switch there. */}
-      {!IS_MOBILE && (
-        <ToggleRow
-          title={t('settings.animatedBackground')}
-          description={t('settings.animatedBackgroundHint')}
-          checked={settings.showAnimatedBackground}
-          onChange={(value) => void update({ showAnimatedBackground: value })}
-        />
+          )}
+        </SettingGroup>
       )}
-    </SettingGroup>
+
+      <SettingGroup>
+        {/* The only place the theme is switched, so it leads the section and
+            says in so many words that light and dark are what it chooses between. */}
+        <SettingRow
+          title={t('settings.theme')}
+          description={t('settings.themeHint')}
+          stacked={IS_MOBILE}
+          control={
+            <div className={controlWidth('w-[240px]')}>
+              <Segmented
+                value={settings.theme}
+                options={[
+                  { value: 'system', label: t('settings.themeSystem') },
+                  { value: 'light', label: t('settings.themeLight') },
+                  { value: 'dark', label: t('settings.themeDark') },
+                ]}
+                onChange={(theme) => void update({ theme: theme as ThemePreference })}
+                size="sm"
+              />
+            </div>
+          }
+        />
+        {IS_MOBILE && (
+          <ToggleRow
+            title={t('settings.amoledDark')}
+            description={t('settings.amoledDarkHint')}
+            checked={Boolean(settings.amoledDark)}
+            onChange={(value) => void update({ amoledDark: value })}
+          />
+        )}
+        <SettingRow
+          title={t('settings.language')}
+          stacked={IS_MOBILE}
+          control={
+            <div className={controlWidth('w-[180px]')}>
+              <Dropdown
+                value={settings.language}
+                options={LANGUAGES.map((entry) => ({ value: entry.code, label: entry.label }))}
+                onChange={(language) => void update({ language: language as LanguageCode })}
+              />
+            </div>
+          }
+        />
+        <ToggleRow
+          title={t('settings.reduceMotion')}
+          description={t('settings.reduceMotionHint')}
+          checked={settings.reduceMotion}
+          onChange={(value) => void update({ reduceMotion: value })}
+        />
+        {/* On a phone only low resource mode takes the glow away (see App), so
+            the switch would have nothing to switch there. */}
+        {!IS_MOBILE && (
+          <ToggleRow
+            title={t('settings.animatedBackground')}
+            description={t('settings.animatedBackgroundHint')}
+            checked={settings.showAnimatedBackground}
+            onChange={(value) => void update({ showAnimatedBackground: value })}
+          />
+        )}
+      </SettingGroup>
+    </div>
   );
 }
 

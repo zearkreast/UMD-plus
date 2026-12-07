@@ -352,6 +352,8 @@ pub fn run() {
             commands::platform_open_app_settings,
             commands::platform_pick_media_files,
             commands::platform_set_system_bars,
+            commands::platform_device_ui_hint,
+            commands::platform_haptic,
             commands::platform_take_shared_text,
             commands::platform_package_status,
             commands::platform_open_package,

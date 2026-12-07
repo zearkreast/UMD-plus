@@ -109,6 +109,11 @@
     language: params.get('lang') ?? 'tr',
     reduceMotion: false,
     showAnimatedBackground: true,
+    uiStyle: ['standard', 'hyperOs', 'oneUi'].includes(params.get('style'))
+      ? params.get('style')
+      : 'standard',
+    uiStyleBrandAccent: params.has('brandAccent'),
+    amoledDark: params.has('amoled'),
     lowResourceMode: false,
     hardwareAcceleration: true,
     cacheLimitMb: 256,
@@ -1761,6 +1766,14 @@
     // something else -- a name ending in .mp3 is a file with no picture.
     platform_pick_media_files: () => [...picker.picked],
     platform_set_system_bars: () => null,
+    platform_haptic: () => null,
+    platform_device_ui_hint: () => {
+      if (platform !== 'android') return null;
+      const hint = params.get('device');
+      if (hint === 'hyperOs') return { recommended: 'hyperOs', osName: 'HyperOS', supportsBlur: true };
+      if (hint === 'oneUi') return { recommended: 'oneUi', osName: 'One UI', supportsBlur: false };
+      return { recommended: null, osName: null, supportsBlur: true };
+    },
     // `?link=transfer` opens the app as the camera app would with a Send to
     // phone code; only the first ask gets it, as on the phone.
     // `?package=new` is the new app with the old one still installed beside

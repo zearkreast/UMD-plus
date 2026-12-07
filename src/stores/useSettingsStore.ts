@@ -4,8 +4,9 @@ import { create } from 'zustand';
 
 import { detectSystemLanguage, setLanguage } from '@/i18n';
 import { IS_MOBILE } from '@/lib/platform';
+import { effectiveUiStyle, systemBarColor } from '@/lib/uiStyle';
 import * as ipc from '@/services/ipc';
-import type { Settings, ThemePreference } from '@/types';
+import type { Settings, ThemePreference, UiStyle } from '@/types';
 
 interface SettingsState {
   settings: Settings | null;
@@ -21,8 +22,17 @@ interface SettingsState {
 
 function applySideEffects(settings: Settings) {
   setLanguage(settings.language);
-  applyTheme(settings.theme);
+  applyUiStyle(settings);
+  applyTheme(settings.theme, settings);
   applyMotion(settings);
+}
+
+function applyUiStyle(settings: Settings) {
+  const root = document.documentElement;
+  const style = effectiveUiStyle(settings);
+  root.dataset.uiStyle = style;
+  root.dataset.brandAccent = IS_MOBILE && style !== 'standard' && settings.uiStyleBrandAccent ? 'true' : 'false';
+  root.dataset.amoled = IS_MOBILE && settings.amoledDark ? 'true' : 'false';
 }
 
 /**
@@ -65,7 +75,7 @@ let systemThemeListener: ((event: MediaQueryListEvent) => void) | null = null;
  * the OS while that option is selected, and removes it as soon as it is not --
  * an always-on listener would fight an explicit choice.
  */
-export function applyTheme(preference: ThemePreference) {
+export function applyTheme(preference: ThemePreference, settings?: Pick<Settings, 'uiStyle' | 'amoledDark'> | null) {
   const root = document.documentElement;
 
   if (systemThemeQuery && systemThemeListener) {
@@ -73,12 +83,15 @@ export function applyTheme(preference: ThemePreference) {
     systemThemeListener = null;
   }
 
+  const style: UiStyle = effectiveUiStyle(settings);
+  const amoled = IS_MOBILE && Boolean(settings?.amoledDark);
+
   const setClass = (dark: boolean) => {
     root.classList.toggle('dark', dark);
     root.style.colorScheme = dark ? 'dark' : 'light';
-    // A phone's status and navigation bars are drawn over the page's own
-    // background, so their icons have to follow this theme, not the OS one.
-    if (IS_MOBILE) void ipc.platformSetSystemBars(dark).catch(() => {});
+    if (IS_MOBILE) {
+      void ipc.platformSetSystemBars(dark, systemBarColor(style, dark, amoled)).catch(() => {});
+    }
   };
 
   // The native title bar is painted by Windows, not by this stylesheet, so it

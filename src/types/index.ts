@@ -799,7 +799,14 @@ export interface TimelineState {
 }
 
 export type ThemePreference = 'dark' | 'light' | 'system';
+export type UiStyle = 'standard' | 'hyperOs' | 'oneUi';
 export type LanguageCode = 'en' | 'tr';
+
+export interface DeviceUiHint {
+  recommended: Exclude<UiStyle, 'standard'> | null;
+  osName: string | null;
+  supportsBlur: boolean;
+}
 
 export interface Settings {
   // General
@@ -866,6 +873,9 @@ export interface Settings {
   language: LanguageCode;
   reduceMotion: boolean;
   showAnimatedBackground: boolean;
+  uiStyle?: UiStyle;
+  uiStyleBrandAccent?: boolean;
+  amoledDark?: boolean;
 
   // Performance
   lowResourceMode: boolean;
