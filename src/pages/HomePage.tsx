@@ -246,8 +246,8 @@ export function HomePage({
   // A pass that ends with no engine hands the link to the card that offers to
   // install one, rather than holding it for something that is not coming.
   useEffect(() => {
-    if (engineMissing) setHeldTarget(null);
-  }, [engineMissing]);
+    if (engineMissing && heldTarget) startAnalysis(heldTarget);
+  }, [engineMissing, heldTarget, startAnalysis]);
 
   const clearAll = () => reset();
 

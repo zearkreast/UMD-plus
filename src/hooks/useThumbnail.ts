@@ -36,18 +36,23 @@ export function useThumbnail(url: string | null | undefined): {
   useEffect(() => {
     if (!url) {
       setSrc(null);
+      setLoading(false);
       setFailed(false);
       return;
     }
 
     const cached = memory.get(url);
     if (cached) {
+      memory.delete(url);
+      memory.set(url, cached);
       setSrc(cached);
+      setLoading(false);
       setFailed(false);
       return;
     }
 
     let active = true;
+    setSrc(null);
     setLoading(true);
     setFailed(false);
 
@@ -57,7 +62,8 @@ export function useThumbnail(url: string | null | undefined): {
     if (!request) {
       request = ipc.getThumbnail(url);
       inflight.set(url, request);
-      request.finally(() => inflight.delete(url));
+      const forget = () => inflight.delete(url);
+      request.then(forget, forget);
     }
 
     request
