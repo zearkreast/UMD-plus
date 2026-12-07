@@ -28,11 +28,11 @@ GitHub sends to the release marked latest.
 
 1. **Check.** The Android signing secrets are present, the interface
    type-checks and builds, and the interface and extension tests pass.
-2. **Build.** The Firefox add-on is signed first, then Windows, Android and
-   Arch build in parallel, all from the same commit. The Windows and Arch
-   builds carry the signed add-on (`UD_FIREFOX_XPI`, read by `build.rs`), and
-   the app writes it beside the unpacked extension folder. A failed or skipped
-   signing does not stop the run: that release simply has no `.xpi`.
+2. **Build.** Windows, Android and Arch build in parallel from the same commit.
+   Only once all three succeed is the Firefox add-on signed by
+   addons.mozilla.org, right before publish, so a failed platform build never
+   consumes an AMO version number. A failed or skipped signing does not stop
+   the run: that release simply has no `.xpi`.
 3. **Publish.** Only if all three built. The files replace the rolling
    release's old ones and the `latest` tag is moved to the commit they were
    built from. Then the version is tagged, its release is made as a draft,
