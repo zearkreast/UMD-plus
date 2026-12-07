@@ -325,6 +325,10 @@ pub async fn download(
     // run as it is: nothing is fetched until it is known to be ours.
     #[cfg(not(target_os = "android"))]
     vet(update, asset)?;
+    // Android checks the APK's signature itself, but the commit still names
+    // the file and the address is still fetched.
+    #[cfg(target_os = "android")]
+    vet_source(update, asset)?;
 
     std::fs::create_dir_all(dir)?;
     let target = staged_path(update, dir, asset);
@@ -337,14 +341,22 @@ pub async fn download(
         }
     }
 
-    if verify(&target, update).is_err() {
+    if verify_off_thread(&target, update).await.is_err() {
         tools::download_to_file(&update.asset_url, &target, settings, on_progress).await?;
     }
-    if let Err(err) = verify(&target, update) {
+    if let Err(err) = verify_off_thread(&target, update).await {
         let _ = std::fs::remove_file(&target);
         return Err(err);
     }
     Ok(target)
+}
+
+/// Runs [`verify`] off the async runtime to avoid stalling it while hashing an installer.
+async fn verify_off_thread(path: &Path, update: &AppUpdate) -> AppResult<()> {
+    let (path, update) = (path.to_path_buf(), update.clone());
+    tokio::task::spawn_blocking(move || verify(&path, &update))
+        .await
+        .map_err(|err| AppError::Other(format!("the update could not be checked: {err}")))?
 }
 
 /// The installer `download` staged for this build, checked again.
@@ -392,19 +404,27 @@ fn nothing_to_install() -> AppError {
 /// nothing but a hash.
 #[cfg(any(not(target_os = "android"), test))]
 fn vet(update: &AppUpdate, asset: &str) -> AppResult<()> {
-    let refuse = |why: &str| Err(AppError::Other(format!("refused the update: {why}")));
-
-    let commit = &update.commit;
-    if !(7..=64).contains(&commit.len()) || !commit.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return refuse("the commit is not a hash");
-    }
-
+    vet_source(update, asset)?;
     let hash = update
         .digest
         .as_deref()
         .and_then(|digest| digest.strip_prefix("sha256:"));
     if !hash.is_some_and(|hex| hex.len() == 64 && hex.bytes().all(|byte| byte.is_ascii_hexdigit())) {
-        return refuse("the release does not publish a sha256 digest for it");
+        return refused("the release does not publish a sha256 digest for it");
+    }
+    Ok(())
+}
+
+fn refused(why: &str) -> AppResult<()> {
+    Err(AppError::Other(format!("refused the update: {why}")))
+}
+
+fn vet_source(update: &AppUpdate, asset: &str) -> AppResult<()> {
+    let refuse = refused;
+
+    let commit = &update.commit;
+    if !(7..=64).contains(&commit.len()) || !commit.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return refuse("the commit is not a hash");
     }
 
     // The whole address rather than how it starts: a longer path could climb

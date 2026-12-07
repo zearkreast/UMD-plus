@@ -58,7 +58,7 @@ pub fn perform(app: &AppHandle, action: AfterQueue) {
             {
                 use tauri::Manager;
                 if let Some(state) = app.try_state::<crate::commands::AppState>() {
-                    state.queue.shutdown();
+                    state.shutdown_all();
                 }
                 app.exit(0);
             }

@@ -55,6 +55,23 @@ impl AppState {
             .map(|guard| guard.clone())
             .unwrap_or_default()
     }
+
+    /// Stop every manager's work on the way out of the app.
+    pub fn shutdown_all(&self) {
+        self.queue.shutdown();
+        self.converter.shutdown();
+        self.exporter.shutdown();
+        self.timeline.shutdown();
+        self.fetcher.shutdown();
+    }
+}
+
+/// Disk or registry work for a command. A command that is not `async` runs on
+/// the main thread, where it holds up the window.
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> AppResult<T> + Send + 'static) -> AppResult<T> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|err| AppError::Other(format!("a background task failed: {err}")))?
 }
 
 // -- settings --------------------------------------------------------------
@@ -81,6 +98,8 @@ pub async fn save_settings(
     settings.sanitize();
 
     let previous = state.settings();
+    // Stored first, so a failed write leaves the app on what is on disk.
+    state.db.save_settings(&settings)?;
     {
         let mut guard = state
             .settings
@@ -88,7 +107,6 @@ pub async fn save_settings(
             .map_err(|_| AppError::Other("settings lock was poisoned".into()))?;
         *guard = settings.clone();
     }
-    state.db.save_settings(&settings)?;
 
     logging::set_debug_enabled(settings.debug_logging);
     downloader::throttle::shared().set(settings.speed_limit_bytes());
@@ -190,8 +208,9 @@ fn apply_browser_link(app: &AppHandle, enabled: bool) {
 /// file and stats another, and never decrypts the session, so polling is
 /// cheaper than watching a file two processes write.
 #[tauri::command]
-pub fn bridge_status(app: AppHandle, state: State<'_, AppState>) -> BridgeStatus {
-    bridge::status(&state.settings(), &app.package_info().version.to_string())
+pub async fn bridge_status(app: AppHandle, state: State<'_, AppState>) -> AppResult<BridgeStatus> {
+    let (settings, version) = (state.settings(), app.package_info().version.to_string());
+    blocking(move || Ok(bridge::status(&settings, &version))).await
 }
 
 /// Repair: point every supported browser back at this installation's helper.
@@ -557,10 +576,14 @@ pub fn enqueue_download(state: State<'_, AppState>, request: DownloadRequest) ->
 /// or in the queue right now. Asked as a link is shown, so the screen can say
 /// so before anyone presses Download a second time.
 #[tauri::command]
-pub fn find_downloaded(state: State<'_, AppState>, urls: Vec<String>) -> AppResult<Vec<KnownLink>> {
-    let mut known: Vec<KnownLink> = state
-        .db
-        .history_files(&urls)?
+pub async fn find_downloaded(state: State<'_, AppState>, urls: Vec<String>) -> AppResult<Vec<KnownLink>> {
+    let db = Arc::clone(&state.db);
+    let (urls, found) = blocking(move || {
+        let found = db.history_files(&urls)?;
+        Ok((urls, found))
+    })
+    .await?;
+    let mut known: Vec<KnownLink> = found
         .into_iter()
         .map(|(url, file_path, downloaded_at)| KnownLink {
             url,
@@ -617,7 +640,7 @@ pub async fn enqueue_gallery(
     // One creation time for the whole album: the Downloads screen lists newest
     // first, so entries stamped one by one would read backwards there.
     let created_at = util::now_ms();
-    Ok(requests.into_iter().map(|item| state.queue.enqueue_at(item, created_at)).collect())
+    Ok(state.queue.enqueue_batch(requests, created_at, crate::model::DownloadStatus::Queued))
 }
 
 #[tauri::command]
@@ -875,7 +898,7 @@ pub fn clear_finished_conversions(state: State<'_, AppState>) {
 // -- history ---------------------------------------------------------------
 
 #[tauri::command]
-pub fn list_history(
+pub async fn list_history(
     state: State<'_, AppState>,
     query: Option<String>,
     limit: Option<u32>,
@@ -883,12 +906,16 @@ pub fn list_history(
     filter: Option<crate::db::HistoryFilter>,
 ) -> AppResult<Vec<HistoryEntry>> {
     let query = query.filter(|value| !value.trim().is_empty());
-    state.db.history_page(
-        query.as_deref(),
-        &filter.unwrap_or_default(),
-        limit.unwrap_or(100).min(500),
-        offset.unwrap_or(0),
-    )
+    let db = Arc::clone(&state.db);
+    blocking(move || {
+        db.history_page(
+            query.as_deref(),
+            &filter.unwrap_or_default(),
+            limit.unwrap_or(100).min(500),
+            offset.unwrap_or(0),
+        )
+    })
+    .await
 }
 
 /// The sites the history holds something from.
@@ -920,15 +947,19 @@ pub fn delete_history_entry(state: State<'_, AppState>, id: i64) -> AppResult<()
 /// timeout, no room for the copy VACUUM writes -- must not turn into "could not
 /// clear" for a clear that worked.
 #[tauri::command]
-pub fn clear_history(state: State<'_, AppState>, range: Option<HistoryRange>) -> AppResult<u32> {
+pub async fn clear_history(state: State<'_, AppState>, range: Option<HistoryRange>) -> AppResult<u32> {
     let since = range.unwrap_or(HistoryRange::All).cutoff(util::now_ms());
-    let removed = state.db.history_clear(since)?;
-    if removed > 0 {
-        if let Err(err) = state.db.vacuum() {
-            log_warn!("history", "could not compact the database after clearing: {err}");
+    let db = Arc::clone(&state.db);
+    blocking(move || {
+        let removed = db.history_clear(since)?;
+        if removed > 0 {
+            if let Err(err) = db.vacuum() {
+                log_warn!("history", "could not compact the database after clearing: {err}");
+            }
         }
-    }
-    Ok(removed)
+        Ok(removed)
+    })
+    .await
 }
 
 // -- filesystem ------------------------------------------------------------
@@ -1240,7 +1271,8 @@ pub async fn apply_app_update(
     {
         use tauri::Manager;
 
-        let installer = updater::staged(&update, &paths::updates_dir()?)?;
+        let staging = update.clone();
+        let installer = blocking(move || updater::staged(&staging, &paths::updates_dir()?)).await?;
 
         // A window the user has put away in the tray comes back put away.
         let minimized = app
@@ -1252,10 +1284,7 @@ pub async fn apply_app_update(
         // The same way out as Quit in the tray menu. Closing the window would
         // not do: with close-to-tray on that only hides it, and the process
         // the installer needs gone would still be holding its files.
-        state.queue.shutdown();
-        state.converter.shutdown();
-        state.exporter.shutdown();
-        state.timeline.shutdown();
+        state.shutdown_all();
         app.exit(0);
         Ok(())
     }
@@ -1274,13 +1303,13 @@ fn no_self_update<T>() -> AppResult<T> {
 // -- cache and diagnostics -------------------------------------------------
 
 #[tauri::command]
-pub fn cache_stats() -> AppResult<CacheStats> {
-    cache::stats()
+pub async fn cache_stats() -> AppResult<CacheStats> {
+    blocking(cache::stats).await
 }
 
 #[tauri::command]
-pub fn clear_cache() -> AppResult<()> {
-    cache::clear()
+pub async fn clear_cache() -> AppResult<()> {
+    blocking(cache::clear).await
 }
 
 #[tauri::command]
@@ -1378,8 +1407,8 @@ pub fn get_app_version(app: AppHandle) -> String {
 
 /// Used by the developer panel to confirm what the temp sweep reclaimed.
 #[tauri::command]
-pub fn sweep_temp_files() -> AppResult<u64> {
-    paths::sweep_temp(0)
+pub async fn sweep_temp_files() -> AppResult<u64> {
+    blocking(|| paths::sweep_temp(0)).await
 }
 
 #[tauri::command]

@@ -134,7 +134,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, language: &str) -> AppResult<()> {
             }
             ID_QUIT => {
                 if let Some(state) = app.try_state::<AppState>() {
-                    state.queue.shutdown();
+                    state.shutdown_all();
                 }
                 app.exit(0);
             }

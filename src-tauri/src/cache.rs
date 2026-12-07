@@ -15,6 +15,7 @@
 //! shows, or it grows without bound while reporting nothing.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::SystemTime;
 
 use crate::error::{AppError, AppResult};
@@ -24,6 +25,9 @@ use crate::{log_debug, paths, util};
 
 /// A thumbnail larger than this is almost certainly not a thumbnail.
 const MAX_THUMBNAIL_BYTES: usize = 6 * 1024 * 1024;
+
+/// How often a new thumbnail may set off a sweep of the whole cache.
+const SWEEP_EVERY_MS: i64 = 30_000;
 
 fn extension_for(content_type: &str, url: &str) -> &'static str {
     let lower = content_type.to_ascii_lowercase();
@@ -61,14 +65,18 @@ fn cached_path(url: &str, extension: &str) -> AppResult<PathBuf> {
 }
 
 fn find_cached(url: &str) -> Option<(PathBuf, &'static str)> {
-    for extension in ["jpg", "png", "webp", "gif", "avif"] {
-        if let Ok(path) = cached_path(url, extension) {
-            if path.is_file() {
-                return Some((path, extension));
-            }
-        }
-    }
-    None
+    let dir = paths::thumbnail_cache_dir().ok()?;
+    let key = util::hash_key(url);
+    ["jpg", "png", "webp", "gif", "avif"]
+        .into_iter()
+        .map(|extension| (dir.join(format!("{key}.{extension}")), extension))
+        .find(|(path, _)| path.is_file())
+}
+
+async fn off_thread<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> AppResult<T> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|err| AppError::Other(format!("the thumbnail cache failed: {err}")))
 }
 
 /// Return the thumbnail as a data URL, fetching and caching it if needed.
@@ -77,15 +85,23 @@ pub async fn thumbnail_data_url(url: &str, settings: &Settings) -> AppResult<Str
         return Err(AppError::InvalidUrl("not a fetchable image address".into()));
     }
 
-    if let Some((path, extension)) = find_cached(url) {
+    let key = url.to_string();
+    let cached = off_thread(move || -> AppResult<Option<String>> {
+        let Some((path, extension)) = find_cached(&key) else {
+            return Ok(None);
+        };
         // Touching the file keeps LRU eviction honest.
         let _ = filetime_touch(&path);
         let bytes = std::fs::read(&path)?;
-        return Ok(encode_data_url(mime_for(extension), &bytes));
+        Ok(Some(encode_data_url(mime_for(extension), &bytes)))
+    })
+    .await??;
+    if let Some(data_url) = cached {
+        return Ok(data_url);
     }
 
     let client = crate::net::client(settings)?;
-    let response = client.get(url).send().await?;
+    let mut response = client.get(url).send().await?;
     if !response.status().is_success() {
         return Err(AppError::from_status(
             response.status().as_u16(),
@@ -100,18 +116,38 @@ pub async fn thumbnail_data_url(url: &str, settings: &Settings) -> AppResult<Str
         .unwrap_or("")
         .to_string();
 
-    let bytes = response.bytes().await?;
-    if bytes.len() > MAX_THUMBNAIL_BYTES {
-        return Err(AppError::Other("the thumbnail is unexpectedly large".into()));
+    let too_large = || AppError::Other("the thumbnail is unexpectedly large".into());
+    if response.content_length().is_some_and(|len| len > MAX_THUMBNAIL_BYTES as u64) {
+        return Err(too_large());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if bytes.len() + chunk.len() > MAX_THUMBNAIL_BYTES {
+            return Err(too_large());
+        }
+        bytes.extend_from_slice(&chunk);
     }
 
     let extension = extension_for(&content_type, url);
-    if let Ok(path) = cached_path(url, extension) {
-        let _ = std::fs::write(&path, &bytes);
-    }
-
-    enforce_limit(settings.cache_limit_mb);
-    Ok(encode_data_url(mime_for(extension), &bytes))
+    let data_url = encode_data_url(mime_for(extension), &bytes);
+    let (key, limit_mb) = (url.to_string(), settings.cache_limit_mb);
+    off_thread(move || {
+        if let Ok(path) = cached_path(&key, extension) {
+            let _ = std::fs::write(&path, &bytes);
+        }
+        // A sweep reads every file in the cache, and a playlist opening
+        // fetches dozens of thumbnails at once.
+        static LAST_SWEEP: AtomicI64 = AtomicI64::new(0);
+        let now = util::now_ms();
+        let last = LAST_SWEEP.load(Ordering::Relaxed);
+        if now - last >= SWEEP_EVERY_MS
+            && LAST_SWEEP.compare_exchange(last, now, Ordering::Relaxed, Ordering::Relaxed).is_ok()
+        {
+            enforce_limit(limit_mb);
+        }
+    })
+    .await?;
+    Ok(data_url)
 }
 
 pub(crate) fn encode_data_url(mime: &str, bytes: &[u8]) -> String {
