@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { SPRING } from '@/lib/motion';
 import { IS_MOBILE } from '@/lib/platform';
+import { triggerHaptic } from '@/lib/uiStyle';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -54,7 +55,10 @@ export function Segmented<T extends string>({
               role="radio"
               aria-checked={selected}
               disabled={option.disabled}
-              onClick={() => onChange(option.value)}
+              onClick={() => {
+                if (!selected) triggerHaptic('tick');
+                onChange(option.value);
+              }}
               className={cn(
                 'relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] font-medium',
                 'transition-colors duration-150 ease-out-quint',

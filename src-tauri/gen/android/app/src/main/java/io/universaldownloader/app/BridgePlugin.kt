@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import android.webkit.MimeTypeMap
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
@@ -51,11 +52,19 @@ class BackgroundWorkArgs {
     var downloads: Int = 0
     var conversions: Int = 0
     var language: String = "en"
+    var percent: Int = -1
+    var hyperIsland: Boolean = false
 }
 
 @InvokeArg
 class SystemBarsArgs {
     var dark: Boolean = true
+    var color: String? = null
+}
+
+@InvokeArg
+class HapticArgs {
+    var kind: String = "tick"
 }
 
 @InvokeArg
@@ -164,7 +173,14 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
         try {
             if (args.active) {
                 requestNotifications()
-                BackgroundWorkService.update(activity, args.downloads, args.conversions, args.language)
+                BackgroundWorkService.update(
+                    activity,
+                    args.downloads,
+                    args.conversions,
+                    args.language,
+                    args.percent,
+                    args.hyperIsland,
+                )
             } else {
                 BackgroundWorkService.stop(activity)
             }
@@ -195,13 +211,13 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
             val window = activity.window
             // The page pads itself clear of the bars, so what shows behind them
             // is the window, which has to match the page's background.
-            val background = Color.parseColor(if (args.dark) "#1C1C1E" else "#F5F5F7")
+            val fallback = if (args.dark) "#141211" else "#F7F5F2"
+            val background = try {
+                Color.parseColor(args.color ?: fallback)
+            } catch (_: IllegalArgumentException) {
+                Color.parseColor(fallback)
+            }
             window.decorView.setBackgroundColor(background)
-            // Android 8 and 9 draw the navigation bar over the window rather
-            // than letting it show through, in a scrim chosen by the phone's
-            // theme, which the icons below would not match. Painted the page's
-            // colour, it matches them. Android 7 cannot darken the icons, so
-            // its bar keeps the dark scrim they are drawn for.
             if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.Q) {
                 @Suppress("DEPRECATION") // from Android 15, which this never reaches
                 window.navigationBarColor = background
@@ -211,6 +227,62 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
             controller.isAppearanceLightNavigationBars = !args.dark
         }
         invoke.resolve()
+    }
+
+    @Command
+    fun haptic(invoke: Invoke) {
+        val args = invoke.parseArgs(HapticArgs::class.java)
+        val constant = when (args.kind) {
+            "confirm" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.VIRTUAL_KEY
+            }
+            "click" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                HapticFeedbackConstants.CONTEXT_CLICK
+            } else {
+                HapticFeedbackConstants.VIRTUAL_KEY
+            }
+            else -> HapticFeedbackConstants.CLOCK_TICK
+        }
+        webView?.post { webView?.performHapticFeedback(constant) }
+        invoke.resolve()
+    }
+
+    @Command
+    fun deviceUiHint(invoke: Invoke) {
+        val miOs = systemProperty("ro.mi.os.version.name")
+        val miui = systemProperty("ro.miui.ui.version.name")
+        val oneUi = systemProperty("ro.build.version.oneui")
+        val maker = "${Build.MANUFACTURER} ${Build.BRAND}".lowercase()
+
+        var recommended: String? = null
+        var osName: String? = null
+
+        if (miOs.isNotEmpty()) {
+            recommended = "hyperOs"
+            osName = "HyperOS"
+        } else if (miui.isNotEmpty() || maker.contains("xiaomi") || maker.contains("redmi") || maker.contains("poco")) {
+            recommended = "hyperOs"
+            osName = if (miui.isNotEmpty()) "HyperOS" else "Xiaomi"
+        } else if (oneUi.isNotEmpty() || maker.contains("samsung")) {
+            recommended = "oneUi"
+            osName = "One UI"
+        }
+
+        val result = JSObject()
+        if (recommended != null) result.put("recommended", recommended) else result.put("recommended", JSObject.NULL)
+        if (osName != null) result.put("osName", osName) else result.put("osName", JSObject.NULL)
+        result.put("supportsBlur", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        invoke.resolve(result)
+    }
+
+    private fun systemProperty(key: String): String = try {
+        val props = Class.forName("android.os.SystemProperties")
+        val get = props.getMethod("get", String::class.java, String::class.java)
+        (get.invoke(null, key, "") as? String)?.trim().orEmpty()
+    } catch (_: Exception) {
+        ""
     }
 
     /**

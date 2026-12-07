@@ -36,6 +36,8 @@ use crate::commands::AppState;
 use crate::error::{AppError, AppResult};
 use crate::downloader::queue;
 use crate::media::{converter, export, range};
+use crate::model::{ConvertStatus, DownloadStatus};
+use crate::settings::UiStyle;
 use crate::{log_info, log_warn, paths};
 
 const PLUGIN_PACKAGE: &str = "io.universaldownloader.app";
@@ -323,6 +325,8 @@ struct BackgroundWork {
     downloads: u32,
     conversions: u32,
     language: String,
+    percent: i32,
+    hyper_island: bool,
 }
 
 /// Keep a foreground service running while anything is downloading or
@@ -346,12 +350,14 @@ struct BackgroundWork {
 /// times a second, so a count that has not changed is dropped before it wakes
 /// anything.
 pub fn keep_alive_while_busy(app: &AppHandle) {
-    let (tx, mut rx) = watch::channel((0u32, 0u32));
+    let (tx, mut rx) = watch::channel((0u32, 0u32, -1i32));
     let tx = Arc::new(tx);
 
     for event in [
         queue::EVENT_CHANGED,
+        queue::EVENT_PROGRESS,
         converter::EVENT_CHANGED,
+        converter::EVENT_PROGRESS,
         export::EVENT_CHANGED,
         range::EVENT_CHANGED,
     ] {
@@ -361,17 +367,10 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
             let Some(state) = app_handle.try_state::<AppState>() else {
                 return;
             };
-            // Counted inside the channel's lock rather than before taking it.
-            // Four sources report here from their own threads, and a count
-            // read first and sent second can land after a newer one: a
-            // download's last event read while an export was still running,
-            // sent just after the export's own "finished", would leave the
-            // notification saying it is running with nothing left to correct
-            // it.
             tx.send_if_modified(|current| {
-                let counts = work_counts(&state);
-                let changed = *current != counts;
-                *current = counts;
+                let snapshot = work_snapshot(&state);
+                let changed = *current != snapshot;
+                *current = snapshot;
                 changed
             });
         });
@@ -381,24 +380,28 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut running = false;
         while rx.changed().await.is_ok() {
-            let (downloads, conversions) = *rx.borrow_and_update();
+            let (downloads, conversions, percent) = *rx.borrow_and_update();
             let active = downloads + conversions > 0;
-            // Nothing running and nothing to stop.
             if !active && !running {
                 continue;
             }
             running = active;
 
-            let language = app
+            let (language, hyper_island) = app
                 .try_state::<AppState>()
-                .map(|state| state.settings().language)
-                .unwrap_or_else(|| "en".into());
+                .map(|state| {
+                    let s = state.settings();
+                    (s.language, s.ui_style == UiStyle::HyperOs)
+                })
+                .unwrap_or_else(|| ("en".into(), false));
             let handle = app.clone();
             let work = BackgroundWork {
                 active,
                 downloads,
                 conversions,
                 language,
+                percent,
+                hyper_island,
             };
             let result = tauri::async_runtime::spawn_blocking(move || {
                 handle
@@ -413,12 +416,43 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
     });
 }
 
-/// What the notification counts, as `(downloads, conversions)`.
-fn work_counts(state: &AppState) -> (u32, u32) {
+/// Active counts and coarse average percent (0..=100 in 2% steps, or -1 if unknown).
+fn work_snapshot(state: &AppState) -> (u32, u32, i32) {
     let downloads =
         state.queue.active_count() + state.queue.queued_count() + state.fetcher.active_count();
     let conversions = state.converter.active_count() + state.exporter.active_count();
-    (downloads, conversions)
+    if downloads + conversions == 0 {
+        return (0, 0, -1);
+    }
+
+    let mut sum = 0.0_f64;
+    let mut count = 0u32;
+    for task in state.queue.list() {
+        if matches!(
+            task.status,
+            DownloadStatus::Downloading | DownloadStatus::Merging | DownloadStatus::Processing
+        ) {
+            if let Some(p) = task.progress.percent {
+                sum += f64::from(p.clamp(0.0, 100.0));
+                count += 1;
+            }
+        }
+    }
+    for job in state.converter.list() {
+        if job.status == ConvertStatus::Running {
+            if let Some(p) = job.percent {
+                sum += f64::from(p.clamp(0.0, 100.0));
+                count += 1;
+            }
+        }
+    }
+    let percent = if count > 0 {
+        let avg = (sum / f64::from(count)).round() as i32;
+        if avg >= 100 { 100 } else { (avg / 2) * 2 }
+    } else {
+        -1
+    };
+    (downloads, conversions, percent)
 }
 
 /// Tell the media index about a finished file.
@@ -596,13 +630,39 @@ struct PickArgs {
 #[derive(Serialize)]
 struct SystemBars {
     dark: bool,
+    color: Option<String>,
 }
 
 /// The status and navigation bars sit over the page's own background, so their
-/// icons have to follow the app's theme rather than the system's.
-pub async fn set_system_bars(app: AppHandle, dark: bool) -> AppResult<()> {
+/// icons and window fill follow the active theme and UI style.
+pub async fn set_system_bars(app: AppHandle, dark: bool, color: Option<String>) -> AppResult<()> {
     blocking(app, move |bridge| {
-        bridge.call::<serde_json::Value>("setSystemBarsTheme", SystemBars { dark })
+        bridge.call::<serde_json::Value>("setSystemBarsTheme", SystemBars { dark, color })
+    })
+    .await
+    .map(|_| ())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceUiHint {
+    pub recommended: Option<String>,
+    pub os_name: Option<String>,
+    pub supports_blur: bool,
+}
+
+pub async fn device_ui_hint(app: AppHandle) -> AppResult<DeviceUiHint> {
+    blocking(app, |bridge| bridge.call::<DeviceUiHint>("deviceUiHint", ())).await
+}
+
+#[derive(Serialize)]
+struct HapticArgs {
+    kind: String,
+}
+
+pub async fn haptic(app: AppHandle, kind: String) -> AppResult<()> {
+    blocking(app, move |bridge| {
+        bridge.call::<serde_json::Value>("haptic", HapticArgs { kind })
     })
     .await
     .map(|_| ())

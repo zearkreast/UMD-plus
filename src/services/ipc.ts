@@ -14,6 +14,7 @@ import type {
   ConvertRequest,
   ConvertStatus,
   DiagnosticsSnapshot,
+  DeviceUiHint,
   DownloadRequest,
   BridgeSite,
   ExtensionFolder,
@@ -337,8 +338,11 @@ export const platformOpenAppSettings = () => invoke<void>('platform_open_app_set
 /** `images` adds photos to the picker, which the converter takes and the editor does not. */
 export const platformPickMediaFiles = (images = false) =>
   invoke<string[]>('platform_pick_media_files', { images });
-export const platformSetSystemBars = (dark: boolean) =>
-  invoke<void>('platform_set_system_bars', { dark });
+export const platformSetSystemBars = (dark: boolean, color?: string) =>
+  invoke<void>('platform_set_system_bars', { dark, color: color ?? null });
+export const platformDeviceUiHint = () => invoke<DeviceUiHint | null>('platform_device_ui_hint');
+export const platformHaptic = (kind: 'tick' | 'click' | 'confirm' = 'tick') =>
+  invoke<void>('platform_haptic', { kind });
 /** Holds the screen upright, or lets it turn again; a tablet is never held. */
 export const platformSetPortraitLock = (locked: boolean) =>
   invoke<void>('platform_set_portrait_lock', { locked });
