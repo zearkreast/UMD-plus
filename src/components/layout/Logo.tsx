@@ -15,7 +15,7 @@ import { useId } from 'react';
 
 import { cn } from '@/lib/cn';
 import { useSettingsStore } from '@/stores/useSettingsStore';
-import { ICON_MARKS } from '@/theme/colours';
+import { ACCENTS, ICON_MARKS } from '@/theme/colours';
 import type { AppIcon } from '@/types';
 
 type Point = readonly [number, number];
@@ -37,7 +37,7 @@ const FIRST = -Math.PI / 2 + STEP;
 const LIGHT = (-125 * Math.PI) / 180;
 
 const rgb = (hex: string): Rgb => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as unknown as Rgb;
-const markPalette = (icon: AppIcon): readonly [Rgb, Rgb] => [rgb(ICON_MARKS[icon][0]), rgb(ICON_MARKS[icon][1])];
+const markPalette = ([low, high]: readonly [string, string]): readonly [Rgb, Rgb] => [rgb(low), rgb(high)];
 
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
 const place = ([x, y]: Point) => `${(CENTRE + x).toFixed(3)} ${(CENTRE + y).toFixed(3)}`;
@@ -103,12 +103,16 @@ export function Logo({
   spinning?: boolean;
   /** Classes for the ring alone, e.g. a turn on hover that leaves the plus be. */
   ringClassName?: string;
-  /** Overrides the active appIcon setting when previewing icon choices side by side. */
+  /**
+   * Draws the mark in an app icon's colours, for the icon picker. Without it
+   * the mark takes the accent, as the glow behind it and the rest of the
+   * interface do.
+   */
   variant?: AppIcon;
 }) {
   const uid = useId();
-  const storedIcon = useSettingsStore((state) => state.settings?.appIcon);
-  const palette = markPalette(variant ?? storedIcon ?? 'default');
+  const accent = useSettingsStore((state) => state.settings?.accentColor ?? 'orange');
+  const palette = markPalette(variant ? ICON_MARKS[variant] : ACCENTS[accent].mark);
 
   // Reduced motion leaves the spinner turning, as it does every spinner: it is
   // what says the wait is not over. The rule matches each element on its own,

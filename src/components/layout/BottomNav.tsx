@@ -70,7 +70,7 @@ export const BottomNav = memo(function BottomNav({
       className={cn(
         'relative z-20 flex shrink-0',
         isHyper
-          ? 'hyper-glass h-[62px] rounded-[26px] px-1.5'
+          ? 'hyper-glass h-[62px] rounded-[26px] px-1'
           : isOneUi
             ? 'h-16 border-t border-[var(--border)] bg-bg px-2'
             : 'h-16 border-t border-[var(--border)] bg-bg',
@@ -118,7 +118,7 @@ export const BottomNav = memo(function BottomNav({
                 className={cn(
                   'absolute rounded-full bg-accent-soft',
                   isHyper
-                    ? 'inset-x-1.5 inset-y-1.5 rounded-[20px]'
+                    ? 'inset-x-0.5 inset-y-1.5 rounded-[20px]'
                     : 'left-[calc(50%-28px)] top-[calc(50%-25px)] h-[30px] w-14',
                 )}
               />

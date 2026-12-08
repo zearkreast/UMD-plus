@@ -866,8 +866,9 @@ export function App() {
 
   // The glow stands still (see Background), so reduced motion has no say in it.
   // A phone has no setting for it; only low resource mode turns it off there.
+  // Behind every screen, so the accent colours the whole app and not Home
+  // alone.
   const backgroundActive =
-    route === 'home' &&
     !settings.lowResourceMode &&
     (IS_MOBILE || settings.showAnimatedBackground);
 

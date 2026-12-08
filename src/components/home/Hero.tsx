@@ -32,7 +32,7 @@ export function Hero() {
             nothing around it can cut it off with a hard edge. */}
         <span
           aria-hidden="true"
-          className="absolute -inset-7 rounded-full bg-[radial-gradient(closest-side,rgb(255_122_61/0.32),rgb(255_168_56/0.1)_55%,transparent)] dark:bg-[radial-gradient(closest-side,rgb(255_122_61/0.38),rgb(255_168_56/0.12)_55%,transparent)]"
+          className="absolute -inset-7 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--brand-ember)_32%,transparent),color-mix(in_srgb,var(--brand-amber)_10%,transparent)_55%,transparent)] dark:bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--brand-ember)_38%,transparent),color-mix(in_srgb,var(--brand-amber)_12%,transparent)_55%,transparent)]"
         />
         {/* Under the pointer the ring takes a quarter turn round the plus,
             which stays put -- the loading mark's motion, once. */}

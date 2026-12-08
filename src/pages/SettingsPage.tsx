@@ -307,7 +307,7 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
                     onClick={() => onSectionChange?.(candidate.id)}
                     className="flex min-h-[68px] w-full items-center gap-3.5 px-4 py-3 text-left transition-colors duration-150 ease-out-quint active:bg-fill"
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-fill text-fg-muted">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-accent-soft text-accent">
                       <Icon size={18} />
                     </span>
                     <span className="min-w-0 flex-1">

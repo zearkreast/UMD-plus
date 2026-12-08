@@ -40,7 +40,7 @@
      gradient on the headline, the glow behind the mark, a filling bar. */
   --brand-amber: #ffa838;
   --brand-ember: #ff4e2c;
-  --brand-gradient: linear-gradient(135deg, var(--brand-amber) 0%, #ff7a3d 52%, var(--brand-ember) 100%);
+  --brand-gradient: linear-gradient(135deg, var(--brand-amber) 0%, color-mix(in srgb, var(--brand-amber), var(--brand-ember)) 52%, var(--brand-ember) 100%);
   /* A filling bar runs the other way round: it starts hot and lightens as it
      goes, so the leading edge is the brightest point. */
   --brand-bar: linear-gradient(90deg, #ff5a2e 0%, #ff7f3f 55%, #ffad45 100%);
@@ -827,8 +827,8 @@
   --accent-glow: rgb(0 96 204 / 0.34);
   --brand-text: linear-gradient(120deg, #1a7fff 0%, #0060cc 100%);
   --brand-bar: linear-gradient(90deg, #0060cc 0%, #0d84ff 55%, #52aaff 100%);
-  --brand-amber: #52aaff;
-  --brand-ember: #0d84ff;
+  --brand-amber: #5eb3ff;
+  --brand-ember: #1d87ff;
 }
 :root.dark[data-accent="blue"],
 :root.dark[data-mobile="true"][data-ui-style][data-accent="blue"] {
@@ -839,7 +839,7 @@
   --accent-gradient: linear-gradient(135deg, #5eb3ff 0%, #1d87ff 100%);
   --accent-glow: rgb(59 158 255 / 0.42);
   --brand-text: linear-gradient(120deg, #74bfff 0%, #2b92ff 100%);
-  --brand-bar: linear-gradient(90deg, #0d84ff 0%, #3b9eff 55%, #7cc4ff 100%);
+  --brand-bar: linear-gradient(90deg, #1d87ff 0%, #4da6ff 55%, #5eb3ff 100%);
 }
 
 :root[data-accent="emerald"],
@@ -864,7 +864,7 @@
   --accent-gradient: linear-gradient(135deg, #4ade80 0%, #10b981 100%);
   --accent-glow: rgb(52 211 153 / 0.38);
   --brand-text: linear-gradient(120deg, #6ee7b7 0%, #30d158 100%);
-  --brand-bar: linear-gradient(90deg, #10b981 0%, #30d158 55%, #6ee7b7 100%);
+  --brand-bar: linear-gradient(90deg, #10b981 0%, #34d399 55%, #4ade80 100%);
 }
 
 :root[data-accent="violet"],
@@ -877,7 +877,7 @@
   --accent-glow: rgb(109 40 217 / 0.34);
   --brand-text: linear-gradient(120deg, #8b5cf6 0%, #6d28d9 100%);
   --brand-bar: linear-gradient(90deg, #6d28d9 0%, #8b5cf6 55%, #c4b5fd 100%);
-  --brand-amber: #c4b5fd;
+  --brand-amber: #b89eff;
   --brand-ember: #8b5cf6;
 }
 :root.dark[data-accent="violet"],
@@ -889,7 +889,7 @@
   --accent-gradient: linear-gradient(135deg, #b89eff 0%, #8b5cf6 100%);
   --accent-glow: rgb(139 92 246 / 0.42);
   --brand-text: linear-gradient(120deg, #c4b5fd 0%, #9f75ff 100%);
-  --brand-bar: linear-gradient(90deg, #7c3aed 0%, #9f75ff 55%, #c4b5fd 100%);
+  --brand-bar: linear-gradient(90deg, #8b5cf6 0%, #a78bfa 55%, #b89eff 100%);
 }
 
 :root[data-accent="rose"],
@@ -902,8 +902,8 @@
   --accent-glow: rgb(190 18 60 / 0.34);
   --brand-text: linear-gradient(120deg, #e11d48 0%, #be123c 100%);
   --brand-bar: linear-gradient(90deg, #be123c 0%, #f43f5e 55%, #fda4af 100%);
-  --brand-amber: #fb7185;
-  --brand-ember: #e11d48;
+  --brand-amber: #fda4af;
+  --brand-ember: #f43f5e;
 }
 :root.dark[data-accent="rose"],
 :root.dark[data-mobile="true"][data-ui-style][data-accent="rose"] {
@@ -914,7 +914,7 @@
   --accent-gradient: linear-gradient(135deg, #fda4af 0%, #f43f5e 100%);
   --accent-glow: rgb(244 63 94 / 0.4);
   --brand-text: linear-gradient(120deg, #fda4af 0%, #fb7185 100%);
-  --brand-bar: linear-gradient(90deg, #e11d48 0%, #fb7185 55%, #fda4af 100%);
+  --brand-bar: linear-gradient(90deg, #f43f5e 0%, #fb7185 55%, #fda4af 100%);
 }
 
 :root[data-accent="cyan"],
@@ -939,7 +939,7 @@
   --accent-gradient: linear-gradient(135deg, #67e8f9 0%, #06b6d4 100%);
   --accent-glow: rgb(6 182 212 / 0.38);
   --brand-text: linear-gradient(120deg, #67e8f9 0%, #22d3ee 100%);
-  --brand-bar: linear-gradient(90deg, #0891b2 0%, #22d3ee 55%, #67e8f9 100%);
+  --brand-bar: linear-gradient(90deg, #06b6d4 0%, #22d3ee 55%, #67e8f9 100%);
 }
 
 /* Pure black AMOLED dark mode, available across every Android UI style. */

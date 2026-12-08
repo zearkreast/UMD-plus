@@ -3,12 +3,13 @@ import type { AccentColor, AppIcon } from '@/types';
 import table from './colours.json';
 
 /**
- * The accent and icon colours, in one place. The dark-theme accent here is
- * what globals.css gives `--accent` in the dark theme, what the picker shows
- * and what Android tints notifications with (`AccentColor::hex` in
- * settings.rs); the icon gradients are the mark in the app (Logo.tsx) and on
- * the launcher (scripts/generate/launcher-icons.mjs). The tests in settings.rs
- * hold globals.css and the notification tints to this file.
+ * The accent and icon colours, in one place. An accent's `accent` is the
+ * dark theme's `--accent`, the picker's swatch and Android's notification tint
+ * (`AccentColor::hex` in settings.rs); its `mark` is the in-app mark
+ * (Logo.tsx) and the glow behind it (`--brand-ember`, `--brand-amber`). The
+ * icon gradients are the launcher icons (scripts/generate/launcher-icons.mjs)
+ * and their previews in the picker. Tests in settings.rs hold globals.css and
+ * the notification tints to this file.
  */
 export interface AccentColours {
   accent: string;

@@ -41,7 +41,7 @@ export function WelcomeScreen({ onStart }: { onStart: () => void }) {
         <div className="relative mx-auto flex size-[72px] items-center justify-center">
           <span
             aria-hidden="true"
-            className="absolute -inset-8 rounded-full bg-[radial-gradient(closest-side,rgb(255_122_61/0.34),rgb(255_168_56/0.1)_55%,transparent)]"
+            className="absolute -inset-8 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--brand-ember)_34%,transparent),color-mix(in_srgb,var(--brand-amber)_10%,transparent)_55%,transparent)]"
           />
           <Logo size={72} className="relative" />
         </div>
