@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { AccentColorPicker } from '@/components/settings/AccentColorPicker';
 import { BrowserLinkCard, useBridgeStatus } from '@/components/settings/BrowserLinkCard';
 import { PhoneSessionsCard } from '@/components/settings/PhoneSessionsCard';
 import { HotkeyRecorder } from '@/components/settings/HotkeyRecorder';
@@ -903,6 +904,7 @@ function speedLimitOptions(current: number) {
 function AppearanceSection({ settings, update }: { settings: Settings; update: UpdateFn }) {
   const { t } = useTranslation();
   const uiStyle = settings.uiStyle ?? 'standard';
+  const accentColor = settings.accentColor ?? 'orange';
 
   return (
     <div className="space-y-6">
@@ -911,20 +913,20 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
           <div className="px-4 py-3.5">
             <UiStylePicker
               value={uiStyle}
-              brandAccent={Boolean(settings.uiStyleBrandAccent)}
               onChange={(next) => void update({ uiStyle: next })}
             />
           </div>
-          {uiStyle !== 'standard' && (
-            <ToggleRow
-              title={t('settings.uiStyleBrandAccent')}
-              description={t('settings.uiStyleBrandAccentHint')}
-              checked={Boolean(settings.uiStyleBrandAccent)}
-              onChange={(value) => void update({ uiStyleBrandAccent: value })}
-            />
-          )}
         </SettingGroup>
       )}
+
+      <SettingGroup title={t('settings.accentColor')} description={t('settings.accentColorHint')}>
+        <div className="px-4 py-3.5">
+          <AccentColorPicker
+            value={accentColor}
+            onChange={(next) => void update({ accentColor: next })}
+          />
+        </div>
+      </SettingGroup>
 
       <SettingGroup>
         {/* The only place the theme is switched, so it leads the section and

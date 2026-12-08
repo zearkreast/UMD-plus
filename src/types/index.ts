@@ -811,6 +811,7 @@ export interface TimelineState {
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 export type UiStyle = 'standard' | 'hyperOs' | 'oneUi';
+export type AccentColor = 'orange' | 'blue' | 'emerald' | 'violet' | 'rose' | 'cyan';
 export type LanguageCode = 'en' | 'tr';
 
 export interface DeviceUiHint {
@@ -886,6 +887,7 @@ export interface Settings {
   showAnimatedBackground: boolean;
   uiStyle?: UiStyle;
   uiStyleBrandAccent?: boolean;
+  accentColor?: AccentColor;
   amoledDark?: boolean;
 
   // Performance

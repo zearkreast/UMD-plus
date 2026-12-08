@@ -29,6 +29,31 @@ pub enum UiStyle {
     OneUi,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AccentColor {
+    #[default]
+    Orange,
+    Blue,
+    Emerald,
+    Violet,
+    Rose,
+    Cyan,
+}
+
+impl AccentColor {
+    pub fn hex(self) -> &'static str {
+        match self {
+            Self::Orange => "#FF8A4C",
+            Self::Blue => "#0D84FF",
+            Self::Emerald => "#30D158",
+            Self::Violet => "#9F75FF",
+            Self::Rose => "#F43F5E",
+            Self::Cyan => "#06B6D4",
+        }
+    }
+}
+
 /// Where a song's lyrics go.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -187,6 +212,8 @@ pub struct Settings {
     #[serde(default)]
     pub ui_style_brand_accent: bool,
     #[serde(default)]
+    pub accent_color: AccentColor,
+    #[serde(default)]
     pub amoled_dark: bool,
 
     // Performance
@@ -283,6 +310,7 @@ impl Default for Settings {
             show_animated_background: true,
             ui_style: UiStyle::Standard,
             ui_style_brand_accent: false,
+            accent_color: AccentColor::Orange,
             amoled_dark: false,
 
             low_resource_mode: false,
@@ -433,12 +461,13 @@ mod tests {
     fn settings_saved_before_the_schedule_still_load() {
         let mut written = serde_json::to_value(Settings::default()).unwrap();
         let object = written.as_object_mut().unwrap();
-        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "amoledDark"] {
+        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "accentColor", "amoledDark"] {
             assert!(object.remove(key).is_some(), "{key}");
         }
         let read: Settings = serde_json::from_value(written).unwrap();
         assert_eq!(read.ui_style, UiStyle::Standard);
         assert!(!read.ui_style_brand_accent);
+        assert_eq!(read.accent_color, AccentColor::Orange);
         assert!(!read.amoled_dark);
         assert!(read.auto_update, "an install from before the switch keeps updating itself");
         assert!(!read.resume_on_launch);
