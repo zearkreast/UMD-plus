@@ -132,6 +132,13 @@ pub async fn save_settings(
         crate::tray::relabel(&app, &settings.language);
     }
 
+    #[cfg(target_os = "android")]
+    if previous.app_icon != settings.app_icon {
+        if let Err(err) = crate::android::set_app_icon(app.clone(), settings.app_icon).await {
+            log_warn!("android", "app icon could not be updated: {err}");
+        }
+    }
+
     if previous.start_with_windows != settings.start_with_windows {
         apply_autostart(&app, settings.start_with_windows);
     }

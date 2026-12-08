@@ -116,6 +116,9 @@
     accentColor: ['orange', 'blue', 'emerald', 'violet', 'rose', 'cyan'].includes(params.get('accent'))
       ? params.get('accent')
       : 'orange',
+    appIcon: ['default', 'amoled', 'blue', 'emerald', 'violet', 'graphite'].includes(params.get('icon'))
+      ? params.get('icon')
+      : 'default',
     amoledDark: params.has('amoled'),
     lowResourceMode: false,
     hardwareAcceleration: true,

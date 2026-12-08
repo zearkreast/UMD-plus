@@ -11,9 +11,14 @@
  * made to all three.
  */
 
+import { useId } from 'react';
+
 import { cn } from '@/lib/cn';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import type { AppIcon } from '@/types';
 
 type Point = readonly [number, number];
+type Rgb = readonly [number, number, number];
 
 const BLADES = 8;
 // All as a fraction of the disc's diameter.
@@ -30,14 +35,20 @@ const STEP = (2 * Math.PI) / BLADES;
 const FIRST = -Math.PI / 2 + STEP;
 const LIGHT = (-125 * Math.PI) / 180;
 
-const EMBER = [255, 78, 44] as const;
-const AMBER = [255, 168, 56] as const;
+const PALETTES: Record<AppIcon, readonly [Rgb, Rgb]> = {
+  default: [[255, 78, 44], [255, 168, 56]],
+  amoled: [[180, 180, 188], [255, 255, 255]],
+  blue: [[13, 132, 255], [110, 195, 255]],
+  emerald: [[16, 185, 129], [110, 231, 183]],
+  violet: [[124, 58, 237], [196, 181, 253]],
+  graphite: [[113, 113, 122], [228, 228, 231]],
+};
 
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
 const place = ([x, y]: Point) => `${(CENTRE + x).toFixed(3)} ${(CENTRE + y).toFixed(3)}`;
 
-function colour(t: number) {
-  const channel = (i: 0 | 1 | 2) => Math.round(EMBER[i] + (AMBER[i] - EMBER[i]) * t);
+function colour([low, high]: readonly [Rgb, Rgb], t: number) {
+  const channel = (i: 0 | 1 | 2) => Math.round(low[i] + (high[i] - low[i]) * t);
   return `rgb(${channel(0)} ${channel(1)} ${channel(2)})`;
 }
 
@@ -75,8 +86,7 @@ function blade(index: number) {
     path: `M${place(tip)}L${place(near)}A${RADIUS} ${RADIUS} 0 0 1 ${place(far)}Z`,
     from: tip,
     to: end,
-    start: colour(lit * 0.35),
-    stop: colour(0.35 + lit * 0.65),
+    lit,
   };
 }
 
@@ -90,6 +100,8 @@ export function Logo({
   className,
   spinning = false,
   ringClassName,
+  variant,
+  monochrome = false,
 }: {
   size?: number;
   className?: string;
@@ -97,14 +109,23 @@ export function Logo({
   spinning?: boolean;
   /** Classes for the ring alone, e.g. a turn on hover that leaves the plus be. */
   ringClassName?: string;
+  /** Overrides the active appIcon setting when previewing icon choices side by side. */
+  variant?: AppIcon;
+  monochrome?: boolean;
 }) {
+  const uid = useId();
+  const storedIcon = useSettingsStore((state) => state.settings?.appIcon);
+  const palette = monochrome
+    ? ([[218, 218, 224], [255, 255, 255]] as const)
+    : PALETTES[variant ?? storedIcon ?? 'default'];
+
   // Reduced motion leaves the spinner turning, as it does every spinner: it is
   // what says the wait is not over. The rule matches each element on its own,
   // so both groups carry the exemption.
   const ring = (
     <g className={cn('logo-ring', spinning && 'logo-ring-spin motion-essential', ringClassName)}>
       {PIECES.map((piece, index) => (
-        <path key={index} d={piece.path} fill={`url(#umd-blade-${index})`} />
+        <path key={index} d={piece.path} fill={`url(#${uid}-blade-${index})`} />
       ))}
     </g>
   );
@@ -122,31 +143,31 @@ export function Logo({
         {PIECES.map((piece, index) => (
           <linearGradient
             key={index}
-            id={`umd-blade-${index}`}
+            id={`${uid}-blade-${index}`}
             x1={CENTRE + piece.from[0]}
             y1={CENTRE + piece.from[1]}
             x2={CENTRE + piece.to[0]}
             y2={CENTRE + piece.to[1]}
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor={piece.start} />
-            <stop offset="1" stopColor={piece.stop} />
+            <stop stopColor={colour(palette, piece.lit * 0.35)} />
+            <stop offset="1" stopColor={colour(palette, 0.35 + piece.lit * 0.65)} />
           </linearGradient>
         ))}
         <linearGradient
-          id="umd-plus"
+          id={`${uid}-plus`}
           x1={CENTRE - PLUS_HALF}
           y1={CENTRE - PLUS_HALF}
           x2={CENTRE + PLUS_HALF}
           y2={CENTRE + PLUS_HALF}
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor={colour(1)} />
-          <stop offset="1" stopColor={colour(0)} />
+          <stop stopColor={colour(palette, 1)} />
+          <stop offset="1" stopColor={colour(palette, 0)} />
         </linearGradient>
       </defs>
       {spinning ? <g className="logo-iris motion-essential">{ring}</g> : ring}
-      <g fill="url(#umd-plus)">
+      <g fill={`url(#${uid}-plus)`}>
         <rect
           x={CENTRE - PLUS_HALF}
           y={CENTRE - PLUS_ARM}

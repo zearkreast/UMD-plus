@@ -669,6 +669,22 @@ pub async fn haptic(app: AppHandle, kind: String) -> AppResult<()> {
 }
 
 #[derive(Serialize)]
+struct AppIconArgs {
+    icon: String,
+}
+
+pub async fn set_app_icon(app: AppHandle, icon: crate::settings::AppIcon) -> AppResult<()> {
+    blocking(app, move |bridge| {
+        bridge.call::<serde_json::Value>(
+            "setAppIcon",
+            AppIconArgs { icon: icon.as_str().into() },
+        )
+    })
+    .await
+    .map(|_| ())
+}
+
+#[derive(Serialize)]
 struct PortraitLock {
     locked: bool,
 }

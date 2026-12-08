@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AccentColorPicker } from '@/components/settings/AccentColorPicker';
+import { AppIconPicker } from '@/components/settings/AppIconPicker';
 import { BrowserLinkCard, useBridgeStatus } from '@/components/settings/BrowserLinkCard';
 import { PhoneSessionsCard } from '@/components/settings/PhoneSessionsCard';
 import { HotkeyRecorder } from '@/components/settings/HotkeyRecorder';
@@ -905,6 +906,7 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
   const { t } = useTranslation();
   const uiStyle = settings.uiStyle ?? 'standard';
   const accentColor = settings.accentColor ?? 'orange';
+  const appIcon = settings.appIcon ?? 'default';
 
   return (
     <div className="space-y-6">
@@ -924,6 +926,18 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
           <AccentColorPicker
             value={accentColor}
             onChange={(next) => void update({ accentColor: next })}
+          />
+        </div>
+      </SettingGroup>
+
+      <SettingGroup
+        title={t('settings.appIcon')}
+        description={t(IS_MOBILE ? 'settings.appIconHintMobile' : 'settings.appIconHint')}
+      >
+        <div className="px-4 py-3.5">
+          <AppIconPicker
+            value={appIcon}
+            onChange={(next) => void update({ appIcon: next })}
           />
         </div>
       </SettingGroup>

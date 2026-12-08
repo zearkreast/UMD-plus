@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -75,6 +76,11 @@ class PortraitLockArgs {
 @InvokeArg
 class PickArgs {
     var images: Boolean = false
+}
+
+@InvokeArg
+class AppIconArgs {
+    var icon: String = "default"
 }
 
 /**
@@ -251,6 +257,34 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
             else -> HapticFeedbackConstants.CLOCK_TICK
         }
         webView?.post { webView?.performHapticFeedback(constant) }
+        invoke.resolve()
+    }
+
+    @Command
+    fun setAppIcon(invoke: Invoke) {
+        val args = invoke.parseArgs(AppIconArgs::class.java)
+        val target = LAUNCHER_ALIASES[args.icon] ?: LAUNCHER_ALIASES.getValue("default")
+        val pm = activity.packageManager
+        val pkg = activity.packageName
+        val targetComponent = ComponentName(pkg, target)
+        if (pm.getComponentEnabledSetting(targetComponent) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+            invoke.resolve()
+            return
+        }
+        // Enable the new alias before disabling the rest so the launcher never sees zero entrypoints.
+        pm.setComponentEnabledSetting(
+            targetComponent,
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+        for (alias in LAUNCHER_ALIASES.values) {
+            if (alias == target) continue
+            pm.setComponentEnabledSetting(
+                ComponentName(pkg, alias),
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }
         invoke.resolve()
     }
 
@@ -664,5 +698,14 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
          * to; the same code runs under either (see `packageMove.ts`).
          */
         private val MOVE_PACKAGES = listOf("io.universaldownloader.app", "app.umdplus")
+
+        private val LAUNCHER_ALIASES = mapOf(
+            "default" to "io.universaldownloader.app.LauncherDefault",
+            "amoled" to "io.universaldownloader.app.LauncherAmoled",
+            "blue" to "io.universaldownloader.app.LauncherBlue",
+            "emerald" to "io.universaldownloader.app.LauncherEmerald",
+            "violet" to "io.universaldownloader.app.LauncherViolet",
+            "graphite" to "io.universaldownloader.app.LauncherGraphite",
+        )
     }
 }
