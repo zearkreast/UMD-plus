@@ -1,10 +1,13 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { InlineNotice } from '@/components/ui/InlineNotice';
+import { Progress } from '@/components/ui/Progress';
 import { SettingRow } from '@/components/ui/SettingRow';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
+import { T } from '@/lib/motion';
 import { IS_MOBILE } from '@/lib/platform';
 import * as ipc from '@/services/ipc';
 import { useSettingsStore } from '@/stores/useSettingsStore';
@@ -28,6 +31,7 @@ export function UpdateRow() {
   const phase = useUpdateStore((state) => state.phase);
   const checked = useUpdateStore((state) => state.checked);
   const stalled = useUpdateStore((state) => state.stalled);
+  const progress = useUpdateStore((state) => state.progress);
   const autoUpdate = useSettingsStore((state) => state.settings?.autoUpdate);
   const installsItself = useUpdateStore((state) => selectInstallsItself(state, autoUpdate));
   // Null until the backend has answered, so the row does not name a build it
@@ -81,27 +85,78 @@ export function UpdateRow() {
   const build = commit === null ? null : named;
   const busy = phase === 'downloading' || phase === 'applying';
   const offer = !IS_MOBILE && update !== null && !installsItself && !busy && autoUpdate !== true;
+  // The phone's prompt may have been put off for this build, or closed; a
+  // build that was found is installed from here too, beside the check.
+  const phoneOffer = IS_MOBILE && update !== null && !busy;
+  // How much of the build is here, over the line that says it is coming;
+  // without a size yet the bar runs indeterminate.
+  const total = progress?.totalBytes ?? update?.assetSize ?? null;
+  const percent =
+    progress && total ? Math.min(100, (progress.receivedBytes / total) * 100) : null;
+  const downloading = phase === 'downloading';
 
   return (
     <SettingRow
       // Holds its line while the backend is still being asked.
-      title={<span className="block min-h-[1lh] tabular-nums">{build}</span>}
-      description={status && t(status)}
+      title={
+        <>
+          <span className="block min-h-[1lh] tabular-nums">{build}</span>
+          <AnimatePresence initial={false}>
+            {downloading && (
+              <motion.div
+                key="progress"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto', transition: T.component }}
+                exit={{ opacity: 0, height: 0, transition: T.microOut }}
+                className="overflow-hidden"
+              >
+                <Progress value={percent} className="mb-0.5 mt-2" label={t('update.downloading')} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      }
+      description={
+        downloading ? (
+          <span className="tabular-nums">
+            {t('update.downloading')}
+            {percent != null && ` ${Math.round(percent)}%`}
+          </span>
+        ) : (
+          status && t(status)
+        )
+      }
       control={
         offer ? (
           <Button size="sm" variant="primary" onClick={() => void installNow()}>
             {t('update.install')}
           </Button>
         ) : (
-          <Button
-            size="sm"
-            variant="secondary"
-            loading={checking}
-            disabled={busy}
-            onClick={() => void run()}
-          >
-            {t('update.check')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={checking}
+              disabled={busy}
+              onClick={() => void run()}
+            >
+              {t('update.check')}
+            </Button>
+            <AnimatePresence initial={false}>
+              {phoneOffer && (
+                <motion.div
+                  key="install"
+                  initial={{ opacity: 0, scale: 0.85, x: -8 }}
+                  animate={{ opacity: 1, scale: 1, x: 0, transition: T.component }}
+                  exit={{ opacity: 0, scale: 0.9, transition: T.microOut }}
+                >
+                  <Button size="sm" variant="primary" onClick={() => void installNow()}>
+                    {t('update.install')}
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         )
       }
     >
