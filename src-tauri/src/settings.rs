@@ -542,6 +542,28 @@ mod tests {
         }
     }
 
+    /// The glows behind the mark are drawn from `--brand-ember` and
+    /// `--brand-amber`, so they have to be the mark's own two colours or the
+    /// mark sits in a halo of another accent.
+    #[test]
+    fn the_glow_colours_are_the_marks_of_the_colour_table() {
+        let css = include_str!("../../src/styles/globals.css");
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../../src/theme/colours.json")).unwrap();
+        for (name, colours) in table["accents"].as_object().unwrap() {
+            let selector = if name == "orange" { ":root {".to_string() } else { format!(":root[data-accent=\"{name}\"]") };
+            let start = css.find(&selector).unwrap_or_else(|| panic!("{name}: no block"));
+            let open = start + css[start..].find('{').unwrap();
+            let block = &css[open..open + css[open..].find('}').unwrap()];
+            let value = |token: &str| {
+                let at = block.find(&format!("{token}:")).unwrap_or_else(|| panic!("{name}: no {token}"));
+                block[at + token.len() + 1..].trim_start()[..7].to_ascii_uppercase()
+            };
+            assert_eq!(value("--brand-ember"), colours["mark"][0].as_str().unwrap(), "{name}");
+            assert_eq!(value("--brand-amber"), colours["mark"][1].as_str().unwrap(), "{name}");
+        }
+    }
+
     #[test]
     fn a_schedule_that_is_off_or_broken_stops_nothing() {
         let mut settings = Settings {
