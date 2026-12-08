@@ -20,7 +20,7 @@ export interface HandoffContext {
 /** The options Home opens a handed-over link with, and what it carries. */
 export interface HandoffOnHome {
   url: string;
-  options: { mode: DownloadMode; quality: QualityPreference; container: string | null };
+  options: { mode: DownloadMode; quality: QualityPreference; container: string | null; subtitlesOnly?: boolean };
   context: HandoffContext;
 }
 
@@ -36,7 +36,8 @@ export interface HandoffOnHome {
  * options, or the popup promises one file and Home opens on another.
  */
 export function homeFromHandoff(handoff: Handoff, defaults: Defaults): HandoffOnHome {
-  const mode = handoff.kind === 'audio' ? 'audio' : defaults.defaultMode;
+  // Subtitles belong to a video, whatever the page played or Home defaults to.
+  const mode = handoff.subtitlesOnly ? 'video' : handoff.kind === 'audio' ? 'audio' : defaults.defaultMode;
   return {
     url: handoff.url,
     options: {
@@ -45,6 +46,7 @@ export function homeFromHandoff(handoff: Handoff, defaults: Defaults): HandoffOn
       // A default container belongs to the default mode, as on Home: an MP4
       // preference would have a song converted into a video.
       container: mode === defaults.defaultMode ? defaults.defaultContainer : null,
+      ...(handoff.subtitlesOnly ? { subtitlesOnly: true } : {}),
     },
     context: {
       url: handoff.url,

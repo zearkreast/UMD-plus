@@ -474,6 +474,10 @@
       dub('140-1', 'de', -1, 129.5),
       dub('140-2', 'ja', 10, 129.5),
     ],
+    subtitles: [
+      { language: 'tr', name: 'Türkçe', automatic: false },
+      { language: 'en', name: 'English', automatic: false },
+    ],
   });
 
   // A TikTok video as the engine listed it on 2026-10-08: H.265 pictures with

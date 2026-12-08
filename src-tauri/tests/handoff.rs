@@ -159,6 +159,7 @@ fn request(url: String, output_dir: &Path, source: Option<SourceContext>) -> Dow
         subtitle_language: None,
         external_subtitle: None,
         embed_subtitles: false,
+        subtitles_only: false,
         split_chapters: false,
         source,
         connections: None,

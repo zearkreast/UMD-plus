@@ -79,6 +79,9 @@ pub struct Handoff {
     pub subtitles: Vec<CapturedSubtitle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fallback: Option<String>,
+    /// Pressed as Subtitles in the popup: Home opens set to fetch only them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub subtitles_only: bool,
     /// Unix seconds, stamped by the host when it accepted the link.
     pub received_at: i64,
 }
@@ -93,7 +96,9 @@ impl Handoff {
     /// the popup's preview is worked out from, and a preview of any other
     /// request would describe a file Home does not open on.
     pub fn to_request(&self, settings: &Settings) -> DownloadRequest {
-        let mode = if self.kind == "audio" {
+        let mode = if self.subtitles_only {
+            DownloadMode::Video
+        } else if self.kind == "audio" {
             DownloadMode::Audio
         } else {
             settings.default_mode
@@ -132,6 +137,7 @@ impl Handoff {
             subtitle_language: None,
             external_subtitle: None,
             embed_subtitles: false,
+            subtitles_only: self.subtitles_only,
             split_chapters: false,
             connections: None,
             // Present even when every part of it is empty, as it is on the
@@ -201,6 +207,7 @@ pub fn validate(download: &Download, received_at: i64) -> Result<Handoff, &'stat
         // Only ever a second chance, so one that is not a web address is
         // dropped rather than the link refused.
         fallback: web_address(download.fallback.as_deref()).ok().flatten(),
+        subtitles_only: download.subtitles_only,
         received_at,
     })
 }
@@ -437,6 +444,7 @@ mod tests {
             playlists: Vec::new(),
             subtitles: Vec::new(),
             fallback: None,
+            subtitles_only: false,
             received_at,
         }
     }
@@ -657,6 +665,7 @@ mod tests {
             playlists: Vec::new(),
             subtitles: Vec::new(),
             fallback: None,
+            subtitles_only: false,
             received_at: 1_790_000_000,
         }
     }
@@ -781,6 +790,18 @@ mod tests {
             assert_eq!(request.mode, DownloadMode::Video, "{kind}");
             assert_eq!(request.container.as_deref(), Some("mp4"), "{kind}");
         }
+    }
+
+    #[test]
+    fn the_popup_s_subtitles_button_asks_for_a_video_s_subtitles_alone() {
+        let wired = validate(&wire(serde_json::json!({ "kind": "audio", "subtitlesOnly": true })), 1).unwrap();
+        assert!(wired.subtitles_only);
+        let request = wired.to_request(&defaults());
+        assert!(request.subtitles_only);
+        assert_eq!(request.mode, DownloadMode::Video);
+
+        // An older extension sends no such field.
+        assert!(!validate(&wire(serde_json::json!({})), 1).unwrap().subtitles_only);
     }
 
     #[test]

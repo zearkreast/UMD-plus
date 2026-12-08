@@ -545,3 +545,40 @@ h1 {
   transform: translateX(16px);
 }
 /* </full> */
+
+/* Subtitles alone: the app's secondary button beside Get. */
+.get.subs {
+  background: var(--fill);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+
+.get.subs:hover:not(:disabled) {
+  background: var(--fill-hover);
+  filter: none;
+}
+
+.get.subs[data-state="sending"]::after {
+  border-color: var(--text-primary);
+  border-right-color: transparent;
+}
+
+.get.subs[data-state="sent"] {
+  background: none;
+  color: var(--success);
+}
+
+.row .get.subs {
+  width: 28px;
+  padding: 0;
+}
+
+.row .get.subs svg {
+  width: 16px;
+  height: 16px;
+}
+
+.actions .get.subs {
+  flex: none;
+  padding: 0 14px;
+}

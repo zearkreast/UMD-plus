@@ -88,6 +88,22 @@ const checkGlyph = () =>
       'stroke-linejoin': 'round',
     },
   ]);
+const subtitlesGlyph = () =>
+  glyph([
+    {
+      d: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '1.75',
+    },
+    {
+      d: 'M10.5 10.2a2 2 0 1 0 0 3.6M16.5 10.2a2 2 0 1 0 0 3.6',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '1.75',
+      'stroke-linecap': 'round',
+    },
+  ]);
 const closeGlyph = () =>
   glyph([{ d: 'M6 6l12 12M18 6 6 18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.25', 'stroke-linecap': 'round' }]);
 
@@ -130,11 +146,11 @@ function line(className, text, id) {
   return p;
 }
 
-async function send(button, row) {
+async function send(button, row, extra = {}) {
   button.disabled = true;
   button.dataset.state = 'sending';
   const started = Date.now();
-  const reply = await ask('download', { payload: row.payload, tabId });
+  const reply = await ask('download', { payload: row.payload, tabId, ...extra });
   const wait = MIN_SENDING_MS - (Date.now() - started);
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
@@ -171,6 +187,40 @@ function downloadButton(row, describedBy) {
   button.disabled = problem !== null;
   button.addEventListener('click', () => send(button, row));
   return button;
+}
+
+// Subtitles and not the video, for a video the app found some on: it opens
+// set to fetch only them, the language still the user's to change. In a row
+// the glyph says it alone, as the check does once sent.
+function subtitlesButton(row, describedBy, labelled) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'get subs';
+  button.title = t('btnSubtitlesTitle');
+  button.setAttribute('aria-label', t('btnSubtitlesTitle'));
+  button.setAttribute('aria-describedby', describedBy);
+  button.append(subtitlesGlyph());
+  if (labelled) {
+    const label = document.createElement('span');
+    label.textContent = t('btnSubtitles');
+    button.append(label);
+  }
+  button.disabled = problem !== null;
+  button.addEventListener('click', () => send(button, row, { subtitlesOnly: true }));
+  return button;
+}
+
+function offerSubtitles(item) {
+  if (!item.button || item.subtitles) return;
+  item.subtitles = subtitlesButton(item.row, item.title.id, item.feature);
+  if (item.feature && !item.button.parentElement.classList.contains('actions')) {
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    item.button.replaceWith(actions);
+    actions.append(item.subtitles, item.button);
+    return;
+  }
+  item.button.before(item.subtitles);
 }
 
 // One row on the screen and the nodes the app's answer will change.
@@ -296,6 +346,7 @@ function apply(item, answer) {
     row.payload.thumbnail = preview.thumbnail;
   }
   item.meta.textContent = detailMeta(preview, row, t, { withLength: item.feature }) || firstMeta(row.meta, t);
+  if (preview.hasSubtitles && !preview.audioOnly) offerSubtitles(item);
 }
 
 // Ask about the rows at the top, a couple at a time, and fill each in as its

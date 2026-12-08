@@ -159,10 +159,28 @@ async fn attempt(
     }
 }
 
-/// The engine ending on a stream piece of its own that was no longer there.
+/// The engine ending on a stream piece it lost: one of its own that was no
+/// longer on disk, or one the host would not hand over at all while several
+/// were asked for at once (see `keep_every_piece`).
 fn lost_a_piece(err: &AppError) -> bool {
     let text = err.to_string();
-    text.contains(".part-Frag") && (text.contains("Errno 2") || text.contains("No such file"))
+    let vanished = text.contains(".part-Frag") && (text.contains("Errno 2") || text.contains("No such file"));
+    let refused = text.contains("fragment") && text.contains("unable to continue");
+    vanished || refused
+}
+
+/// A stream piece the host will not give is otherwise skipped without a word,
+/// leaving a second or two of silence wherever a CDN turned away some of eight
+/// connections at once. One still refused after the retries ends the run, and
+/// `attempt` goes on one piece at a time, which such a host does answer.
+fn keep_every_piece() -> [String; 5] {
+    [
+        "--fragment-retries".into(),
+        "15".into(),
+        "--retry-sleep".into(),
+        "fragment:exp=1:20".into(),
+        "--abort-on-unavailable-fragments".into(),
+    ]
 }
 
 fn one_at_a_time(args: Vec<String>) -> Vec<String> {
@@ -201,6 +219,7 @@ async fn attempt_with(
     let mut base = engine::base_args(settings);
     let transfer = transfer_args(settings, options.section.is_some(), run.sharing);
     base.extend(if single { one_at_a_time(transfer) } else { transfer });
+    base.extend(keep_every_piece());
     let args = download_args(options, base, cookies);
     engine::log_engine_invocation(&args);
 
@@ -960,6 +979,8 @@ mod tests {
             "ERROR: Unable to download video: [Errno 2] No such file or directory: 'C:\\temp\\dl-1.e.faudio-1.m4a.part-Frag446'".into(),
         );
         assert!(lost_a_piece(&lost));
+        assert!(lost_a_piece(&AppError::Network("ERROR: fragment 303 not found, unable to continue".into())));
+        assert!(keep_every_piece().contains(&"--abort-on-unavailable-fragments".to_string()));
         assert!(!lost_a_piece(&AppError::Network("HTTP 404: Not Found".into())));
         assert!(!lost_a_piece(&AppError::Io("[Errno 2] No such file or directory: 'C:\\out\\film.mp4'".into())));
 

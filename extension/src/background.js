@@ -1106,6 +1106,7 @@ async function lends(site) {
 async function download(message) {
   const fields = toPayload(message.payload);
   if (!fields) return { result: { ok: false, code: 'malformed', message: '' } };
+  if (message.subtitlesOnly === true) fields.subtitlesOnly = true;
   // <full>
   await lendFor(fields.url);
   await lendOther(fields.pageUrl ?? fields.url);

@@ -75,6 +75,11 @@ pub enum AppError {
     #[error("no matching recording: {0}")]
     NoMatch(String),
 
+    /// Only the subtitles were asked for, and there were none to be had in
+    /// the language picked.
+    #[error("no subtitles: {0}")]
+    NoSubtitles(String),
+
     /// A service that encrypts what it streams. Nothing the app does can
     /// download from it, and it says so before trying.
     #[error("protected by the service: {0}")]
@@ -147,6 +152,7 @@ impl AppError {
             Self::StreamLink(_) => "streamLink",
             Self::FileMissing(_) => "fileMissing",
             Self::NoMatch(_) => "noMatch",
+            Self::NoSubtitles(_) => "noSubtitles",
             Self::Protected(_) => "protected",
             Self::RangeUnavailable(_) => "rangeUnavailable",
             Self::EngineMissing => "engineMissing",

@@ -397,6 +397,9 @@ pub struct Download {
     /// The file the picked element showed, for a post the app cannot read.
     #[serde(default)]
     pub fallback: Option<String>,
+    /// The popup's Subtitles button: Home opens set to fetch only them.
+    #[serde(default)]
+    pub subtitles_only: bool,
 }
 
 /// Who is speaking. Present on every request so the host can bind, and check,
@@ -682,6 +685,8 @@ pub struct Preview {
     /// The plan takes sound and no picture: the page played a sound, Audio is
     /// the user's default, or the media has no picture to take.
     pub audio_only: bool,
+    /// The video has subtitles to fetch on their own.
+    pub has_subtitles: bool,
 }
 
 /// Longer than any title a site gives a video, and short enough that a page
@@ -703,6 +708,7 @@ impl From<DownloadPreview> for Preview {
             platform: preview.platform_label,
             is_live: preview.is_live,
             audio_only: preview.audio_only,
+            has_subtitles: preview.has_subtitles,
         }
     }
 }
@@ -762,6 +768,7 @@ mod tests {
             platform_label: "YouTube".into(),
             is_live: false,
             audio_only: false,
+            has_subtitles: false,
         }
     }
 
@@ -801,6 +808,7 @@ mod tests {
                 "platform": "YouTube",
                 "isLive": false,
                 "audioOnly": false,
+                "hasSubtitles": false,
             })
         );
     }
