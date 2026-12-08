@@ -169,10 +169,13 @@ const SIDEWAYS_SCREEN = 24;
  *   next, previous   a tab further right or further left along the bottom bar
  *   push, pop        a page opened over the tab that is showing -- About, a
  *                    section of Settings -- and Back closing it again
+ *   beside           the two halves of one tab, Edit and Convert, trading
+ *                    places where they stand: the switch they share stays put
+ *                    and its thumb glides between them, which says which way
  *   none             no relation: the first screen the app shows -- and any
  *                    change under the system's reduced motion, which fades
  */
-export type PhoneMove = 'next' | 'previous' | 'push' | 'pop' | 'none';
+export type PhoneMove = 'next' | 'previous' | 'push' | 'pop' | 'beside' | 'none';
 
 /** How far a tab's screen travels: enough to say which way, not a slide show. */
 const AXIS = 28;

@@ -690,6 +690,7 @@ export const en = {
   'settings.accentViolet': 'Violet',
   'settings.accentRose': 'Rose',
   'settings.accentCyan': 'Cyan',
+  'settings.accentGray': 'Gray',
   'settings.appIcon': 'App icon',
   'settings.appIconHintMobile': 'Changes the icon on the home screen.',
   'settings.appIconDefault': 'Amber',

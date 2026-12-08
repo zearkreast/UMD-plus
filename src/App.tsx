@@ -136,9 +136,10 @@ function moveBetween(from: NavState, to: NavState): PhoneMove {
   if (from.tab !== to.tab) {
     return PHONE_TABS.indexOf(to.tab) > PHONE_TABS.indexOf(from.tab) ? 'next' : 'previous';
   }
-  // Edit and Convert share a tab, Convert on the right of its switch.
-  if (from.route === 'editor' && to.route === 'convert') return 'next';
-  if (from.route === 'convert' && to.route === 'editor') return 'previous';
+  // Edit and Convert share a tab and the switch at its top.
+  if ((from.route === 'editor' && to.route === 'convert') || (from.route === 'convert' && to.route === 'editor')) {
+    return 'beside';
+  }
   if (isOver(to)) return 'push';
   if (isOver(from)) return 'pop';
   return 'none';

@@ -684,6 +684,7 @@ export const tr: Record<TranslationKey, string> = {
   'settings.accentViolet': 'Mor',
   'settings.accentRose': 'Gül',
   'settings.accentCyan': 'Camgöbeği',
+  'settings.accentGray': 'Gri',
   'settings.appIcon': 'Uygulama simgesi',
   'settings.appIconHintMobile': 'Ana ekrandaki simgeyi değiştirir.',
   'settings.appIconDefault': 'Turuncu',

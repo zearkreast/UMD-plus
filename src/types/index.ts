@@ -811,7 +811,7 @@ export interface TimelineState {
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 export type UiStyle = 'standard' | 'hyperOs' | 'oneUi';
-export type AccentColor = 'orange' | 'blue' | 'emerald' | 'violet' | 'rose' | 'cyan';
+export type AccentColor = 'orange' | 'blue' | 'emerald' | 'violet' | 'rose' | 'cyan' | 'gray';
 export type AppIcon = 'default' | 'blue' | 'emerald' | 'violet' | 'rose' | 'cyan' | 'graphite';
 export type LanguageCode = 'en' | 'tr';
 

@@ -23,6 +23,7 @@ export function MediaSwitch({
   return (
     <Segmented
       size="sm"
+      thumbId="media-switch"
       value={current}
       onChange={onSwitch}
       className={cn(IS_MOBILE ? 'w-full' : 'w-[220px]', className)}

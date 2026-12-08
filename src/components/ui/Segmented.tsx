@@ -20,6 +20,12 @@ interface SegmentedProps<T extends string> {
   label?: string;
   size?: 'sm' | 'md';
   className?: string;
+  /**
+   * Names the thumb across two copies of the control, so that when one
+   * screen hands over to another that carries the same switch the thumb
+   * glides from the old choice to the new instead of appearing there.
+   */
+  thumbId?: string;
 }
 
 /**
@@ -34,8 +40,10 @@ export function Segmented<T extends string>({
   label,
   size = 'md',
   className,
+  thumbId,
 }: SegmentedProps<T>) {
-  const layoutId = useId();
+  const ownId = useId();
+  const layoutId = thumbId ?? ownId;
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>

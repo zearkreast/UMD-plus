@@ -42,6 +42,7 @@ pub enum AccentColor {
     Violet,
     Rose,
     Cyan,
+    Gray,
 }
 
 impl AccentColor {
@@ -53,6 +54,7 @@ impl AccentColor {
             Self::Violet => "#A78BFA",
             Self::Rose => "#FB7185",
             Self::Cyan => "#22D3EE",
+            Self::Gray => "#A1A1AA",
         }
     }
 }
@@ -487,6 +489,7 @@ mod tests {
             AccentColor::Violet,
             AccentColor::Rose,
             AccentColor::Cyan,
+            AccentColor::Gray,
         ] {
             let name = serde_json::to_value(accent).unwrap();
             let name = name.as_str().unwrap();

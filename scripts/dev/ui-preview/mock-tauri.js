@@ -113,7 +113,7 @@
       ? params.get('style')
       : 'standard',
     uiStyleBrandAccent: params.has('brandAccent'),
-    accentColor: ['orange', 'blue', 'emerald', 'violet', 'rose', 'cyan'].includes(params.get('accent'))
+    accentColor: ['orange', 'blue', 'emerald', 'violet', 'rose', 'cyan', 'gray'].includes(params.get('accent'))
       ? params.get('accent')
       : 'orange',
     appIcon: ['default', 'blue', 'emerald', 'violet', 'rose', 'cyan', 'graphite'].includes(params.get('icon'))

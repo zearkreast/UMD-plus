@@ -954,6 +954,31 @@
   --brand-bar: linear-gradient(90deg, #06b6d4 0%, #22d3ee 55%, #67e8f9 100%);
 }
 
+:root[data-accent="gray"],
+:root[data-mobile="true"][data-ui-style][data-accent="gray"] {
+  --accent: #52525b;
+  --accent-hover: #3f3f46;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(82 82 91 / 0.12);
+  --accent-gradient: linear-gradient(135deg, #71717a 0%, #52525b 100%);
+  --accent-glow: rgb(82 82 91 / 0.3);
+  --brand-text: linear-gradient(120deg, #71717a 0%, #52525b 100%);
+  --brand-bar: linear-gradient(90deg, #52525b 0%, #71717a 55%, #a1a1aa 100%);
+  --brand-amber: #d4d4d8;
+  --brand-ember: #71717a;
+}
+:root.dark[data-accent="gray"],
+:root.dark[data-mobile="true"][data-ui-style][data-accent="gray"] {
+  --accent: #a1a1aa;
+  --accent-hover: #b4b4bb;
+  --accent-fg: #18181b;
+  --accent-soft: rgb(161 161 170 / 0.15);
+  --accent-gradient: linear-gradient(135deg, #d4d4d8 0%, #a1a1aa 100%);
+  --accent-glow: rgb(161 161 170 / 0.3);
+  --brand-text: linear-gradient(120deg, #e4e4e7 0%, #a1a1aa 100%);
+  --brand-bar: linear-gradient(90deg, #71717a 0%, #a1a1aa 55%, #d4d4d8 100%);
+}
+
 /* Pure black AMOLED dark mode, available across every Android UI style. */
 :root.dark[data-mobile="true"][data-amoled="true"] {
   --bg: #000000;

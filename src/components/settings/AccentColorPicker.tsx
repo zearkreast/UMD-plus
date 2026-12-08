@@ -14,6 +14,7 @@ const ACCENTS: { id: AccentColor; label: TranslationKey }[] = [
   { id: 'violet', label: 'settings.accentViolet' },
   { id: 'rose', label: 'settings.accentRose' },
   { id: 'cyan', label: 'settings.accentCyan' },
+  { id: 'gray', label: 'settings.accentGray' },
 ];
 
 interface AccentColorPickerProps {
@@ -34,7 +35,7 @@ export function AccentColorPicker({ value, onChange }: AccentColorPickerProps) {
     <div
       role="radiogroup"
       aria-label={t('settings.accentColor')}
-      className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap sm:gap-2.5"
+      className="grid grid-cols-7 justify-items-center gap-1.5 sm:flex sm:flex-wrap sm:gap-2.5"
     >
       {ACCENTS.map((option) => {
         const selected = option.id === value;
@@ -48,7 +49,7 @@ export function AccentColorPicker({ value, onChange }: AccentColorPickerProps) {
             title={t(option.label)}
             onClick={() => select(option.id)}
             className={cn(
-              'pressable-sm flex size-11 cursor-pointer items-center justify-center rounded-full border-2 transition-transform',
+              'pressable-sm flex size-10 cursor-pointer sm:size-11 items-center justify-center rounded-full border-2 transition-transform',
               selected ? 'border-fg scale-[1.04]' : 'border-transparent hover:scale-[1.04]',
             )}
             style={{ backgroundColor: COLOURS[option.id].accent, color: COLOURS[option.id].ink }}

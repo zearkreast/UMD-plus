@@ -5,7 +5,8 @@
     "emerald": { "accent": "#34D399", "ink": "#051D14", "mark": ["#10B981", "#4ADE80"] },
     "violet": { "accent": "#A78BFA", "ink": "#170B2B", "mark": ["#8B5CF6", "#B89EFF"] },
     "rose": { "accent": "#FB7185", "ink": "#29070F", "mark": ["#F43F5E", "#FDA4AF"] },
-    "cyan": { "accent": "#22D3EE", "ink": "#051D24", "mark": ["#06B6D4", "#67E8F9"] }
+    "cyan": { "accent": "#22D3EE", "ink": "#051D24", "mark": ["#06B6D4", "#67E8F9"] },
+    "gray": { "accent": "#A1A1AA", "ink": "#18181B", "mark": ["#71717A", "#D4D4D8"] }
   },
   "icons": {
     "default": ["#FF4E2C", "#FFA838"],
