@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="204" height="58" viewBox="0 0 204 58" fill="none">
-  <rect x="0.75" y="0.75" width="202.5" height="56.5" rx="11" fill="#1d1a18" stroke="rgba(255,255,255,0.1)" stroke-width="1.2"/>
-  <rect x="11" y="12" width="34" height="34" rx="8.5" fill="#141211" stroke="rgba(255,255,255,0.08)"/>
-  <g transform="translate(18.5 19.5) scale(0.79)"><path d="M12 2L3.5 21c2.4-1.1 4.6-1.8 6.8-2.1-.2-.9-.3-1.8-.1-2.8.3-1.4 1.2-2.2 2.1-2.1 1 .1 1.6 1.1 1.6 2.5 0 .8-.1 1.6-.3 2.4 2.2.3 4.5 1 6.9 2.1L12 2z" fill="#1793d1"/></g>
-  <text x="55" y="27" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#f5f2ef">Arch Linux</text>
-  <text x="55" y="43" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#a39a93">.pkg.tar.zst</text>
+  <rect x="0.5" y="0.5" width="203" height="57" rx="8" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.14)"/>
+  <g transform="translate(16 17) scale(1)"><path d="M12 2L3.5 21c2.4-1.1 4.6-1.8 6.8-2.1-.2-.9-.3-1.8-.1-2.8.3-1.4 1.2-2.2 2.1-2.1 1 .1 1.6 1.1 1.6 2.5 0 .8-.1 1.6-.3 2.4 2.2.3 4.5 1 6.9 2.1L12 2z" fill="#e8e3de"/></g>
+  <text x="54" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#f2eeea">Arch Linux</text>
+  <text x="54" y="43" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" fill="#9d958f">.pkg.tar.zst</text>
 </svg>
