@@ -814,11 +814,12 @@ mod tests {
 
     #[test]
     fn a_jar_sealed_at_rest_opens_only_with_its_key() {
-        let key = [7u8; 32];
+        let key: [u8; 32] = crate::bridge::transfer::random();
         let sealed = seal_at_rest(&key, b"{\"cookies\":[]}");
         assert_eq!(sealed[0], SEAL_V1);
         assert_eq!(open_at_rest(&key, &sealed).as_deref(), Some(&b"{\"cookies\":[]}"[..]));
-        assert!(open_at_rest(&[8u8; 32], &sealed).is_none());
+        let other: [u8; 32] = crate::bridge::transfer::random();
+        assert!(open_at_rest(&other, &sealed).is_none());
 
         let mut flipped = sealed.clone();
         let last = flipped.len() - 1;
