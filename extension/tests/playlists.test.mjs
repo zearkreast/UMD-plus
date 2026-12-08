@@ -14,7 +14,7 @@ const source = readFileSync(join(here, '..', 'src', 'page-playlists.js'), 'utf8'
 
 const PLAYLIST = '#EXTM3U\n#EXTINF:4,\nsegment.ts\n';
 
-function page(fetchAnswer) {
+function page(fetchAnswer, scripts = []) {
   const reported = [];
   class FakeXhr {
     listeners = [];
@@ -43,6 +43,7 @@ function page(fetchAnswer) {
       }
     },
     document: {
+      scripts: scripts.map((textContent) => ({ textContent })),
       listeners: [],
       addEventListener(name, listener, capture) {
         this.listeners.push({ name, listener, capture });
@@ -160,6 +161,42 @@ function track(fields) {
     ...fields,
   };
 }
+
+describe('the subtitles a player fetches for itself', () => {
+  const VTT = 'WEBVTT\n\n00:00:03.628 --> 00:00:05.171\nÖNCEKİ BÖLÜMLERDE\n';
+  const CONFIG =
+    'window.NP_CONFIG = {"subtitles":[{"label":"T\\u00fcrk\\u00e7e","lang":"tr","forced":false,' +
+    '"url":"https:\\/\\/p.example\\/nsub.php?v=AAA"},{"label":"T\\u00fcrk\\u00e7e Forced","lang":"tr",' +
+    '"forced":true,"url":"https:\\/\\/p.example\\/nsub.php?v=BBB"}]};';
+
+  function answer(text, type, url) {
+    const response = new Response(text, { headers: { 'content-type': type } });
+    Object.defineProperty(response, 'url', { value: url });
+    return response;
+  }
+
+  test('a fetched WebVTT file is kept, named as the page set it up', async () => {
+    const { window, reported } = page(answer(VTT, 'text/vtt; charset=UTF-8', 'https://p.example/nsub.php?v=BBB&p=f5'), [CONFIG]);
+    await window.fetch('nsub.php');
+    await settled();
+    assert.deepEqual(reported, [
+      { url: 'https://p.example/nsub.php?v=BBB&p=f5', text: VTT, label: 'Türkçe Forced', lang: 'tr' },
+    ]);
+  });
+
+  test('one the page never named is kept without a name', async () => {
+    const { window, reported } = page(answer(VTT, 'text/vtt', 'https://p.example/other.vtt'), [CONFIG]);
+    await window.fetch('other.vtt');
+    await settled();
+    assert.deepEqual(reported, [{ url: 'https://p.example/other.vtt', text: VTT, label: '', lang: '' }]);
+  });
+
+  test('a script request for a subtitle file is kept too', () => {
+    const { FakeXhr, reported } = page(undefined, [CONFIG]);
+    xhr(FakeXhr, { responseText: VTT, responseURL: 'https://p.example/nsub.php?v=AAA&p=12&b=x' });
+    assert.equal(reported[0].label, 'Türkçe');
+  });
+});
 
 describe('the subtitles a page loads', () => {
   test('a loaded track is rebuilt from its cues, without asking for the file again', () => {

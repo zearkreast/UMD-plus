@@ -203,8 +203,18 @@ export function otherSiteOf(raw) {
 
 // The version an unpacked copy should reload itself for, or null. Only once
 // per version: a copy loaded from some other folder reloads into the same old
-// files, and must not do so forever.
-export function reloadFor(running, onDisk, tried) {
-  if (typeof onDisk !== 'string' || onDisk === '' || onDisk === running) return null;
+// files, and must not do so forever. Never while a tab lists media: a reload
+// empties every tab's list and cuts its page scripts off, so a video already
+// playing could no longer be sent until its page was reloaded. The next
+// answer from the app asks again, and a browser restart loads the new files.
+export function reloadFor(running, onDisk, tried, busy = false) {
+  if (busy || typeof onDisk !== 'string' || onDisk === '' || onDisk === running) return null;
   return onDisk === tried ? null : onDisk;
+}
+
+// Whether any tab's stored record lists something it found.
+export function tabsListMedia(stored, prefix) {
+  return Object.entries(stored ?? {}).some(
+    ([key, record]) => key.startsWith(prefix) && Array.isArray(record?.items) && record.items.length > 0,
+  );
 }
