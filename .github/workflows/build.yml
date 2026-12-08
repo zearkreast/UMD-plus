@@ -1,0 +1,134 @@
+# Builds UMD+ for Windows, Android and Arch Linux the way release.yml does,
+# and publishes nothing: no tag, no release, no signing key. It is how a change
+# is known to compile everywhere before it is merged -- the Android code
+# (android.rs and the Kotlin plugin) builds nowhere else but on a phone
+# toolchain most machines do not have.
+#
+# The APKs come out unsigned, so they neither install nor update; the Windows
+# installer is kept as an artifact for a look at the change.
+
+name: Build
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request makes the older run worthless.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  NODE_VERSION: 22
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Type-check and build the interface
+        run: npm run build
+      - name: Interface tests
+        run: npm run test:web
+      - name: Extension tests
+        run: npm run test:extension
+
+  windows:
+    name: Windows (x64)
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: windows
+      - run: npm ci
+      - name: Rust tests
+        run: npm run test:rust
+      - name: Build the installer
+        run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android (arm64, armv7, x86_64)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v4
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r29
+          add-to-path: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: android
+      - run: npm ci
+      # The wrapper was committed from Windows without its executable bit.
+      - name: Build the APKs
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          chmod +x src-tauri/gen/android/gradlew
+          npm run android:build
+
+  arch:
+    name: Arch Linux (CachyOS)
+    needs: check
+    runs-on: ubuntu-latest
+    container: ghcr.io/archlinux/archlinux:base-devel
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # git before the checkout, or it falls back to a tarball and the build
+      # cannot record its commit.
+      - name: Install the build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            git nodejs npm rust \
+            webkit2gtk-4.1 gtk3 libayatana-appindicator librsvg openssl xdotool
+      - uses: actions/checkout@v7
+      - name: Let git read the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: arch
+      - run: npm ci
+      - name: Build
+        run: npx tauri build --bundles deb
