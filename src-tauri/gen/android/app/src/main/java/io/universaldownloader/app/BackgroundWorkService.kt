@@ -54,6 +54,8 @@ class BackgroundWorkService : Service() {
         private const val EXTRA_TASK_ID = "taskId"
         private const val EXTRA_TASK_KIND = "taskKind"
         private const val EXTRA_ACCENT_COLOR = "accentColor"
+        private const val EXTRA_WAITING = "waiting"
+        private const val EXTRA_THUMBNAIL_URL = "thumbnailUrl"
 
         @Volatile
         private var running = false
@@ -71,6 +73,8 @@ class BackgroundWorkService : Service() {
             taskId: String = "",
             taskKind: String = "download",
             accentColor: String = "#FF8A4C",
+            waiting: Int = 0,
+            thumbnailUrl: String = "",
         ) {
             HyperIslandNotifications.dismissPaused(context)
             val intent = Intent(context, BackgroundWorkService::class.java)
@@ -85,6 +89,8 @@ class BackgroundWorkService : Service() {
                 .putExtra(EXTRA_TASK_ID, taskId)
                 .putExtra(EXTRA_TASK_KIND, taskKind)
                 .putExtra(EXTRA_ACCENT_COLOR, accentColor)
+                .putExtra(EXTRA_WAITING, waiting)
+                .putExtra(EXTRA_THUMBNAIL_URL, thumbnailUrl)
 
             if (running) {
                 val manager = context.getSystemService(NotificationManager::class.java)
@@ -111,6 +117,8 @@ class BackgroundWorkService : Service() {
                 taskId = intent?.getStringExtra(EXTRA_TASK_ID).orEmpty(),
                 taskKind = intent?.getStringExtra(EXTRA_TASK_KIND) ?: "download",
                 accentColor = intent?.getStringExtra(EXTRA_ACCENT_COLOR) ?: "#FF8A4C",
+                waiting = intent?.getIntExtra(EXTRA_WAITING, 0) ?: 0,
+                thumbnailUrl = intent?.getStringExtra(EXTRA_THUMBNAIL_URL).orEmpty(),
             )
     }
 }

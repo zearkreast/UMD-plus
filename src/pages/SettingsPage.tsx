@@ -937,7 +937,9 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
         <div className="px-4 py-3.5">
           <AppIconPicker
             value={appIcon}
+            black={settings.appIconBlack ?? false}
             onChange={(next) => void update({ appIcon: next })}
+            onBlackChange={(next) => void update({ appIconBlack: next })}
           />
         </div>
       </SettingGroup>

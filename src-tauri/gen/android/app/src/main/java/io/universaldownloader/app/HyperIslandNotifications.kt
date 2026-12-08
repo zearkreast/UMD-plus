@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -17,8 +18,13 @@ import android.os.Build
 import android.os.Bundle
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 object HyperIslandNotifications {
@@ -43,6 +49,9 @@ object HyperIslandNotifications {
         val taskId: String,
         val taskKind: String,
         val accentColor: String,
+        /** Of [downloads], those waiting for their turn. */
+        val waiting: Int,
+        val thumbnailUrl: String,
     )
 
     data class EventPayload(
@@ -63,10 +72,12 @@ object HyperIslandNotifications {
         val hasPercent = payload.percent in 0..100
         val accentHex = sanitizeHex(payload.accentColor, "#FF8A4C")
         val accentInt = Color.parseColor(accentHex)
-        val heading = payload.title.trim().ifEmpty { "UMD+" }
+        val heading = formatHeading(payload, turkish)
         val summary = formatSummary(payload, turkish)
         val shortChip = if (hasPercent) "${payload.percent}%" else "UMD+"
         val open = openAppIntent(context)
+        val ring = ringIcon(context, payload.percent)
+        val picture = Covers.get(payload.thumbnailUrl) ?: renderBadgeBitmap(accentInt, BadgeGlyph.DOWNLOAD)
 
         val canPause = payload.downloads > 0 && payload.taskKind != "conversion" && payload.taskKind != "export"
         val pauseLabel = if (turkish) "Duraklat" else "Pause"
@@ -104,9 +115,10 @@ object HyperIslandNotifications {
                 context = context,
                 heading = heading,
                 summary = summary,
-                shortChip = shortChip,
                 percent = payload.percent,
                 accentInt = accentInt,
+                ring = ring,
+                picture = picture,
                 open = open,
                 canPause = canPause,
                 pauseLabel = pauseLabel,
@@ -118,8 +130,8 @@ object HyperIslandNotifications {
         }
 
         val compat = NotificationCompat.Builder(context, LIVE_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_mark)
-            .setLargeIcon(renderBadgeBitmap(accentInt, BadgeGlyph.DOWNLOAD))
+            .setSmallIcon(IconCompat.createWithBitmap(ring))
+            .setLargeIcon(picture)
             .setContentTitle(heading)
             .setContentText(summary)
             .setContentIntent(open)
@@ -144,9 +156,10 @@ object HyperIslandNotifications {
         context: Context,
         heading: String,
         summary: String,
-        shortChip: String,
         percent: Int,
         accentInt: Int,
+        ring: Bitmap,
+        picture: Bitmap,
         open: PendingIntent,
         canPause: Boolean,
         pauseLabel: String,
@@ -156,8 +169,11 @@ object HyperIslandNotifications {
         focusExtras: Bundle?,
     ): Notification {
         val hasPercent = percent in 0..100
+        // No short critical text: the chip in the status bar is then the mark
+        // alone, its ring the progress, and stays small beside what matters
+        // more -- a video playing, a call.
         val builder = Notification.Builder(context, LIVE_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_mark)
+            .setSmallIcon(Icon.createWithBitmap(ring))
             .setContentTitle(heading)
             .setContentText(summary)
             .setContentIntent(open)
@@ -165,8 +181,7 @@ object HyperIslandNotifications {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setShortCriticalText(shortChip)
-            .setLargeIcon(renderBadgeBitmap(accentInt, BadgeGlyph.DOWNLOAD))
+            .setLargeIcon(picture)
 
         val style = Notification.ProgressStyle()
             .setStyledByProgress(true)
@@ -547,21 +562,43 @@ object HyperIslandNotifications {
         }
     }
 
-    private fun formatSummary(payload: ProgressPayload, turkish: Boolean): String {
-        val segments = mutableListOf<String>()
+    /**
+     * One piece of work is named after itself. Several are counted, with
+     * those still waiting their turn told apart, and the one at the front
+     * named underneath.
+     */
+    private fun formatHeading(payload: ProgressPayload, turkish: Boolean): String {
+        val title = payload.title.trim().ifEmpty { "UMD+" }
+        if (payload.downloads + payload.conversions <= 1) return title
+        val parts = mutableListOf<String>()
+        val running = (payload.downloads - payload.waiting).coerceAtLeast(0)
         if (payload.downloads > 0) {
-            segments.add(
-                if (turkish) "${payload.downloads} indirme"
-                else if (payload.downloads == 1) "1 download"
-                else "${payload.downloads} downloads",
+            parts.add(
+                when {
+                    payload.waiting > 0 && running > 0 ->
+                        if (turkish) "$running indiriliyor, ${payload.waiting} sırada"
+                        else "$running downloading, ${payload.waiting} queued"
+                    turkish -> "${payload.downloads} indirme"
+                    payload.downloads == 1 -> "1 download"
+                    else -> "${payload.downloads} downloads"
+                },
             )
         }
         if (payload.conversions > 0) {
-            segments.add(
+            parts.add(
                 if (turkish) "${payload.conversions} dönüştürme"
                 else if (payload.conversions == 1) "1 conversion"
                 else "${payload.conversions} conversions",
             )
+        }
+        return parts.joinToString(" · ")
+    }
+
+    private fun formatSummary(payload: ProgressPayload, turkish: Boolean): String {
+        val segments = mutableListOf<String>()
+        val others = payload.downloads + payload.conversions - 1
+        if (others > 0 && payload.title.isNotBlank()) {
+            segments.add("${payload.title.trim()}, +$others")
         }
         if (payload.speedBps > 0L) {
             segments.add(formatSpeed(payload.speedBps))
@@ -618,6 +655,102 @@ object HyperIslandNotifications {
         miOs.isNotBlank()
     } catch (ignored: Exception) {
         false
+    }
+
+    private const val RING_PX = 96
+    private var ringCache: Pair<Int, Bitmap>? = null
+
+    /**
+     * The status-bar mark with the progress drawn round it. The system paints
+     * a small icon in one colour from its alpha, so the ring's track is the
+     * mark's colour at low alpha and the filled arc at full; the mark itself
+     * shrinks to sit inside. Without a percentage it is the plain mark.
+     */
+    private fun ringIcon(context: Context, percent: Int): Bitmap {
+        val key = if (percent in 0..100) percent else -1
+        ringCache?.let { (cached, bitmap) -> if (cached == key) return bitmap }
+
+        val bitmap = Bitmap.createBitmap(RING_PX, RING_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val mark = ContextCompat.getDrawable(context, R.drawable.ic_stat_mark)
+        if (key < 0) {
+            mark?.setBounds(0, 0, RING_PX, RING_PX)
+            mark?.draw(canvas)
+        } else {
+            val stroke = RING_PX * 0.09f
+            val box = RectF(stroke / 2, stroke / 2, RING_PX - stroke / 2, RING_PX - stroke / 2)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke
+                strokeCap = Paint.Cap.ROUND
+                color = Color.WHITE
+            }
+            paint.alpha = 0x55
+            canvas.drawOval(box, paint)
+            paint.alpha = 0xFF
+            canvas.drawArc(box, -90f, 360f * key / 100f, false, paint)
+            val inset = (RING_PX * 0.24f).toInt()
+            mark?.setBounds(inset, inset, RING_PX - inset, RING_PX - inset)
+            mark?.draw(canvas)
+        }
+        ringCache = key to bitmap
+        return bitmap
+    }
+
+    /**
+     * The picture of what is downloading, fetched once in the background. Until
+     * it is here the notification keeps its badge, and the next progress
+     * update -- under a second away -- picks it up.
+     */
+    private object Covers {
+        private const val MAX_BYTES = 4 * 1024 * 1024
+        private const val SIDE_PX = 256
+        private val fetcher = Executors.newSingleThreadExecutor()
+
+        @Volatile private var url: String = ""
+        @Volatile private var bitmap: Bitmap? = null
+        @Volatile private var pending: String = ""
+
+        fun get(address: String): Bitmap? {
+            if (address.isBlank() || !address.startsWith("http")) return null
+            if (address == url) return bitmap
+            if (address != pending) {
+                pending = address
+                fetcher.execute { url = address; bitmap = fetch(address) }
+            }
+            return null
+        }
+
+        private fun fetch(address: String): Bitmap? = try {
+            val connection = URL(address).openConnection() as HttpURLConnection
+            connection.connectTimeout = 5000
+            connection.readTimeout = 5000
+            try {
+                val bytes = connection.inputStream.use { stream ->
+                    val buffer = java.io.ByteArrayOutputStream()
+                    val chunk = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = stream.read(chunk)
+                        if (read < 0) break
+                        buffer.write(chunk, 0, read)
+                        if (buffer.size() > MAX_BYTES) return@use null
+                    }
+                    buffer.toByteArray()
+                } ?: return null
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let(::squareCrop)
+            } finally {
+                connection.disconnect()
+            }
+        } catch (ignored: Exception) {
+            null
+        }
+
+        // A video's 16:9 frame, cut to the square a large icon is shown in.
+        private fun squareCrop(source: Bitmap): Bitmap {
+            val side = minOf(source.width, source.height)
+            val square = Bitmap.createBitmap(source, (source.width - side) / 2, (source.height - side) / 2, side, side)
+            return Bitmap.createScaledBitmap(square, SIDE_PX, SIDE_PX, true)
+        }
     }
 
     private enum class BadgeGlyph { DOWNLOAD, DONE, ERROR, SUBSCRIPTION }

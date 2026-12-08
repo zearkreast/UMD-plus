@@ -4,22 +4,16 @@ import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { triggerHaptic } from '@/lib/uiStyle';
+import { ACCENTS as COLOURS } from '@/theme/colours';
 import type { AccentColor } from '@/types';
 
-interface AccentOption {
-  id: AccentColor;
-  label: TranslationKey;
-  swatch: string;
-  ink: string;
-}
-
-const ACCENTS: AccentOption[] = [
-  { id: 'orange', label: 'settings.accentOrange', swatch: '#FF8A4C', ink: '#1D0E05' },
-  { id: 'blue', label: 'settings.accentBlue', swatch: '#0D84FF', ink: '#FFFFFF' },
-  { id: 'emerald', label: 'settings.accentEmerald', swatch: '#30D158', ink: '#051D14' },
-  { id: 'violet', label: 'settings.accentViolet', swatch: '#8B5CF6', ink: '#FFFFFF' },
-  { id: 'rose', label: 'settings.accentRose', swatch: '#F43F5E', ink: '#FFFFFF' },
-  { id: 'cyan', label: 'settings.accentCyan', swatch: '#06B6D4', ink: '#051D24' },
+const ACCENTS: { id: AccentColor; label: TranslationKey }[] = [
+  { id: 'orange', label: 'settings.accentOrange' },
+  { id: 'blue', label: 'settings.accentBlue' },
+  { id: 'emerald', label: 'settings.accentEmerald' },
+  { id: 'violet', label: 'settings.accentViolet' },
+  { id: 'rose', label: 'settings.accentRose' },
+  { id: 'cyan', label: 'settings.accentCyan' },
 ];
 
 interface AccentColorPickerProps {
@@ -57,7 +51,7 @@ export function AccentColorPicker({ value, onChange }: AccentColorPickerProps) {
               'pressable-sm flex size-11 cursor-pointer items-center justify-center rounded-full border-2 transition-transform',
               selected ? 'border-fg scale-[1.04]' : 'border-transparent hover:scale-[1.04]',
             )}
-            style={{ backgroundColor: option.swatch, color: option.ink }}
+            style={{ backgroundColor: COLOURS[option.id].accent, color: COLOURS[option.id].ink }}
           >
             {selected && <Check size={18} strokeWidth={2.6} aria-hidden="true" />}
           </button>

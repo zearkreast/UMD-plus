@@ -15,6 +15,7 @@ import { useId } from 'react';
 
 import { cn } from '@/lib/cn';
 import { useSettingsStore } from '@/stores/useSettingsStore';
+import { ICON_MARKS } from '@/theme/colours';
 import type { AppIcon } from '@/types';
 
 type Point = readonly [number, number];
@@ -35,14 +36,8 @@ const STEP = (2 * Math.PI) / BLADES;
 const FIRST = -Math.PI / 2 + STEP;
 const LIGHT = (-125 * Math.PI) / 180;
 
-const PALETTES: Record<AppIcon, readonly [Rgb, Rgb]> = {
-  default: [[255, 78, 44], [255, 168, 56]],
-  amoled: [[180, 180, 188], [255, 255, 255]],
-  blue: [[13, 132, 255], [110, 195, 255]],
-  emerald: [[16, 185, 129], [110, 231, 183]],
-  violet: [[124, 58, 237], [196, 181, 253]],
-  graphite: [[113, 113, 122], [228, 228, 231]],
-};
+const rgb = (hex: string): Rgb => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as unknown as Rgb;
+const markPalette = (icon: AppIcon): readonly [Rgb, Rgb] => [rgb(ICON_MARKS[icon][0]), rgb(ICON_MARKS[icon][1])];
 
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
 const place = ([x, y]: Point) => `${(CENTRE + x).toFixed(3)} ${(CENTRE + y).toFixed(3)}`;
@@ -101,7 +96,6 @@ export function Logo({
   spinning = false,
   ringClassName,
   variant,
-  monochrome = false,
 }: {
   size?: number;
   className?: string;
@@ -111,13 +105,10 @@ export function Logo({
   ringClassName?: string;
   /** Overrides the active appIcon setting when previewing icon choices side by side. */
   variant?: AppIcon;
-  monochrome?: boolean;
 }) {
   const uid = useId();
   const storedIcon = useSettingsStore((state) => state.settings?.appIcon);
-  const palette = monochrome
-    ? ([[218, 218, 224], [255, 255, 255]] as const)
-    : PALETTES[variant ?? storedIcon ?? 'default'];
+  const palette = markPalette(variant ?? storedIcon ?? 'default');
 
   // Reduced motion leaves the spinner turning, as it does every spinner: it is
   // what says the wait is not over. The rule matches each element on its own,

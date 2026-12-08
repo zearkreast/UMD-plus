@@ -133,8 +133,8 @@ pub async fn save_settings(
     }
 
     #[cfg(target_os = "android")]
-    if previous.app_icon != settings.app_icon {
-        if let Err(err) = crate::android::set_app_icon(app.clone(), settings.app_icon).await {
+    if previous.app_icon != settings.app_icon || previous.app_icon_black != settings.app_icon_black {
+        if let Err(err) = crate::android::set_app_icon(app.clone(), settings.app_icon, settings.app_icon_black).await {
             log_warn!("android", "app icon could not be updated: {err}");
         }
     }

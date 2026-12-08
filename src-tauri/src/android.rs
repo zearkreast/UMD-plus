@@ -333,6 +333,8 @@ struct BackgroundWork {
     task_id: String,
     task_kind: String,
     accent_color: String,
+    waiting: u32,
+    thumbnail_url: String,
 }
 
 /// What the ongoing notification shows. Compared whole, so a tick that changes
@@ -347,6 +349,9 @@ struct WorkSnapshot {
     eta_sec: i64,
     task_id: String,
     task_kind: String,
+    /// Of `downloads`, those waiting for their turn.
+    waiting: u32,
+    thumbnail_url: String,
 }
 
 #[derive(Serialize)]
@@ -475,6 +480,8 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
                 task_id: snapshot.task_id,
                 task_kind: snapshot.task_kind,
                 accent_color,
+                waiting: snapshot.waiting,
+                thumbnail_url: snapshot.thumbnail_url,
             };
             let result = tauri::async_runtime::spawn_blocking(move || {
                 handle
@@ -617,7 +624,8 @@ fn work_snapshot(state: &AppState) -> WorkSnapshot {
     let mut count = 0u32;
     let mut total_speed = 0.0_f64;
     let mut primary_title = String::new();
-    let mut primary_eta = -1i64;
+    let mut longest_eta = -1i64;
+    let mut thumbnail_url = String::new();
     let mut single_id = String::new();
     let mut single_kind = "download".to_string();
 
@@ -628,10 +636,14 @@ fn work_snapshot(state: &AppState) -> WorkSnapshot {
         ) {
             if primary_title.is_empty() {
                 primary_title = task.title.clone();
-                primary_eta = task.progress.eta_sec.map(|s| s.round() as i64).unwrap_or(-1);
+                thumbnail_url = task.thumbnail_url.clone().unwrap_or_default();
                 if downloads + conversions == 1 {
                     single_id = task.id.clone();
                 }
+            }
+            // The work is over when the last of it is, so the longest wait.
+            if let Some(eta) = task.progress.eta_sec {
+                longest_eta = longest_eta.max(eta.round() as i64);
             }
             total_speed += task.progress.speed_bps.max(0.0);
             if let Some(p) = task.progress.percent {
@@ -687,9 +699,11 @@ fn work_snapshot(state: &AppState) -> WorkSnapshot {
         percent,
         title: primary_title,
         speed_bps: total_speed.round() as u64,
-        eta_sec: primary_eta,
+        eta_sec: longest_eta,
         task_id: single_id,
         task_kind: single_kind,
+        waiting: state.queue.queued_count(),
+        thumbnail_url,
     }
 }
 
@@ -909,14 +923,15 @@ pub async fn haptic(app: AppHandle, kind: String) -> AppResult<()> {
 #[derive(Serialize)]
 struct AppIconArgs {
     icon: String,
+    black: bool,
 }
 
 /// Switch the launcher icon by enabling one activity alias.
-pub async fn set_app_icon(app: AppHandle, icon: crate::settings::AppIcon) -> AppResult<()> {
+pub async fn set_app_icon(app: AppHandle, icon: crate::settings::AppIcon, black: bool) -> AppResult<()> {
     blocking(app, move |bridge| {
         bridge.call::<serde_json::Value>(
             "setAppIcon",
-            AppIconArgs { icon: icon.as_str().into() },
+            AppIconArgs { icon: icon.as_str().into(), black },
         )
     })
     .await

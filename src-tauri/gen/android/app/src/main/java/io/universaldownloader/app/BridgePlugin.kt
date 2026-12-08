@@ -61,6 +61,8 @@ class BackgroundWorkArgs {
     var taskId: String = ""
     var taskKind: String = "download"
     var accentColor: String = "#FF8A4C"
+    var waiting: Int = 0
+    var thumbnailUrl: String = ""
 }
 
 @InvokeArg
@@ -108,6 +110,7 @@ class PickArgs {
 @InvokeArg
 class AppIconArgs {
     var icon: String = "default"
+    var black: Boolean = false
 }
 
 /**
@@ -224,6 +227,8 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
                     args.taskId,
                     args.taskKind,
                     args.accentColor,
+                    args.waiting,
+                    args.thumbnailUrl,
                 )
             } else {
                 BackgroundWorkService.stop(activity)
@@ -339,7 +344,8 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun setAppIcon(invoke: Invoke) {
         val args = invoke.parseArgs(AppIconArgs::class.java)
-        val target = LAUNCHER_ALIASES[args.icon] ?: LAUNCHER_ALIASES.getValue("default")
+        val icon = args.icon.takeIf { it in LAUNCHER_ICONS } ?: "default"
+        val target = launcherAlias(icon, args.black)
         val pm = activity.packageManager
         val pkg = activity.packageName
         val targetComponent = ComponentName(pkg, target)
@@ -353,7 +359,7 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP,
         )
-        for (alias in LAUNCHER_ALIASES.values) {
+        for (alias in LAUNCHER_ICONS.flatMap { listOf(launcherAlias(it, false), launcherAlias(it, true)) }) {
             if (alias == target) continue
             pm.setComponentEnabledSetting(
                 ComponentName(pkg, alias),
@@ -775,13 +781,11 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
          */
         private val MOVE_PACKAGES = listOf("io.universaldownloader.app", "app.umdplus")
 
-        private val LAUNCHER_ALIASES = mapOf(
-            "default" to "io.universaldownloader.app.LauncherDefault",
-            "amoled" to "io.universaldownloader.app.LauncherAmoled",
-            "blue" to "io.universaldownloader.app.LauncherBlue",
-            "emerald" to "io.universaldownloader.app.LauncherEmerald",
-            "violet" to "io.universaldownloader.app.LauncherViolet",
-            "graphite" to "io.universaldownloader.app.LauncherGraphite",
-        )
+        // The icons of src/theme/colours.json, whose aliases
+        // scripts/generate/launcher-icons.mjs writes into the manifest.
+        private val LAUNCHER_ICONS = listOf("default", "blue", "emerald", "violet", "rose", "cyan", "graphite")
+
+        private fun launcherAlias(icon: String, black: Boolean): String =
+            "io.universaldownloader.app.Launcher" + icon.replaceFirstChar { it.uppercase() } + if (black) "Black" else ""
     }
 }

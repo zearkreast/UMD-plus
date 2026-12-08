@@ -122,14 +122,18 @@ handful of `IS_MOBILE` branches in the front end.
 - **Notifications.** `HyperIslandNotifications.kt` draws the ongoing one and
   the one-off events (finished, failed, followed list) as an Android 16 Live
   Update, and with the HyperOS style chosen also as a HyperIsland one, tinted
-  with the accent the settings carry. Pause, Resume and Cancel go through
+  with the accent the settings carry. The status-bar chip carries no text:
+  its icon is the mark drawn inside a ring that fills with the progress, so it
+  stays small beside a video or a call. The large icon is the picture of what
+  is downloading once it is fetched, and several downloads are counted in the
+  title with the first named below. Pause, Resume and Cancel go through
   `NotificationActionReceiver.kt` to a queue the Rust core reads from
   (`listen_notification_actions` in `android.rs`), so they work with the
   interface closed.
-- **App icon.** Each launcher icon is an `activity-alias` of `MainActivity`,
-  and choosing one enables its alias and disables the others. `MainActivity`
-  itself stays enabled: share intents, deep links and notification taps name
-  it directly.
+- **App icon.** Each launcher icon -- seven colours, each on the dark tile or
+  on black -- is an `activity-alias` of `MainActivity`, and choosing one
+  enables its alias and disables the others. `MainActivity` itself stays
+  enabled: share intents, deep links and notification taps name it directly.
 - **Interface.** A bottom tab bar replaces the sidebar, Back returns to Home,
   and links shared from other apps are analysed on arrival. Settings is a list
   of sections, each opening on its own page, with rows and controls sized for
@@ -388,6 +392,7 @@ with `PW_RENDERFULLCONTENT`, which a plain screen copy would render black).
 
 ```bash
 python scripts/generate/icon.py               # the mark, flat on transparency, at 1024
+node scripts/generate/launcher-icons.mjs      # Android's launcher icons and their aliases
 node scripts/extension/make-icons.mjs         # the extension's toolbar icons
 npx tauri icon src-tauri/icons/app-icon.json -o src-tauri/icons
 python scripts/generate/licenses.py           # third-party licence list for About
@@ -396,10 +401,14 @@ python scripts/generate/licenses.py           # third-party licence list for Abo
 The mark is an eight-blade aperture with a plus in its opening and nothing
 else: no tile, no plate, no backing. It is the same shape in three hands — `scripts/generate/icon.py`,
 `src/components/layout/Logo.tsx` and `scripts/extension/make-icons.mjs` — which
-have to be changed together. `Logo.tsx` also draws it in the colours of the
-app icon setting, and the launcher's variants are vector drawables in
-`gen/android/app/src/main/res/drawable` with the same proportions; a change to
-the shape reaches those too.
+have to be changed together, with `scripts/generate/launcher-icons.mjs`, which
+draws the launcher icons from Logo.tsx's geometry.
+
+The colours of the accents and of the app icons live in one table,
+`src/theme/colours.json`: the picker, Logo.tsx, the launcher icons and the
+notification tint (`AccentColor::hex`) read or are tested against it, and a
+test in `settings.rs` holds the dark-theme `--accent` blocks of globals.css to
+it. A new colour goes there first.
 
 The Tauri CLI is pointed at `app-icon.json` rather than straight at a PNG for
 two reasons. A bare-PNG run writes its own default background into

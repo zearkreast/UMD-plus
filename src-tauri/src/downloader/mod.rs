@@ -133,6 +133,7 @@ impl Aggregator {
             fragments_at_once: None,
             waiting_for_network: None,
             waiting_for_wifi: false,
+            named: None,
         }
     }
 
@@ -158,6 +159,7 @@ impl Aggregator {
             fragments_at_once: None,
             waiting_for_network: None,
             waiting_for_wifi: false,
+            named: None,
         }
     }
 }
@@ -385,6 +387,11 @@ async fn download_analyzed(
     // Before anything is named after it: the file, the finished task and the
     // history entry all take their title from here.
     let (metadata, plan) = settle(metadata, request)?;
+    on_update(DownloadProgress {
+        stage: DownloadStage::Resolving,
+        named: Some((metadata.title.clone(), metadata.thumbnail_url.clone())),
+        ..Default::default()
+    });
     // A number chosen for this download stands for both ways of fetching it:
     // the app's own connections and the engine's pieces of a stream.
     let chosen;
