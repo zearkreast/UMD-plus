@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 
+import { cn } from '@/lib/cn';
 import { T } from '@/lib/motion';
 
 /**
@@ -20,47 +21,51 @@ function falloff(colour: string): string {
 /**
  * Two lights, the mark's two ends: amber falling from the upper left, ember
  * from the right, overlapping behind the headline and the field. Together
- * they are the mark's own gradient, spread across the window as a haze.
+ * they are the mark's own gradient, spread across the window as a haze. Each
+ * is its own layer, a little larger than the window, so it can drift.
  */
-const GLOW = [
-  `radial-gradient(circle 70vmin at 38% 34%, ${falloff('var(--brand-amber)')})`,
-  `radial-gradient(circle 80vmin at 64% 50%, ${falloff('var(--brand-ember)')})`,
-].join(', ');
+const AMBER = `radial-gradient(circle 70vmin at 38% 34%, ${falloff('var(--brand-amber)')})`;
+const EMBER = `radial-gradient(circle 80vmin at 64% 50%, ${falloff('var(--brand-ember)')})`;
 
 /**
- * The backdrop behind every screen: a soft glow in the mark's colours -- the
- * accent's, as the mark itself is -- centred behind the headline and the URL
- * field on Home, which is where the eye already is. It is faint enough that
- * text on it reads as it would on the flat page.
+ * The backdrop behind every screen: a soft glow in the accent's colours,
+ * centred behind the headline and the URL field on Home, which is where the
+ * eye already is. It is faint enough that text on it reads as it would on the
+ * flat page.
  *
- * It is a circle sized by the shorter side of the window, so it keeps its
- * shape everywhere. On a phone it spills past both edges as a haze rather than
- * fitting between them as a column of light. It belongs to the window, not to
- * the page, so it stays where it is while a screen scrolls or changes.
+ * Each light is a circle sized by the shorter side of the window, so it keeps
+ * its shape everywhere. It belongs to the window, not to the page, so it stays
+ * where it is while a screen scrolls or changes.
  *
- * It stands still. A single gradient is painted once and costs nothing after
- * that, which is why the phone and the desktop can share it. It fades in and
- * out with its switch (low resource mode, and on the desktop its own setting),
- * by opacity alone.
+ * With `moving`, the two lights drift slowly past each other (`ud-drift-*` in
+ * globals.css): transform only, so the gradients are painted once and the
+ * compositor does the rest. Reduce motion -- the app's or the system's --
+ * holds them still. The whole fades in and out with its switch.
  */
-export function Background({ active }: { active: boolean }) {
+export function Background({ active, moving }: { active: boolean; moving: boolean }) {
   return (
     <AnimatePresence initial={false}>
       {active && (
         <motion.div
           key="glow"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: T.spatial }}
           exit={{ opacity: 0, transition: T.spatialOut }}
         >
-          {/* Faded as a whole by the layer above, so its own strength stays
-              the one number that says how faint it is. */}
-          <div
-            className="absolute inset-0 opacity-[0.09] dark:opacity-[0.13]"
-            style={{ backgroundImage: GLOW }}
-          />
+          {/* Faded as a whole, so its own strength stays the one number that
+              says how faint it is. */}
+          <div className="absolute inset-0 opacity-[0.11] dark:opacity-[0.16]">
+            <div
+              className={cn('absolute -inset-[12%]', moving && 'motion-essential [animation:ud-drift-a_26s_ease-in-out_infinite_alternate]')}
+              style={{ backgroundImage: AMBER }}
+            />
+            <div
+              className={cn('absolute -inset-[12%]', moving && 'motion-essential [animation:ud-drift-b_34s_ease-in-out_infinite_alternate]')}
+              style={{ backgroundImage: EMBER }}
+            />
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

@@ -557,6 +557,18 @@
 }
 
 /* The light behind a large loading mark, breathing slowly while it turns. */
+/* The backdrop's two lights drifting past each other (Background.tsx). */
+@keyframes ud-drift-a {
+  0% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  50% { transform: translate3d(5%, 4%, 0) scale(1.08); }
+  100% { transform: translate3d(-2%, 6%, 0) scale(0.96); }
+}
+@keyframes ud-drift-b {
+  0% { transform: translate3d(4%, 3%, 0) scale(1.04); }
+  50% { transform: translate3d(-6%, -2%, 0) scale(0.95); }
+  100% { transform: translate3d(3%, -5%, 0) scale(1.06); }
+}
+
 @keyframes ud-glow {
   0%,
   100% {

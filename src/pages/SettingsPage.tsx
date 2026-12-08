@@ -930,19 +930,20 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
         </div>
       </SettingGroup>
 
-      <SettingGroup
-        title={t('settings.appIcon')}
-        description={t(IS_MOBILE ? 'settings.appIconHintMobile' : 'settings.appIconHint')}
-      >
-        <div className="px-4 py-3.5">
-          <AppIconPicker
-            value={appIcon}
-            black={settings.appIconBlack ?? false}
-            onChange={(next) => void update({ appIcon: next })}
-            onBlackChange={(next) => void update({ appIconBlack: next })}
-          />
-        </div>
-      </SettingGroup>
+      {/* The launcher's icon: the mark inside the app takes the accent, so a
+          desktop has nothing for this to change. */}
+      {IS_MOBILE && (
+        <SettingGroup title={t('settings.appIcon')} description={t('settings.appIconHintMobile')}>
+          <div className="px-4 py-3.5">
+            <AppIconPicker
+              value={appIcon}
+              black={settings.appIconBlack ?? false}
+              onChange={(next) => void update({ appIcon: next })}
+              onBlackChange={(next) => void update({ appIconBlack: next })}
+            />
+          </div>
+        </SettingGroup>
+      )}
 
       <SettingGroup>
         {/* The only place the theme is switched, so it leads the section and
@@ -993,16 +994,12 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
           checked={settings.reduceMotion}
           onChange={(value) => void update({ reduceMotion: value })}
         />
-        {/* On a phone only low resource mode takes the glow away (see App), so
-            the switch would have nothing to switch there. */}
-        {!IS_MOBILE && (
-          <ToggleRow
-            title={t('settings.animatedBackground')}
-            description={t('settings.animatedBackgroundHint')}
-            checked={settings.showAnimatedBackground}
-            onChange={(value) => void update({ showAnimatedBackground: value })}
-          />
-        )}
+        <ToggleRow
+          title={t('settings.animatedBackground')}
+          description={t('settings.animatedBackgroundHint')}
+          checked={settings.showAnimatedBackground}
+          onChange={(value) => void update({ showAnimatedBackground: value })}
+        />
       </SettingGroup>
     </div>
   );

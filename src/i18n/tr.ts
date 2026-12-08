@@ -685,8 +685,7 @@ export const tr: Record<TranslationKey, string> = {
   'settings.accentRose': 'Gül',
   'settings.accentCyan': 'Camgöbeği',
   'settings.appIcon': 'Uygulama simgesi',
-  'settings.appIconHint': 'Uygulama içinde kullanılan simgeyi seç.',
-  'settings.appIconHintMobile': 'Ana ekran başlatıcı simgesini ve uygulama logosunu değiştirir.',
+  'settings.appIconHintMobile': 'Ana ekrandaki simgeyi değiştirir.',
   'settings.appIconDefault': 'Turuncu',
   'settings.appIconBlue': 'Mavi',
   'settings.appIconEmerald': 'Zümrüt',
@@ -711,7 +710,7 @@ export const tr: Record<TranslationKey, string> = {
   'settings.reduceMotion': 'Hareketi azalt',
   'settings.reduceMotionHint': 'Uygulama genelinde animasyon ve geçişleri kıs.',
   'settings.animatedBackground': 'Arka plan ışığı',
-  'settings.animatedBackgroundHint': 'Ana sayfanın üst kısmında yumuşak bir renk ışığı.',
+  'settings.animatedBackgroundHint': 'Ekranların arkasında yavaşça süzülen, vurgu renginde yumuşak bir ışık. Hareketleri azalt açıkken durur.',
 
   'settings.lowResource': 'Düşük kaynak modu',
   'settings.lowResourceHint':

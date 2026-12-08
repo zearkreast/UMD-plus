@@ -116,6 +116,9 @@ export function DownloadsTitle({
 
 export type DownloadsSegment = 'active' | 'history' | 'subscriptions';
 
+/** The halves in the order the switch shows them, left to right. */
+const SEGMENTS: readonly DownloadsSegment[] = ['active', 'history', 'subscriptions'];
+
 /**
  * Which half of Downloads the phone shows, once it has shown one. Kept outside
  * the screen, which is unmounted whenever another tab is
@@ -168,7 +171,13 @@ function PhoneDownloads({ onGoHome }: { onGoHome: () => void }) {
   // under the system's reduced motion only fades: a transform string is beyond
   // the reach of `MotionConfig` (see App).
   const still = useReducedMotionConfig() ?? false;
-  const direction = still ? 0 : segment === 'active' ? -1 : 1;
+  // The way the last switch went, kept until the next one: a render in
+  // between must not turn the leaving list's slide into a fade.
+  const [move, setMove] = useState({ segment, direction: 0 });
+  if (move.segment !== segment) {
+    setMove({ segment, direction: Math.sign(SEGMENTS.indexOf(segment) - SEGMENTS.indexOf(move.segment)) });
+  }
+  const direction = still ? 0 : move.direction;
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pb-12 pt-2">

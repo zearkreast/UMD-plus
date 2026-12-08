@@ -691,8 +691,7 @@ export const en = {
   'settings.accentRose': 'Rose',
   'settings.accentCyan': 'Cyan',
   'settings.appIcon': 'App icon',
-  'settings.appIconHint': 'Choose the emblem shown inside the app.',
-  'settings.appIconHintMobile': 'Choose the home screen launcher icon and in-app emblem.',
+  'settings.appIconHintMobile': 'Changes the icon on the home screen.',
   'settings.appIconDefault': 'Amber',
   'settings.appIconBlue': 'Blue',
   'settings.appIconEmerald': 'Emerald',
@@ -717,7 +716,7 @@ export const en = {
   'settings.reduceMotion': 'Reduce motion',
   'settings.reduceMotionHint': 'Cut back animations and transitions across the app.',
   'settings.animatedBackground': 'Background glow',
-  'settings.animatedBackgroundHint': 'A soft glow of colour at the top of Home.',
+  'settings.animatedBackgroundHint': 'A soft glow in the accent colour, drifting slowly behind every screen. Reduce motion holds it still.',
 
   'settings.lowResource': 'Low resource mode',
   'settings.lowResourceHint':
