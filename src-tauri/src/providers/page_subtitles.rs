@@ -6,7 +6,7 @@ use std::time::Duration;
 use once_cell::sync::Lazy;
 use regex::Regex;
 
-use crate::model::{MediaKind, MediaMetadata, PlatformId, SourceContext, SubtitleTrack};
+use crate::model::{CapturedSubtitle, MediaKind, MediaMetadata, PlatformId, SourceContext, SubtitleTrack};
 use crate::providers::generic::{absolutize, decode_entities};
 use crate::settings::Settings;
 use crate::{log_debug, log_info};
@@ -58,6 +58,12 @@ pub async fn complete(
     source: Option<&SourceContext>,
     settings: &Settings,
 ) -> MediaMetadata {
+    let captured = source.map(|source| source.subtitles.as_slice()).unwrap_or_default();
+    if !captured.is_empty() && metadata.subtitles.is_empty() && metadata.media_kind == MediaKind::Video {
+        metadata.subtitles = from_captured(captured);
+        log_info!("providers", "the browser loaded {} subtitle track(s) for the page", metadata.subtitles.len());
+        return metadata;
+    }
     let page = source.and_then(|source| source.page_url.as_deref()).map(str::trim);
     let Some(page) = page.filter(|page| wants_page(&metadata, page)) else {
         return metadata;
@@ -181,6 +187,35 @@ pub fn find(html: &str, page_url: &str) -> Vec<SubtitleTrack> {
         }
     }
     found
+}
+
+/// What the page's player loaded, one choice each. A forced track (the lines
+/// for foreign speech only) shares its language with the full one, so it is
+/// told apart in the code: `tr-forced`, which still embeds as Turkish.
+pub fn from_captured(captured: &[CapturedSubtitle]) -> Vec<SubtitleTrack> {
+    let mut ordered: Vec<&CapturedSubtitle> = captured.iter().collect();
+    ordered.sort_by_key(|track| forced(track));
+    let mut tracks: Vec<SubtitleTrack> = Vec::new();
+    for track in ordered {
+        if tracks.iter().any(|kept| kept.url.as_deref() == Some(track.url.as_str())) {
+            continue;
+        }
+        let base = language_code(&track.lang).unwrap_or_else(|| "und".to_string());
+        let base = if forced(track) { format!("{base}-forced") } else { base };
+        let mut language = base.clone();
+        let mut next = 2;
+        while tracks.iter().any(|kept| kept.language == language) {
+            language = format!("{base}-{next}");
+            next += 1;
+        }
+        let name = Some(track.label.trim().to_string()).filter(|label| !label.is_empty());
+        tracks.push(SubtitleTrack { language, name, automatic: false, url: Some(track.url.clone()) });
+    }
+    tracks
+}
+
+fn forced(track: &CapturedSubtitle) -> bool {
+    track.label.to_lowercase().contains("forced")
 }
 
 /// A page's value as an address to fetch, or nothing for one that cannot be
@@ -311,6 +346,34 @@ mod tests {
             var label = ".vtt";
         </script>"#;
         assert!(find(html, PAGE).is_empty());
+    }
+
+    fn captured(url: &str, lang: &str, label: &str) -> CapturedSubtitle {
+        CapturedSubtitle { url: url.into(), text: "WEBVTT\n".into(), lang: lang.into(), label: label.into() }
+    }
+
+    #[test]
+    fn subtitles_the_browser_loaded_are_offered_with_forced_ones_told_apart() {
+        let tracks = from_captured(&[
+            captured("https://p.example/nsub.php?v=2", "tr", "Türkçe Forced"),
+            captured("https://p.example/nsub.php?v=1", "tr", "Türkçe"),
+            captured("https://p.example/nsub.php?v=3", "en", "İngilizce"),
+            captured("https://p.example/nsub.php?v=4", "en", "English"),
+            captured("https://p.example/nsub.php?v=1", "tr", "Türkçe"),
+            captured("https://p.example/nsub.php?v=5", "", ""),
+        ]);
+        let pairs: Vec<_> = tracks.iter().map(|track| (track.language.as_str(), track.name.as_deref())).collect();
+        assert_eq!(
+            pairs,
+            vec![
+                ("tr", Some("Türkçe")),
+                ("en", Some("İngilizce")),
+                ("en-2", Some("English")),
+                ("und", None),
+                ("tr-forced", Some("Türkçe Forced")),
+            ]
+        );
+        assert_eq!(tracks[0].url.as_deref(), Some("https://p.example/nsub.php?v=1"));
     }
 
     #[test]

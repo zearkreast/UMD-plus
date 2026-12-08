@@ -11,3 +11,15 @@ document.addEventListener('universal-downloader-playlist', (event) => {
   }
   chrome.runtime.sendMessage({ action: 'playlist', url: found?.url, text: found?.text }).catch(() => {});
 });
+
+document.addEventListener('universal-downloader-subtitle', (event) => {
+  let found;
+  try {
+    found = JSON.parse(event.detail);
+  } catch {
+    return;
+  }
+  chrome.runtime
+    .sendMessage({ action: 'subtitle', url: found?.url, text: found?.text, lang: found?.lang, label: found?.label })
+    .catch(() => {});
+});

@@ -112,6 +112,8 @@ const MANIFEST_MAX_BYTES = 256 * 1024;
 // comes to about 2 MB. Session storage holds 10 MB across all tabs.
 const PLAYLIST_MAX_CHARS = 4 * 1024 * 1024;
 const PLAYLISTS_MAX_CHARS = 8 * 1024 * 1024;
+const SUBTITLE_MAX_CHARS = 2 * 1024 * 1024;
+const MAX_SUBTITLES = 8;
 // </full>
 const MANIFESTS_PER_SCAN = 16;
 
@@ -520,6 +522,7 @@ function movedTo(record, url, title) {
     title,
     sawMedia: false,
     items: record.items.filter((item) => samePage(item.seenOn, url)),
+    subtitles: (record.subtitles ?? []).filter((track) => samePage(track.seenOn, url)),
   };
 }
 
@@ -1167,10 +1170,41 @@ function forgetOldPlaylists(record) {
   }
 }
 
-// A row's own playlist and those it names, for a row whose player was heard.
+// A subtitle track the page's player loaded, kept on the tab. Like a playlist
+// it comes from a page, so the app checks it again.
+function keepSubtitle(message, sender) {
+  const tabId = sender.tab?.id;
+  if (!Number.isInteger(tabId) || typeof message.text !== 'string' || typeof message.url !== 'string') return;
+  if (message.text.length > SUBTITLE_MAX_CHARS || !/^﻿?WEBVTT/.test(message.text)) return;
+  const url = dedupeKey(message.url);
+  if (!url) return;
+  const short = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '');
+
+  void updateTab(tabId, async (record) => {
+    await withPage(tabId, record);
+    if (!record.url) return undefined;
+    const kept = (record.subtitles ?? []).filter((track) => track.url !== url);
+    kept.push({
+      url,
+      text: message.text,
+      lang: short(message.lang, 16),
+      label: short(message.label, 80),
+      seenOn: record.url,
+    });
+    record.subtitles = kept.slice(-MAX_SUBTITLES);
+    return record;
+  });
+}
+
+// A row's own playlist and those it names, for a row whose player was heard,
+// and the subtitles the page loaded.
 async function withPlaylists(fields, tabId) {
   if (!Number.isInteger(tabId)) return;
   const record = await readTab(tabId);
+  const subtitles = (record?.subtitles ?? []).filter((track) => samePage(track.seenOn, record.url));
+  if (subtitles.length > 0) {
+    fields.subtitles = subtitles.map(({ url, text, lang, label }) => ({ url, text, lang, label }));
+  }
   const row = record?.items.find((item) => item.url === fields.url);
   if (!row?.text) return;
   const named = new Set((row.info?.variants ?? []).map(dedupeKey));
@@ -1765,6 +1799,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     // <full>
     if (action === 'playlist') {
       keepPlaylist(message, sender);
+      return false;
+    }
+    if (action === 'subtitle') {
+      keepSubtitle(message, sender);
       return false;
     }
     // </full>
