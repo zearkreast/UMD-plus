@@ -8,6 +8,8 @@ import { Tour } from '@/components/tour/Tour';
 import { DESKTOP_TOUR, MOBILE_TOUR, markTour, tourPending } from '@/components/tour/steps';
 import { Background } from '@/components/layout/Background';
 import { BottomNav, PHONE_TABS } from '@/components/layout/BottomNav';
+import { MediaTitle, type MediaRoute } from '@/components/layout/MediaSwitch';
+import { TitleTabsHosted } from '@/components/ui/TitleTabs';
 import { NAV_ORDER, Sidebar, type Route } from '@/components/layout/Sidebar';
 import { ROUTE_TITLES, Topbar } from '@/components/layout/Topbar';
 import { DesktopUpdater } from '@/components/updates/DesktopUpdater';
@@ -38,7 +40,13 @@ import { quickRequest } from '@/lib/quickRequest';
 import { extractFirstUrl } from '@/lib/url';
 import { AboutPage } from '@/pages/AboutPage';
 import { ConvertPage } from '@/pages/ConvertPage';
-import { DownloadsPage, QueueEndingDialog, showDownloadsSegment } from '@/pages/DownloadsPage';
+import {
+  DownloadsPage,
+  DownloadsTitle,
+  QueueEndingDialog,
+  showDownloadsSegment,
+  type DownloadsRoute,
+} from '@/pages/DownloadsPage';
 import { EditorPage } from '@/pages/EditorPage';
 import { HistoryPage } from '@/pages/HistoryPage';
 import { HomePage } from '@/pages/HomePage';
@@ -885,6 +893,15 @@ export function App() {
   // settings column grew the whole screen and pushed the timeline off the
   // bottom.
   const uiStyle = effectiveUiStyle(settings);
+  // The desktop's grouped screens whose switch the shell draws above them:
+  // the editor only while nothing is open in it, when it has that header.
+  const hostedTabs: 'downloads' | 'media' | null = IS_MOBILE
+    ? null
+    : route === 'downloads' || route === 'history' || route === 'subscriptions'
+      ? 'downloads'
+      : route === 'convert' || (route === 'editor' && !hasClips)
+        ? 'media'
+        : null;
   // HyperOS's dock floats on glass, so a screen scrolls on under it, its last
   // row kept clear by room at the end of the list rather than above the dock.
   // Not the editor, which is exactly the height it is given.
@@ -1030,19 +1047,37 @@ export function App() {
             ref={mainRef}
             className="relative z-10 min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
           >
-            <AnimatePresence mode="wait" custom={screenSide}>
-              <motion.div
-                key={route}
-                custom={screenSide}
-                variants={SCREEN}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                className={fill}
-              >
-                {screen}
-              </motion.div>
-            </AnimatePresence>
+            {/* A group's switch, held above its screens so it stays put while
+                they change (see TitleTabs); each page keeps an invisible copy
+                that holds its place in the header beside the page's actions. */}
+            {hostedTabs && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-20">
+                <div className="mx-auto w-full max-w-[760px] px-6 pt-10">
+                  <h1 className="pointer-events-auto w-max text-[28px] font-semibold leading-[1.15]">
+                    {hostedTabs === 'downloads' ? (
+                      <DownloadsTitle current={route as DownloadsRoute} onSwitch={setRoute} />
+                    ) : (
+                      <MediaTitle current={route as MediaRoute} onSwitch={setRoute} />
+                    )}
+                  </h1>
+                </div>
+              </div>
+            )}
+            <TitleTabsHosted.Provider value={hostedTabs != null}>
+              <AnimatePresence mode="wait" custom={screenSide}>
+                <motion.div
+                  key={route}
+                  custom={screenSide}
+                  variants={SCREEN}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  className={fill}
+                >
+                  {screen}
+                </motion.div>
+              </AnimatePresence>
+            </TitleTabsHosted.Provider>
           </main>
         )}
 
