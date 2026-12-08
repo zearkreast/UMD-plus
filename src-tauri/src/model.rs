@@ -505,6 +505,24 @@ pub struct SourceContext {
     /// be read or downloaded, with the headers above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fallback_url: Option<String>,
+    /// Subtitles the page's player loaded, as the browser read them. Their
+    /// addresses may answer the player alone, so the text is the copy used.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subtitles: Vec<CapturedSubtitle>,
+}
+
+/// One subtitle track as the browser loaded it for the page.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CapturedSubtitle {
+    pub url: String,
+    /// WebVTT.
+    pub text: String,
+    /// The track's `srclang`, unchecked.
+    #[serde(default)]
+    pub lang: String,
+    #[serde(default)]
+    pub label: String,
 }
 
 /// One playlist as the browser received it.

@@ -31,6 +31,14 @@ playlist's text joins the tab's list in session storage and is dropped with it,
 and reaches the app, on the same computer, only for the row you press or
 preview.
 
+**The subtitles a page's player loads.** When a player turns on a subtitle
+track (a `<track>` element), the browser downloads and reads it for the page.
+In every build but the Chrome Web Store's, the same small script copies the
+lines the browser read, with the track's address, language and label, so the
+app can offer that subtitle beside the video; the file is not asked for again.
+They join the tab's list in session storage, are dropped with it, and reach
+the app only with a link you send.
+
 **The page you open the popup on.** When you click the toolbar icon, the
 extension reads the current tab's title, its preview image address, and its
 `<video>` and `<audio>` elements (their address, poster, length and size, and
@@ -188,6 +196,16 @@ ve çerçevenin istediğine. Diğer isteklere yalnızca medya olmadıklarını g
 kadar bakılır. Tuttukları tarayıcının oturum deposunda, bellekte durur: bir
 sekmenin listesi sekme başka bir sayfaya geçince ya da kapanınca silinir,
 tarayıcı kapanınca hepsi gider.
+
+**Oynatıcıya verilen oynatma listeleri ve altyazılar.** Bazı oynatıcılar bir
+akışın oynatma listesini yalnızca bir kez isteyebilir; bu yüzden eklenti,
+oynatıcının aldığı cevabı saklar. Bir oynatıcı bir altyazıyı (`<track>`
+öğesi) açtığında da tarayıcının sayfa için okuduğu satırları, altyazının
+adresi, dili ve adıyla birlikte kopyalar; dosya yeniden istenmez. Chrome Web
+Mağazası dışındaki her sürümde bunu her sayfada çalışan küçük bir betik yapar
+ve sayfanın başka hiçbir yanıtını okumaz. Bunlar sekmenin listesiyle birlikte
+oturum deposunda durur, onunla silinir ve aynı bilgisayardaki uygulamaya
+yalnızca sizin gönderdiğiniz bir bağlantıyla gider.
 
 **Açılır pencereyi açtığınız sayfa.** Araç çubuğundaki simgeye tıkladığınızda
 eklenti, geçerli sekmenin başlığını, önizleme görselinin adresini ve

@@ -43,13 +43,20 @@ function page(fetchAnswer) {
       }
     },
     document: {
+      listeners: [],
+      addEventListener(name, listener, capture) {
+        this.listeners.push({ name, listener, capture });
+      },
       dispatchEvent(event) {
         reported.push(JSON.parse(event.detail));
       },
     },
   };
   vm.runInNewContext(source, context);
-  return { window, FakeXhr, reported };
+  const loaded = (target) => {
+    for (const { name, listener } of context.document.listeners) if (name === 'load') listener({ target });
+  };
+  return { window, FakeXhr, reported, loaded, document: context.document };
 }
 
 function xhr(FakeXhr, fields) {
@@ -134,5 +141,57 @@ describe('the playlists a player receives', () => {
     const { window, reported } = page(new Error('offline'));
     await assert.rejects(() => window.fetch('x'), /offline/);
     assert.deepEqual(reported, []);
+  });
+});
+
+function track(fields) {
+  return {
+    tagName: 'TRACK',
+    kind: 'subtitles',
+    src: 'https://cdn.example/nsub.php?v=abc&p=12',
+    srclang: 'tr',
+    label: 'Türkçe',
+    track: {
+      cues: [
+        { startTime: 0.5, endTime: 3.503, text: 'Birisi bize doğru yaklaşıyor' },
+        { startTime: 3661.25, endTime: 3662, text: '  İkinci satır\nve devamı ' },
+      ],
+    },
+    ...fields,
+  };
+}
+
+describe('the subtitles a page loads', () => {
+  test('a loaded track is rebuilt from its cues, without asking for the file again', () => {
+    const { reported, document, loaded } = page();
+    assert.ok(document.listeners.some(({ name, capture }) => name === 'load' && capture === true));
+    loaded(track());
+    assert.deepEqual(reported, [
+      {
+        url: 'https://cdn.example/nsub.php?v=abc&p=12',
+        lang: 'tr',
+        label: 'Türkçe',
+        text:
+          'WEBVTT\n\n00:00:00.500 --> 00:00:03.503\nBirisi bize doğru yaklaşıyor\n' +
+          '\n01:01:01.250 --> 01:01:02.000\nİkinci satır\nve devamı\n',
+      },
+    ]);
+  });
+
+  test('chapters, metadata, empty and unloaded tracks are left alone', () => {
+    const { reported, loaded } = page();
+    loaded(track({ kind: 'chapters' }));
+    loaded(track({ kind: 'metadata' }));
+    loaded(track({ track: { cues: [] } }));
+    loaded(track({ track: { cues: null } }));
+    loaded(track({ src: '' }));
+    loaded({ tagName: 'IMG' });
+    assert.deepEqual(reported, []);
+  });
+
+  test('a track with no kind is taken as subtitles', () => {
+    const { reported, loaded } = page();
+    loaded(track({ kind: '' }));
+    assert.equal(reported.length, 1);
   });
 });

@@ -4,8 +4,8 @@
 // app or from inside the page, so what it was answered is the only copy. Other
 // responses go unread: a playlist is told by its first bytes.
 //
-// Nothing here can reach the extension, so each playlist goes out in an event
-// for playlist-relay.js. A page can send that event too, so the worker believes
+// Nothing here can reach the extension, so each playlist, and each subtitle
+// track the page loaded, goes out in an event for playlist-relay.js. A page can send that event too, so the worker believes
 // none of it.
 
 (() => {
@@ -69,4 +69,55 @@
     answer.then(readFetch).catch(() => {});
     return answer;
   };
+
+  // Subtitles a <track> loaded. The browser fetched the file itself and parsed
+  // it into cues, so the text is rebuilt from those rather than asked for
+  // again: some players' subtitle addresses are good for the player's own
+  // request only.
+  const SUBTITLE_EVENT = 'universal-downloader-subtitle';
+  const SUBTITLE_MAX_CHARS = 2 * 1024 * 1024;
+
+  function stamp(seconds) {
+    const total = Math.max(0, Math.round(seconds * 1000));
+    const pad = (value, width) => String(value).padStart(width, '0');
+    const hours = Math.floor(total / 3600000);
+    const minutes = Math.floor(total / 60000) % 60;
+    const secs = Math.floor(total / 1000) % 60;
+    return `${pad(hours, 2)}:${pad(minutes, 2)}:${pad(secs, 2)}.${pad(total % 1000, 3)}`;
+  }
+
+  function vttOf(cues) {
+    let text = 'WEBVTT\n';
+    for (const cue of cues) {
+      if (typeof cue.text !== 'string' || !(cue.endTime > cue.startTime)) continue;
+      text += `\n${stamp(cue.startTime)} --> ${stamp(cue.endTime)}\n${cue.text.trim()}\n`;
+      if (text.length > SUBTITLE_MAX_CHARS) return null;
+    }
+    return text;
+  }
+
+  function readTrack(element) {
+    const kind = (element.kind || 'subtitles').toLowerCase();
+    if (kind !== 'subtitles' && kind !== 'captions') return;
+    const cues = element.track?.cues;
+    if (!element.src || !cues || cues.length === 0) return;
+    const text = vttOf(Array.from(cues));
+    if (!text) return;
+    const detail = { url: element.src, text, lang: element.srclang || '', label: element.label || '' };
+    document.dispatchEvent(new CustomEvent(SUBTITLE_EVENT, { detail: JSON.stringify(detail) }));
+  }
+
+  // A track's load does not bubble, so it is heard on the way down.
+  document.addEventListener(
+    'load',
+    (event) => {
+      if (event.target?.tagName !== 'TRACK') return;
+      try {
+        readTrack(event.target);
+      } catch {
+        // A track whose cues the page took away again.
+      }
+    },
+    true,
+  );
 })();

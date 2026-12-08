@@ -531,7 +531,7 @@ async fn download_analyzed(
         }
         (None, Some(wanted)) => {
             on_update(aggregate.processing(DownloadStage::Finalizing, Some(96.0)));
-            fetch_subtitle(task_id, &metadata, wanted, &headers, settings, temp_dir).await
+            fetch_subtitle(task_id, &metadata, wanted, &headers, request.source.as_ref(), settings, temp_dir).await
         }
         (None, None) => None,
     };
@@ -973,11 +973,18 @@ async fn fetch_subtitle(
     metadata: &MediaMetadata,
     wanted: &str,
     headers: &[(String, String)],
+    source: Option<&SourceContext>,
     settings: &Settings,
     temp_dir: &Path,
 ) -> Option<FetchedSubtitle> {
     let track = subtitles::pick(&metadata.subtitles, wanted)?;
     let stem = temp_dir.join(format!("{task_id}.subtitle"));
+    let captured = source
+        .and_then(|source| source.subtitles.iter().find(|captured| Some(captured.url.as_str()) == track.url.as_deref()));
+    if let Some(captured) = captured {
+        let path = subtitles::write_captured(&captured.text, &stem, &track.language)?;
+        return Some(FetchedSubtitle { path, language: track.language.clone() });
+    }
     let path = subtitles::fetch(
         subtitles::FetchTarget {
             page: metadata.stream_page(),

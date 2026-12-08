@@ -130,6 +130,7 @@ impl Database {
         let request = entry.request.clone().map(|mut request| {
             if let Some(source) = request.source.as_mut() {
                 source.playlists.clear();
+                source.subtitles.clear();
             }
             request
         });

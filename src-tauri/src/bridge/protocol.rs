@@ -19,7 +19,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::downloader::DownloadPreview;
-use crate::model::CapturedPlaylist;
+use crate::model::{CapturedPlaylist, CapturedSubtitle};
 
 /// The native messaging host name. Registered under this key for every
 /// supported browser, and named by the extension in `connectNative`.
@@ -391,6 +391,9 @@ pub struct Download {
     /// cannot be asked for again.
     #[serde(default)]
     pub playlists: Vec<CapturedPlaylist>,
+    /// Subtitles the page's player loaded, rebuilt from what the browser read.
+    #[serde(default)]
+    pub subtitles: Vec<CapturedSubtitle>,
     /// The file the picked element showed, for a post the app cannot read.
     #[serde(default)]
     pub fallback: Option<String>,

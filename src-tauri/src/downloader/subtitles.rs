@@ -103,6 +103,16 @@ fn fetch_args(target: &FetchTarget<'_>, base: Vec<String>, ffmpeg_location: Opti
     args
 }
 
+/// A track the browser loaded for the page, written from the text it read
+/// rather than asked for again.
+pub fn write_captured(text: &str, stem: &Path, language: &str) -> Option<PathBuf> {
+    let format = format_of(text.as_bytes())?;
+    let name = stem.file_name()?.to_str()?;
+    let path = stem.with_file_name(format!("{name}.{language}.{format}"));
+    std::fs::write(&path, text).ok()?;
+    Some(path)
+}
+
 /// A page's subtitle address often names no format (`admin-ajax.php?...`), so
 /// the downloaded text decides it.
 async fn fetch_file(url: &str, target: &FetchTarget<'_>, settings: &Settings) -> Result<PathBuf, String> {
@@ -266,6 +276,20 @@ mod tests {
         keep_beside(&video, &found, "tr");
         assert!(dir.join("Film [1080p].tr.srt").is_file());
         assert!(!found.exists());
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_captured_track_is_written_from_its_text_and_anything_else_is_not() {
+        let dir = std::env::temp_dir().join(format!("ud-captured-subtitle-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let stem = dir.join("task.subtitle");
+
+        let path = write_captured("WEBVTT\n\n00:00:00.500 --> 00:00:03.000\nMerhaba\n", &stem, "tr-forced").unwrap();
+        assert_eq!(path.file_name().unwrap(), "task.subtitle.tr-forced.vtt");
+        assert!(std::fs::read_to_string(&path).unwrap().contains("Merhaba"));
+        assert!(write_captured("<html>", &stem, "tr").is_none());
 
         std::fs::remove_dir_all(&dir).unwrap();
     }
