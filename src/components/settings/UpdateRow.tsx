@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
@@ -5,6 +6,7 @@ import { InlineNotice } from '@/components/ui/InlineNotice';
 import { SettingRow } from '@/components/ui/SettingRow';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
+import { T } from '@/lib/motion';
 import { IS_MOBILE } from '@/lib/platform';
 import * as ipc from '@/services/ipc';
 import { useSettingsStore } from '@/stores/useSettingsStore';
@@ -81,6 +83,9 @@ export function UpdateRow() {
   const build = commit === null ? null : named;
   const busy = phase === 'downloading' || phase === 'applying';
   const offer = !IS_MOBILE && update !== null && !installsItself && !busy && autoUpdate !== true;
+  // The phone's prompt may have been put off for this build, or closed; a
+  // build that was found is installed from here too, beside the check.
+  const phoneOffer = IS_MOBILE && update !== null && !busy;
 
   return (
     <SettingRow
@@ -93,15 +98,31 @@ export function UpdateRow() {
             {t('update.install')}
           </Button>
         ) : (
-          <Button
-            size="sm"
-            variant="secondary"
-            loading={checking}
-            disabled={busy}
-            onClick={() => void run()}
-          >
-            {t('update.check')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={checking}
+              disabled={busy}
+              onClick={() => void run()}
+            >
+              {t('update.check')}
+            </Button>
+            <AnimatePresence initial={false}>
+              {phoneOffer && (
+                <motion.div
+                  key="install"
+                  initial={{ opacity: 0, scale: 0.85, x: -8 }}
+                  animate={{ opacity: 1, scale: 1, x: 0, transition: T.component }}
+                  exit={{ opacity: 0, scale: 0.9, transition: T.microOut }}
+                >
+                  <Button size="sm" variant="primary" onClick={() => void installNow()}>
+                    {t('update.install')}
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         )
       }
     >
