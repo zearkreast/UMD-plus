@@ -147,7 +147,7 @@ handful of `IS_MOBILE` branches in the front end.
   it is the still welcome the desktop shows. `node scripts/intro-video/render.mjs`
   renders the same film to stills or an MP4 for review.
 - **Heat.** A phone pays for effects a desktop does not notice. Frosted glass
-  and the moving aurora are replaced by solid panels and a still backdrop,
+  is replaced by solid panels, the backdrop's lights drift by transform alone,
   progress bars move by transform, list items skip layout animation, and the
   app no longer re-renders every screen on each progress tick. The analysis
   the user just saw is reused when Download is pressed rather than run again

@@ -721,28 +721,34 @@ object HyperIslandNotifications {
             return null
         }
 
-        private fun fetch(address: String): Bitmap? = try {
-            val connection = URL(address).openConnection() as HttpURLConnection
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
-            try {
-                val bytes = connection.inputStream.use { stream ->
-                    val buffer = java.io.ByteArrayOutputStream()
-                    val chunk = ByteArray(16 * 1024)
-                    while (true) {
-                        val read = stream.read(chunk)
-                        if (read < 0) break
-                        buffer.write(chunk, 0, read)
-                        if (buffer.size() > MAX_BYTES) return@use null
+        private fun fetch(address: String): Bitmap? {
+            return try {
+                val connection = URL(address).openConnection() as HttpURLConnection
+                connection.connectTimeout = 5000
+                connection.readTimeout = 5000
+                try {
+                    val bytes = connection.inputStream.use { stream ->
+                        val buffer = java.io.ByteArrayOutputStream()
+                        val chunk = ByteArray(16 * 1024)
+                        var tooLarge = false
+                        while (true) {
+                            val read = stream.read(chunk)
+                            if (read < 0) break
+                            buffer.write(chunk, 0, read)
+                            if (buffer.size() > MAX_BYTES) {
+                                tooLarge = true
+                                break
+                            }
+                        }
+                        if (tooLarge) null else buffer.toByteArray()
                     }
-                    buffer.toByteArray()
-                } ?: return null
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let(::squareCrop)
-            } finally {
-                connection.disconnect()
+                    bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let(::squareCrop)
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (ignored: Exception) {
+                null
             }
-        } catch (ignored: Exception) {
-            null
         }
 
         // A video's 16:9 frame, cut to the square a large icon is shown in.
