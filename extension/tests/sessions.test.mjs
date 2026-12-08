@@ -28,6 +28,7 @@ import {
   pushHead,
   registrableDomain,
   reloadFor,
+  tabsListMedia,
   signedIn,
   siteOfDomain,
   siteOfUrl,
@@ -322,6 +323,14 @@ describe('reloading for an updated folder', () => {
     assert.equal(reloadFor('3.1.0', '3.1.1', undefined), '3.1.1');
     assert.equal(reloadFor('3.1.0', '3.1.1', '3.1.1'), null, 'already tried, the folder is not this copy');
     assert.equal(reloadFor('3.1.1', '3.1.1', '3.1.1'), null);
+  });
+
+  test('waits while any tab lists media, since a reload would empty the lists', () => {
+    assert.equal(reloadFor('3.1.0', '3.1.1', undefined, true), null);
+    const stored = { 'tab:1': { items: [] }, 'tab:2': { items: [{ url: 'x' }] }, probes: {} };
+    assert.equal(tabsListMedia(stored, 'tab:'), true);
+    assert.equal(tabsListMedia({ 'tab:1': { items: [] }, other: { items: [1] } }, 'tab:'), false);
+    assert.equal(tabsListMedia(undefined, 'tab:'), false);
   });
 
   test('stays put without a folder to compare with', () => {

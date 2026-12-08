@@ -70,6 +70,7 @@ import {
   worthPushing,
   LENT_FIRST,
   reloadFor,
+  tabsListMedia,
 } from './sessions.js';
 // </full>
 
@@ -1756,7 +1757,8 @@ async function reloadIfUpdated(status) {
     const own = await chrome.management.getSelf();
     if (own.installType !== 'development') return;
     const tried = (await chrome.storage.local.get(RELOADED_KEY))[RELOADED_KEY];
-    const target = reloadFor(chrome.runtime.getManifest().version, onDisk, tried);
+    const busy = tabsListMedia(await chrome.storage.session.get(null), TAB_PREFIX);
+    const target = reloadFor(chrome.runtime.getManifest().version, onDisk, tried, busy);
     if (target === null) return;
     await chrome.storage.local.set({ [RELOADED_KEY]: target });
     chrome.runtime.reload();
