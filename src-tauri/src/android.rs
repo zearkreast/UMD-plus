@@ -22,7 +22,7 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use once_cell::sync::OnceCell;
 use serde::{Deserialize, Serialize};
@@ -327,6 +327,55 @@ struct BackgroundWork {
     language: String,
     percent: i32,
     hyper_island: bool,
+    title: String,
+    speed_bps: u64,
+    eta_sec: i64,
+    task_id: String,
+    task_kind: String,
+    accent_color: String,
+}
+
+#[derive(Clone, PartialEq, Eq, Default)]
+struct WorkSnapshot {
+    downloads: u32,
+    conversions: u32,
+    percent: i32,
+    title: String,
+    speed_bps: u64,
+    eta_sec: i64,
+    task_id: String,
+    task_kind: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NotifyEventArgs {
+    kind: String,
+    title: String,
+    body: String,
+    short_text: String,
+    file_path: Option<String>,
+    language: String,
+    accent_color: String,
+    hyper_island: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PausedNoticeArgs {
+    title: String,
+    task_id: String,
+    language: String,
+    accent_color: String,
+    hyper_island: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct NotificationAction {
+    action: String,
+    task_id: String,
+    task_kind: String,
 }
 
 /// Keep a foreground service running while anything is downloading or
@@ -350,7 +399,7 @@ struct BackgroundWork {
 /// times a second, so a count that has not changed is dropped before it wakes
 /// anything.
 pub fn keep_alive_while_busy(app: &AppHandle) {
-    let (tx, mut rx) = watch::channel((0u32, 0u32, -1i32));
+    let (tx, mut rx) = watch::channel((WorkSnapshot::default(), 0u64));
     let tx = Arc::new(tx);
 
     for event in [
@@ -360,6 +409,7 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
         converter::EVENT_PROGRESS,
         export::EVENT_CHANGED,
         range::EVENT_CHANGED,
+        crate::commands::EVENT_SETTINGS_CHANGED,
     ] {
         let app_handle = app.clone();
         let tx = Arc::clone(&tx);
@@ -369,39 +419,60 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
             };
             tx.send_if_modified(|current| {
                 let snapshot = work_snapshot(&state);
-                let changed = *current != snapshot;
-                *current = snapshot;
+                let refresh = event == crate::commands::EVENT_SETTINGS_CHANGED;
+                let changed = refresh || current.0 != snapshot;
+                current.0 = snapshot;
+                if refresh {
+                    current.1 = current.1.wrapping_add(1);
+                }
                 changed
             });
         });
     }
 
+    listen_notification_actions(app);
+
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let mut running = false;
+        let mut last_sent = Instant::now() - Duration::from_secs(5);
+        let mut last_key = (0u32, 0u32, String::new(), 0u64);
         while rx.changed().await.is_ok() {
-            let (downloads, conversions, percent) = *rx.borrow_and_update();
-            let active = downloads + conversions > 0;
+            let (snapshot, revision) = rx.borrow_and_update().clone();
+            let active = snapshot.downloads + snapshot.conversions > 0;
             if !active && !running {
                 continue;
             }
+            let key = (snapshot.downloads, snapshot.conversions, snapshot.title.clone(), revision);
+            let structural = key != last_key || active != running || snapshot.percent == 100;
+            if active && !structural && last_sent.elapsed() < Duration::from_millis(800) {
+                continue;
+            }
+            last_key = key;
+            last_sent = Instant::now();
             running = active;
 
-            let (language, hyper_island) = app
+            let (language, hyper_island, accent_color) = app
                 .try_state::<AppState>()
                 .map(|state| {
                     let s = state.settings();
-                    (s.language, s.ui_style == UiStyle::HyperOs)
+                    (s.language, s.ui_style == UiStyle::HyperOs, s.accent_color.hex().to_string())
                 })
-                .unwrap_or_else(|| ("en".into(), false));
+                .unwrap_or_else(|| ("en".into(), false, "#FF8A4C".into()));
             let handle = app.clone();
             let work = BackgroundWork {
                 active,
-                downloads,
-                conversions,
+                downloads: snapshot.downloads,
+                conversions: snapshot.conversions,
                 language,
-                percent,
+                percent: snapshot.percent,
                 hyper_island,
+                title: snapshot.title,
+                speed_bps: snapshot.speed_bps,
+                eta_sec: snapshot.eta_sec,
+                task_id: snapshot.task_id,
+                task_kind: snapshot.task_kind,
+                accent_color,
             };
             let result = tauri::async_runtime::spawn_blocking(move || {
                 handle
@@ -416,22 +487,147 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
     });
 }
 
-/// Active counts and coarse average percent (0..=100 in 2% steps, or -1 if unknown).
-fn work_snapshot(state: &AppState) -> (u32, u32, i32) {
+fn listen_notification_actions(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let Ok(action) = blocking(app.clone(), |bridge| {
+                bridge.call::<NotificationAction>("waitNotificationAction", ())
+            })
+            .await
+            else {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                continue;
+            };
+            let Some(state) = app.try_state::<AppState>() else {
+                continue;
+            };
+            match action.action.as_str() {
+                "pause" => {
+                    let paused_title = state
+                        .queue
+                        .list()
+                        .into_iter()
+                        .find(|t| t.id == action.task_id || t.status.is_active())
+                        .map(|t| t.title)
+                        .unwrap_or_else(|| "UMD+".into());
+                    if action.task_id.is_empty() {
+                        state.queue.pause_all();
+                    } else {
+                        state.queue.pause(&action.task_id);
+                    }
+                    let settings = state.settings();
+                    let notice = PausedNoticeArgs {
+                        title: paused_title,
+                        task_id: action.task_id,
+                        language: settings.language,
+                        accent_color: settings.accent_color.hex().into(),
+                        hyper_island: settings.ui_style == UiStyle::HyperOs,
+                    };
+                    let handle = app.clone();
+                    tauri::async_runtime::spawn_blocking(move || {
+                        let _ = handle
+                            .state::<Bridge>()
+                            .call::<serde_json::Value>("postPausedNotice", notice);
+                    });
+                }
+                "resume" => {
+                    if action.task_id.is_empty() {
+                        state.queue.resume_all();
+                    } else {
+                        state.queue.resume(&action.task_id);
+                    }
+                }
+                "cancel" => match action.task_kind.as_str() {
+                    "conversion" if !action.task_id.is_empty() => {
+                        state.converter.cancel(&action.task_id);
+                    }
+                    "export" => state.exporter.cancel(),
+                    "fetch" => state.fetcher.cancel(),
+                    _ => {
+                        if !action.task_id.is_empty() {
+                            state.queue.cancel(&action.task_id);
+                        } else {
+                            for task in state.queue.list() {
+                                if !task.status.is_terminal() {
+                                    state.queue.cancel(&task.id);
+                                }
+                            }
+                            for job in state.converter.list() {
+                                if !job.status.is_terminal() {
+                                    state.converter.cancel(&job.id);
+                                }
+                            }
+                            state.exporter.cancel();
+                            state.fetcher.cancel();
+                        }
+                    }
+                },
+                _ => {}
+            }
+        }
+    });
+}
+
+pub fn notify_event(
+    app: &AppHandle,
+    settings: &crate::settings::Settings,
+    kind: &str,
+    title: String,
+    body: String,
+    short_text: String,
+    file_path: Option<String>,
+) {
+    let app = app.clone();
+    let payload = NotifyEventArgs {
+        kind: kind.to_string(),
+        title,
+        body,
+        short_text,
+        file_path,
+        language: settings.language.clone(),
+        accent_color: settings.accent_color.hex().to_string(),
+        hyper_island: settings.ui_style == UiStyle::HyperOs,
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(err) = app
+            .state::<Bridge>()
+            .call::<serde_json::Value>("notifyEvent", payload)
+        {
+            log_warn!("android", "notification could not be posted: {err}");
+        }
+    });
+}
+
+fn work_snapshot(state: &AppState) -> WorkSnapshot {
     let downloads =
         state.queue.active_count() + state.queue.queued_count() + state.fetcher.active_count();
     let conversions = state.converter.active_count() + state.exporter.active_count();
     if downloads + conversions == 0 {
-        return (0, 0, -1);
+        return WorkSnapshot { percent: -1, ..WorkSnapshot::default() };
     }
 
     let mut sum = 0.0_f64;
     let mut count = 0u32;
+    let mut total_speed = 0.0_f64;
+    let mut primary_title = String::new();
+    let mut primary_eta = -1i64;
+    let mut single_id = String::new();
+    let mut single_kind = "download".to_string();
+
     for task in state.queue.list() {
         if matches!(
             task.status,
             DownloadStatus::Downloading | DownloadStatus::Processing
         ) {
+            if primary_title.is_empty() {
+                primary_title = task.title.clone();
+                primary_eta = task.progress.eta_sec.map(|s| s.round() as i64).unwrap_or(-1);
+                if downloads + conversions == 1 {
+                    single_id = task.id.clone();
+                }
+            }
+            total_speed += task.progress.speed_bps.max(0.0);
             if let Some(p) = task.progress.percent {
                 sum += p.clamp(0.0, 100.0);
                 count += 1;
@@ -440,19 +636,55 @@ fn work_snapshot(state: &AppState) -> (u32, u32, i32) {
     }
     for job in state.converter.list() {
         if job.status == ConvertStatus::Running {
+            if primary_title.is_empty() {
+                primary_title = job.input_name.clone();
+                single_kind = "conversion".into();
+                if downloads + conversions == 1 {
+                    single_id = job.id.clone();
+                }
+            }
             if let Some(p) = job.percent {
                 sum += p.clamp(0.0, 100.0);
                 count += 1;
             }
         }
     }
+    let export_state = state.exporter.state();
+    if export_state.status.is_active() {
+        if primary_title.is_empty() {
+            single_kind = "export".into();
+        }
+        if let Some(p) = export_state.percent {
+            sum += p.clamp(0.0, 100.0);
+            count += 1;
+        }
+    }
+    let fetch_state = state.fetcher.state();
+    if fetch_state.status.is_active() {
+        if primary_title.is_empty() {
+            primary_title = fetch_state.title.unwrap_or_default();
+            single_kind = "fetch".into();
+        }
+        if let Some(p) = fetch_state.percent {
+            sum += p.clamp(0.0, 100.0);
+            count += 1;
+        }
+    }
     let percent = if count > 0 {
-        let avg = (sum / f64::from(count)).round() as i32;
-        if avg >= 100 { 100 } else { (avg / 2) * 2 }
+        (sum / f64::from(count)).round().clamp(0.0, 100.0) as i32
     } else {
         -1
     };
-    (downloads, conversions, percent)
+    WorkSnapshot {
+        downloads,
+        conversions,
+        percent,
+        title: primary_title,
+        speed_bps: total_speed.round() as u64,
+        eta_sec: primary_eta,
+        task_id: single_id,
+        task_kind: single_kind,
+    }
 }
 
 /// Tell the media index about a finished file.

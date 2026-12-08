@@ -1,19 +1,13 @@
 package io.universaldownloader.app
 
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.Bundle
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import org.json.JSONObject
 
 /**
  * Keeps the process in the foreground while downloads or conversions run.
@@ -27,7 +21,7 @@ class BackgroundWorkService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = build(this, intent)
+        val notification = HyperIslandNotifications.buildProgress(this, payloadFrom(intent))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -48,13 +42,18 @@ class BackgroundWorkService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "background-work"
-        private const val NOTIFICATION_ID = 7310
+        const val NOTIFICATION_ID = 7310
         private const val EXTRA_DOWNLOADS = "downloads"
         private const val EXTRA_CONVERSIONS = "conversions"
         private const val EXTRA_LANGUAGE = "language"
         private const val EXTRA_PERCENT = "percent"
         private const val EXTRA_HYPER_ISLAND = "hyperIsland"
+        private const val EXTRA_TITLE = "title"
+        private const val EXTRA_SPEED_BPS = "speedBps"
+        private const val EXTRA_ETA_SEC = "etaSec"
+        private const val EXTRA_TASK_ID = "taskId"
+        private const val EXTRA_TASK_KIND = "taskKind"
+        private const val EXTRA_ACCENT_COLOR = "accentColor"
 
         @Volatile
         private var running = false
@@ -66,17 +65,30 @@ class BackgroundWorkService : Service() {
             language: String,
             percent: Int = -1,
             hyperIsland: Boolean = false,
+            title: String = "",
+            speedBps: Long = 0L,
+            etaSec: Long = -1L,
+            taskId: String = "",
+            taskKind: String = "download",
+            accentColor: String = "#FF8A4C",
         ) {
+            HyperIslandNotifications.dismissPaused(context)
             val intent = Intent(context, BackgroundWorkService::class.java)
                 .putExtra(EXTRA_DOWNLOADS, downloads)
                 .putExtra(EXTRA_CONVERSIONS, conversions)
                 .putExtra(EXTRA_LANGUAGE, language)
                 .putExtra(EXTRA_PERCENT, percent)
                 .putExtra(EXTRA_HYPER_ISLAND, hyperIsland)
+                .putExtra(EXTRA_TITLE, title)
+                .putExtra(EXTRA_SPEED_BPS, speedBps)
+                .putExtra(EXTRA_ETA_SEC, etaSec)
+                .putExtra(EXTRA_TASK_ID, taskId)
+                .putExtra(EXTRA_TASK_KIND, taskKind)
+                .putExtra(EXTRA_ACCENT_COLOR, accentColor)
 
             if (running) {
                 val manager = context.getSystemService(NotificationManager::class.java)
-                manager.notify(NOTIFICATION_ID, build(context, intent))
+                manager.notify(NOTIFICATION_ID, HyperIslandNotifications.buildProgress(context, payloadFrom(intent)))
             } else {
                 ContextCompat.startForegroundService(context, intent)
             }
@@ -86,101 +98,19 @@ class BackgroundWorkService : Service() {
             context.stopService(Intent(context, BackgroundWorkService::class.java))
         }
 
-        private fun build(context: Context, intent: Intent?): Notification {
-            val downloads = intent?.getIntExtra(EXTRA_DOWNLOADS, 0) ?: 0
-            val conversions = intent?.getIntExtra(EXTRA_CONVERSIONS, 0) ?: 0
-            val turkish = intent?.getStringExtra(EXTRA_LANGUAGE) == "tr"
-            val percent = intent?.getIntExtra(EXTRA_PERCENT, -1) ?: -1
-            val hyperIsland = intent?.getBooleanExtra(EXTRA_HYPER_ISLAND, false) ?: false
-
-            val manager = context.getSystemService(NotificationManager::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val name = if (turkish) "Arka plan işleri" else "Background work"
-                manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_LOW)
-                )
-            }
-
-            val parts = mutableListOf<String>()
-            if (downloads > 0) {
-                parts.add(if (turkish) "$downloads indirme" else if (downloads == 1) "1 download" else "$downloads downloads")
-            }
-            if (conversions > 0) {
-                parts.add(if (turkish) "$conversions dönüştürme" else if (conversions == 1) "1 conversion" else "$conversions conversions")
-            }
-            val baseText = if (turkish) "${parts.joinToString(", ")} sürüyor" else "${parts.joinToString(", ")} in progress"
-            val hasPercent = percent in 0..100
-            val text = if (hasPercent) "$baseText · $percent%" else baseText
-
-            val open = PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        private fun payloadFrom(intent: Intent?): HyperIslandNotifications.ProgressPayload =
+            HyperIslandNotifications.ProgressPayload(
+                downloads = intent?.getIntExtra(EXTRA_DOWNLOADS, 0) ?: 0,
+                conversions = intent?.getIntExtra(EXTRA_CONVERSIONS, 0) ?: 0,
+                language = intent?.getStringExtra(EXTRA_LANGUAGE) ?: "en",
+                percent = intent?.getIntExtra(EXTRA_PERCENT, -1) ?: -1,
+                hyperIsland = intent?.getBooleanExtra(EXTRA_HYPER_ISLAND, false) ?: false,
+                title = intent?.getStringExtra(EXTRA_TITLE).orEmpty(),
+                speedBps = intent?.getLongExtra(EXTRA_SPEED_BPS, 0L) ?: 0L,
+                etaSec = intent?.getLongExtra(EXTRA_ETA_SEC, -1L) ?: -1L,
+                taskId = intent?.getStringExtra(EXTRA_TASK_ID).orEmpty(),
+                taskKind = intent?.getStringExtra(EXTRA_TASK_KIND) ?: "download",
+                accentColor = intent?.getStringExtra(EXTRA_ACCENT_COLOR) ?: "#FF8A4C",
             )
-
-            val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_mark)
-                .setContentTitle("UMD+")
-                .setContentText(text)
-                .setContentIntent(open)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setSilent(true)
-                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                .setProgress(if (hasPercent) 100 else 0, if (hasPercent) percent else 0, !hasPercent)
-
-            if (Build.VERSION.SDK_INT >= 36) {
-                try {
-                    builder.javaClass
-                        .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
-                        .invoke(builder, true)
-                } catch (ignored: Exception) {
-                }
-            }
-
-            if (hyperIsland || isHyperOsDevice()) {
-                val extras = Bundle()
-                val ticker = if (hasPercent) "UMD+ $percent%" else "UMD+"
-                val focusParam = JSONObject().apply {
-                    put("protocol", 1)
-                    put("ticker", ticker)
-                    put("enableFloat", false)
-                    put("updatable", true)
-                    put(
-                        "baseInfo",
-                        JSONObject().apply {
-                            put("type", 1)
-                            put("title", "UMD+")
-                            put("content", text)
-                        },
-                    )
-                    if (hasPercent) {
-                        put(
-                            "progressInfo",
-                            JSONObject().apply {
-                                put("progress", percent)
-                                put("colorProgress", "#0D84FF")
-                            },
-                        )
-                    }
-                }
-                extras.putString("miui.focus.ticker", ticker)
-                extras.putString("miui.focus.param", focusParam.toString())
-                builder.addExtras(extras)
-            }
-
-            return builder.build()
-        }
-
-        private fun isHyperOsDevice(): Boolean = try {
-            val props = Class.forName("android.os.SystemProperties")
-            val get = props.getMethod("get", String::class.java, String::class.java)
-            val miOs = (get.invoke(null, "ro.mi.os.version.name", "") as? String).orEmpty()
-            miOs.isNotBlank()
-        } catch (ignored: Exception) {
-            false
-        }
     }
 }

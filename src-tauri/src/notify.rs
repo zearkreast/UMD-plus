@@ -5,6 +5,7 @@
 //! Written in the interface's language, which the settings carry.
 
 use tauri::AppHandle;
+#[cfg(not(target_os = "android"))]
 use tauri_plugin_notification::NotificationExt;
 
 use crate::model::{AppErrorInfo, HistoryEntry};
@@ -47,12 +48,24 @@ pub fn download_complete(app: &AppHandle, settings: &Settings, entry: &HistoryEn
         return;
     }
 
-    let _ = app
-        .notification()
-        .builder()
-        .title(words(settings, "Download complete", "İndirme tamamlandı"))
-        .body(file_name(&entry.file_path))
-        .show();
+    let title = words(settings, "Download complete", "İndirme tamamlandı");
+    let body = file_name(&entry.file_path);
+
+    #[cfg(target_os = "android")]
+    crate::android::notify_event(
+        app,
+        settings,
+        "complete",
+        title.into(),
+        body,
+        words(settings, "Done", "Bitti").into(),
+        Some(entry.file_path.clone()),
+    );
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app.notification().builder().title(title).body(body).show();
+    }
 }
 
 /// The queue has run out and the computer or the app is about to follow.
@@ -74,12 +87,23 @@ pub fn queue_ending(app: &AppHandle, settings: &Settings, after: AfterQueue) {
             "Bilgisayar bir dakika içinde kapanacak.",
         ),
     };
-    let _ = app
-        .notification()
-        .builder()
-        .title(words(settings, "Downloads finished", "İndirmeler bitti"))
-        .body(body)
-        .show();
+    let title = words(settings, "Downloads finished", "İndirmeler bitti");
+
+    #[cfg(target_os = "android")]
+    crate::android::notify_event(
+        app,
+        settings,
+        "info",
+        title.into(),
+        body.into(),
+        words(settings, "Done", "Bitti").into(),
+        None,
+    );
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app.notification().builder().title(title).body(body).show();
+    }
 }
 
 /// New items of a followed list went into the queue.
@@ -87,7 +111,23 @@ pub fn subscription_found(app: &AppHandle, settings: &Settings, title: &str, cou
     if !settings.notifications_enabled || !settings.subscription_notify {
         return;
     }
-    let _ = app.notification().builder().title(title).body(found_line(settings, count)).show();
+    let body = found_line(settings, count);
+
+    #[cfg(target_os = "android")]
+    crate::android::notify_event(
+        app,
+        settings,
+        "subscription",
+        title.into(),
+        body,
+        format!("+{count}"),
+        None,
+    );
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app.notification().builder().title(title).body(body).show();
+    }
 }
 
 pub fn download_failed(app: &AppHandle, settings: &Settings, title: &str, error: &AppErrorInfo) {
@@ -95,14 +135,26 @@ pub fn download_failed(app: &AppHandle, settings: &Settings, title: &str, error:
         return;
     }
 
+    let heading = words(settings, "Download failed", "İndirme başarısız");
+    let body = format!("{title}\n{}", error.title);
+
     // The notification carries the same plain-language summary the UI shows,
     // never the technical detail.
-    let _ = app
-        .notification()
-        .builder()
-        .title(words(settings, "Download failed", "İndirme başarısız"))
-        .body(format!("{title}\n{}", error.title))
-        .show();
+    #[cfg(target_os = "android")]
+    crate::android::notify_event(
+        app,
+        settings,
+        "error",
+        heading.into(),
+        body,
+        words(settings, "Failed", "Hata").into(),
+        None,
+    );
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app.notification().builder().title(heading).body(body).show();
+    }
 }
 
 #[cfg(test)]

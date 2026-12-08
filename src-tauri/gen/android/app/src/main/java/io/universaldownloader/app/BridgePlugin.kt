@@ -55,6 +55,33 @@ class BackgroundWorkArgs {
     var language: String = "en"
     var percent: Int = -1
     var hyperIsland: Boolean = false
+    var title: String = ""
+    var speedBps: Long = 0L
+    var etaSec: Long = -1L
+    var taskId: String = ""
+    var taskKind: String = "download"
+    var accentColor: String = "#FF8A4C"
+}
+
+@InvokeArg
+class NotifyEventArgs {
+    var kind: String = "info"
+    var title: String = ""
+    var body: String = ""
+    var shortText: String = ""
+    var filePath: String? = null
+    var language: String = "en"
+    var accentColor: String = "#FF8A4C"
+    var hyperIsland: Boolean = false
+}
+
+@InvokeArg
+class PausedNoticeArgs {
+    var title: String = ""
+    var taskId: String = ""
+    var language: String = "en"
+    var accentColor: String = "#FF8A4C"
+    var hyperIsland: Boolean = false
 }
 
 @InvokeArg
@@ -191,6 +218,12 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
                     args.language,
                     args.percent,
                     args.hyperIsland,
+                    args.title,
+                    args.speedBps,
+                    args.etaSec,
+                    args.taskId,
+                    args.taskKind,
+                    args.accentColor,
                 )
             } else {
                 BackgroundWorkService.stop(activity)
@@ -201,6 +234,49 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
             // Android 12+. The work carries on; it is only less protected.
             invoke.reject(ex.message ?: "background work could not be updated")
         }
+    }
+
+    @Command
+    fun notifyEvent(invoke: Invoke) {
+        val args = invoke.parseArgs(NotifyEventArgs::class.java)
+        try {
+            requestNotifications()
+            HyperIslandNotifications.postEvent(
+                activity,
+                HyperIslandNotifications.EventPayload(
+                    kind = args.kind,
+                    title = args.title,
+                    body = args.body,
+                    shortText = args.shortText,
+                    filePath = args.filePath,
+                    language = args.language,
+                    accentColor = args.accentColor,
+                    hyperIsland = args.hyperIsland,
+                ),
+            )
+            invoke.resolve()
+        } catch (ex: Exception) {
+            invoke.reject(ex.message ?: "notification could not be posted")
+        }
+    }
+
+    @Command
+    fun postPausedNotice(invoke: Invoke) {
+        val args = invoke.parseArgs(PausedNoticeArgs::class.java)
+        HyperIslandNotifications.postPaused(
+            activity,
+            title = args.title,
+            taskId = args.taskId,
+            language = args.language,
+            accentColor = args.accentColor,
+            hyperIsland = args.hyperIsland,
+        )
+        invoke.resolve()
+    }
+
+    @Command
+    fun waitNotificationAction(invoke: Invoke) {
+        NotificationActionBus.awaitNext(invoke)
     }
 
     /** Asked for once, at the moment a notification first has something to say. */
