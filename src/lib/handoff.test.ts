@@ -48,6 +48,15 @@ describe('homeFromHandoff', () => {
     expect(context.source.playlists).toEqual(playlists);
   });
 
+  it('carries the subtitles the page loaded on to the analysis', () => {
+    const subtitles = [
+      { url: 'https://p.example.com/nsub.php?v=1&p=2', text: 'WEBVTT\n', lang: 'tr', label: 'Türkçe Forced' },
+    ];
+    const { context } = homeFromHandoff({ ...STREAM, subtitles }, DEFAULTS);
+    expect(context.source.subtitles).toEqual(subtitles);
+    expect(homeFromHandoff(STREAM, DEFAULTS).context.source).not.toHaveProperty('subtitles');
+  });
+
   it('takes a sound as a sound, without the video container', () => {
     const { options } = homeFromHandoff({ ...STREAM, kind: 'audio' }, DEFAULTS);
     expect(options.mode).toBe('audio');

@@ -55,6 +55,7 @@ export function homeFromHandoff(handoff: Handoff, defaults: Defaults): HandoffOn
         origin: handoff.origin || null,
         userAgent: handoff.userAgent || null,
         ...(handoff.playlists?.length ? { playlists: handoff.playlists } : {}),
+        ...(handoff.subtitles?.length ? { subtitles: handoff.subtitles } : {}),
         ...(handoff.fallback ? { fallbackUrl: handoff.fallback } : {}),
       },
       title: handoff.title?.trim() || null,

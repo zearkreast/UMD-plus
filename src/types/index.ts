@@ -304,12 +304,22 @@ export interface SourceContext {
   playlists?: CapturedPlaylist[];
   /** The file the browser showed for a picked post, taken if the post fails. */
   fallbackUrl?: string | null;
+  /** Subtitles the page's player loaded, as the browser received them. */
+  subtitles?: CapturedSubtitle[];
 }
 
 /** One playlist as the browser received it. */
 export interface CapturedPlaylist {
   url: string;
   text: string;
+}
+
+/** One subtitle file as the page's player received it: WebVTT. */
+export interface CapturedSubtitle {
+  url: string;
+  text: string;
+  lang: string;
+  label: string;
 }
 
 /**
@@ -332,6 +342,7 @@ export interface Handoff {
   userAgent: string | null;
   thumbnail: string | null;
   playlists?: CapturedPlaylist[];
+  subtitles?: CapturedSubtitle[];
   /** The file the picked element showed, for a post the app cannot read. */
   fallback?: string;
   /** Seconds since the epoch, stamped by the host. */
