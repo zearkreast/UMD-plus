@@ -69,6 +69,8 @@ pub struct DownloadPreview {
     pub is_live: bool,
     /// The plan takes sound and no picture.
     pub audio_only: bool,
+    /// A video with subtitles of its own, or ones the page loaded.
+    pub has_subtitles: bool,
 }
 
 /// Called on every progress tick. The queue turns these into IPC events.
@@ -298,6 +300,7 @@ pub fn preview_of(metadata: MediaMetadata, request: &DownloadRequest) -> AppResu
     Ok(DownloadPreview {
         estimated_bytes: estimated_size(&plan, duration_sec, metadata.is_live),
         audio_only: plan.video.is_none() && plan.image.is_none(),
+        has_subtitles: plan.video.is_some() && !metadata.subtitles.is_empty(),
         // As the finished task takes it.
         thumbnail_url: metadata
             .thumbnail_url
@@ -419,10 +422,11 @@ async fn download_analyzed(
 
     // A merge is the one step with a hard external dependency. Failing here,
     // before any bytes move, is much better than after a 2 GB download.
-    if plan.needs_merge && !plan.needs_engine && crate::tools::ffmpeg_path().is_none() {
+    let fetches_media = !request.subtitles_only;
+    if fetches_media && plan.needs_merge && !plan.needs_engine && crate::tools::ffmpeg_path().is_none() {
         return Err(AppError::FfmpegMissing);
     }
-    if plan.convert_to.is_some() && crate::tools::ffmpeg_path().is_none() {
+    if fetches_media && plan.convert_to.is_some() && crate::tools::ffmpeg_path().is_none() {
         return Err(AppError::FfmpegMissing);
     }
 
@@ -446,6 +450,10 @@ async fn download_analyzed(
         plan.needs_merge,
         plan.needs_engine
     );
+
+    if request.subtitles_only {
+        return subtitles_alone(task_id, request, metadata, &headers, &final_path, settings, temp_dir, on_update).await;
+    }
 
     let mut aggregate = Aggregator::new(plan.estimated_bytes, plan.stage_count());
 
@@ -974,6 +982,64 @@ struct FetchedSubtitle {
     language: String,
 }
 
+/// Only the subtitles: fetched as they would be for the video, and kept under
+/// the name it would have had with their language added, `film.tr.srt`, so a
+/// player finds them beside a `film.mp4` fetched before or after.
+#[allow(clippy::too_many_arguments)]
+async fn subtitles_alone(
+    task_id: &str,
+    request: &DownloadRequest,
+    metadata: MediaMetadata,
+    headers: &[(String, String)],
+    final_path: &Path,
+    settings: &Settings,
+    temp_dir: &Path,
+    on_update: UpdateSink<'_>,
+) -> AppResult<DownloadOutcome> {
+    let mut aggregate = Aggregator::new(None, 1);
+    on_update(aggregate.processing(DownloadStage::Finalizing, Some(50.0)));
+    let fetched = match (request.external_subtitle.as_ref(), request.subtitle_language.as_deref()) {
+        (Some(picked), _) => {
+            let stem = temp_dir.join(format!("{task_id}.subtitle"));
+            match crate::providers::subsearch::fetch(picked, &stem, settings).await {
+                Ok(path) => Some(FetchedSubtitle { path, language: picked.language.clone() }),
+                Err(err) => {
+                    log_info!("downloader", "task {task_id}: the picked subtitles could not be had: {err}");
+                    None
+                }
+            }
+        }
+        (None, Some(wanted)) => fetch_subtitle(task_id, &metadata, wanted, headers, request.source.as_ref(), settings, temp_dir).await,
+        (None, None) => None,
+    };
+    let wanted = request.subtitle_language.as_deref().unwrap_or_default();
+    let fetched = fetched.ok_or_else(|| AppError::NoSubtitles(format!("none in \"{wanted}\" for {}", metadata.url)))?;
+    let named = subtitles::path_beside(final_path, &fetched.path, &fetched.language)
+        .ok_or_else(|| AppError::NoSubtitles(format!("no name for {}", fetched.path.display())))?;
+    let output_path = finalize(&fetched.path, &named)?;
+    let file_size = std::fs::metadata(&output_path).map(|m| m.len()).unwrap_or(0);
+
+    let mut done = aggregate.processing(DownloadStage::Done, Some(100.0));
+    done.received_bytes = file_size;
+    done.total_bytes = Some(file_size);
+    on_update(done);
+    log_info!("downloader", "task {task_id} completed: {} (subtitles only)", output_path.display());
+
+    let container = output_path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or("srt")
+        .to_ascii_lowercase();
+    Ok(DownloadOutcome {
+        output_path,
+        file_size,
+        label: container.to_ascii_uppercase(),
+        quality_label: fetched.language,
+        container,
+        metadata,
+    })
+}
+
 /// The subtitles asked for, when this video has them.
 async fn fetch_subtitle(
     task_id: &str,
@@ -1498,6 +1564,7 @@ mod tests {
             subtitle_language: None,
             external_subtitle: None,
             embed_subtitles: false,
+            subtitles_only: false,
             split_chapters: false,
             connections: None,
             source,
@@ -1692,6 +1759,7 @@ mod tests {
                 platform_label: "YouTube".into(),
                 is_live: false,
                 audio_only: false,
+                has_subtitles: false,
             }
         );
 

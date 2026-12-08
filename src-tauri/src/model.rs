@@ -463,6 +463,9 @@ pub struct DownloadRequest {
     /// Write them into the video rather than beside it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub embed_subtitles: bool,
+    /// The subtitles and not the video: one file, named as the video would be.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub subtitles_only: bool,
     /// Also write each chapter as a file of its own, in a folder beside it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub split_chapters: bool,

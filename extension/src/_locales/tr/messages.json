@@ -12,6 +12,8 @@
   "popupTitle": { "message": "Bu sayfada" },
   "btnDownload": { "message": "İndir" },
   "btnSent": { "message": "Gönderildi" },
+  "btnSubtitles": { "message": "Altyazı" },
+  "btnSubtitlesTitle": { "message": "Yalnızca altyazıyı indir" },
   "btnRetry": { "message": "Tekrar dene" },
 
   "kindStream": { "message": "Akış" },

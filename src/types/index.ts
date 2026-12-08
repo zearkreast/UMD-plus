@@ -272,6 +272,8 @@ export interface DownloadRequest {
   subtitleLanguage?: string | null;
   /** Write them into the video rather than beside it. */
   embedSubtitles?: boolean;
+  /** The subtitles and not the video: one file, named as the video would be. */
+  subtitlesOnly?: boolean;
   /** Subtitles picked from a subtitle site, in place of the video's own. */
   externalSubtitle?: ExternalSubtitle | null;
   /** Also write each chapter as a file of its own, in a folder beside it. */
@@ -345,6 +347,8 @@ export interface Handoff {
   subtitles?: CapturedSubtitle[];
   /** The file the picked element showed, for a post the app cannot read. */
   fallback?: string;
+  /** Pressed as Subtitles in the popup: Home opens set to fetch only them. */
+  subtitlesOnly?: boolean;
   /** Seconds since the epoch, stamped by the host. */
   receivedAt: number;
 }

@@ -117,6 +117,7 @@ export const tr: Record<TranslationKey, string> = {
   'options.subtitlePlacement': 'Nereye yazılsın',
   'options.subtitleFile': 'Ayrı dosya',
   'options.subtitleEmbed': 'Videonun içine',
+  'options.subtitleOnly': 'Yalnızca altyazı',
   'options.audioOriginal': 'Orijinal',
   'options.audioOriginalNamed': '{name} (orijinal)',
   'options.watermarkAny': 'Kaynaktaki gibi',
@@ -1072,6 +1073,8 @@ export const tr: Record<TranslationKey, string> = {
   'error.fileMissing.message': 'Kaydedildiği yerde artık yok.',
   'error.noMatch.title': 'Bu şarkı bulunamadı',
   'error.noMatch.message': "YouTube'da bu şarkının güvenilir bir kaydı çıkmadı. Doğru kaydı kendin seçebilirsin.",
+  'error.noSubtitles.title': 'İndirilecek altyazı yok',
+  'error.noSubtitles.message': 'Bu videonun seçilen dilde altyazısı yok. Başka bir dil seç ya da bir altyazı sitesinden bul.',
   'error.regionBlocked.title': 'Bu video senin bölgende gösterilmiyor',
   'error.regionBlocked.message':
     'Kaynak bu videoyu senin ülkendeki izleyicilere göstermiyor; oturum açmak da bunu değiştirmez.',

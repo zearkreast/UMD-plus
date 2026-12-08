@@ -108,6 +108,23 @@ export function DownloadOptionsPanel({
   const languages = useMemo(() => audioLanguageOptions(metadata), [metadata]);
   const subtitles = useMemo(() => subtitleOptions(metadata), [metadata]);
   const [findingSubtitles, setFindingSubtitles] = useState(false);
+  const subtitlesAlone =
+    options.subtitlesOnly && options.mode === 'video' && (options.subtitleLanguage != null || options.externalSubtitle != null);
+  const placement = options.subtitlesOnly ? 'only' : options.embedSubtitles ? 'embed' : 'file';
+  const placements = [
+    { value: 'file' as const, label: t('options.subtitleFile') },
+    { value: 'embed' as const, label: t('options.subtitleEmbed') },
+    { value: 'only' as const, label: t('options.subtitleOnly') },
+  ];
+
+  // The popup's Subtitles button opens a video with no language chosen yet:
+  // the first one offered, which the user can still change.
+  const firstSubtitle = subtitles[1]?.value ?? null;
+  useEffect(() => {
+    if (options.subtitlesOnly && !options.subtitleLanguage && !options.externalSubtitle && firstSubtitle) {
+      onChange({ subtitleLanguage: firstSubtitle, mode: 'video' });
+    }
+  }, [options.subtitlesOnly, options.subtitleLanguage, options.externalSubtitle, firstSubtitle, onChange]);
 
   // Only what the plan depends on: every new request sends the whole metadata
   // across to be planned again, and the folder or subtitles change nothing.
@@ -237,12 +254,9 @@ export function DownloadOptionsPanel({
           {options.subtitleLanguage && (
             <Segmented
               label={t('options.subtitlePlacement')}
-              value={options.embedSubtitles ? 'embed' : 'file'}
-              options={[
-                { value: 'file', label: t('options.subtitleFile') },
-                { value: 'embed', label: t('options.subtitleEmbed') },
-              ]}
-              onChange={(value) => onChange({ embedSubtitles: value === 'embed' })}
+              value={placement}
+              options={placements}
+              onChange={(value) => onChange({ embedSubtitles: value === 'embed', subtitlesOnly: value === 'only' })}
               size="sm"
             />
           )}
@@ -272,12 +286,9 @@ export function DownloadOptionsPanel({
           {options.externalSubtitle && !options.subtitleLanguage && (
             <Segmented
               label={t('options.subtitlePlacement')}
-              value={options.embedSubtitles ? 'embed' : 'file'}
-              options={[
-                { value: 'file', label: t('options.subtitleFile') },
-                { value: 'embed', label: t('options.subtitleEmbed') },
-              ]}
-              onChange={(value) => onChange({ embedSubtitles: value === 'embed' })}
+              value={placement}
+              options={placements}
+              onChange={(value) => onChange({ embedSubtitles: value === 'embed', subtitlesOnly: value === 'only' })}
               size="sm"
             />
           )}
@@ -499,9 +510,15 @@ export function DownloadOptionsPanel({
           and roughly how big it is when the source said. */}
       {plan && showPlan && (
         <p className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 text-[12.5px] text-fg-muted">
-          <span>{plan.label}</span>
-          {plan.estimatedBytes != null && (
-            <span className="tabular">~{formatBytes(plan.estimatedBytes)}</span>
+          {subtitlesAlone ? (
+            <span>{t('options.subtitleOnly')}</span>
+          ) : (
+            <>
+              <span>{plan.label}</span>
+              {plan.estimatedBytes != null && (
+                <span className="tabular">~{formatBytes(plan.estimatedBytes)}</span>
+              )}
+            </>
           )}
         </p>
       )}

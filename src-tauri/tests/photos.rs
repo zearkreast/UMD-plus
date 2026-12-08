@@ -79,6 +79,7 @@ fn request(url: &str, entry: Option<u32>, mode: DownloadMode) -> DownloadRequest
         subtitle_language: None,
         external_subtitle: None,
         embed_subtitles: false,
+        subtitles_only: false,
         split_chapters: false,
         connections: None,
         source: None,

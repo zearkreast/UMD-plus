@@ -21,6 +21,14 @@
     "message": "Get",
     "description": "Button on each row. Hands the video to the app, which opens it so the quality can be chosen there. Kept to a short word: the popup is 340 px wide, and a longer label cuts the row's quality and length short."
   },
+  "btnSubtitles": {
+    "message": "Subtitles",
+    "description": "Button beside Get on a video that has subtitles. Hands the video to the app set to download only its subtitles."
+  },
+  "btnSubtitlesTitle": {
+    "message": "Download only the subtitles",
+    "description": "Tooltip and accessible name of the Subtitles button."
+  },
   "btnSent": {
     "message": "Sent",
     "description": "Replaces the Get button once the app has taken the video."

@@ -32,6 +32,8 @@ export interface DownloadOptions {
   subtitleLanguage: string | null;
   /** Write them into the video rather than beside it. */
   embedSubtitles: boolean;
+  /** Fetch the subtitles and not the video. */
+  subtitlesOnly: boolean;
   /** Subtitles picked from a subtitle site, in place of the video's own. */
   externalSubtitle: SubtitleHit | null;
   /** Also write each chapter as a file of its own. */
@@ -91,6 +93,7 @@ const DEFAULT_OPTIONS: DownloadOptions = {
   audioLanguage: null,
   subtitleLanguage: null,
   embedSubtitles: false,
+  subtitlesOnly: false,
   externalSubtitle: null,
   splitChapters: false,
   connections: null,

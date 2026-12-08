@@ -708,18 +708,22 @@ export function App() {
       if (!latest || !current) return;
       // Asked to skip Home: every one of them goes into the queue as the
       // popup previewed it, rather than the last one onto a screen that
-      // holds a single link.
+      // holds a single link. Subtitles alone still open there, for their
+      // language to be seen and changed.
+      const subtitles = handoffs.filter((handoff) => handoff.subtitlesOnly).at(-1);
       if (current.quickDownload) {
-        for (const handoff of handoffs) {
+        for (const handoff of handoffs.filter((handoff) => !handoff.subtitlesOnly)) {
           const { url, options, context } = homeFromHandoff(handoff, current);
           void ipc.enqueueDownload(quickRequest(url, options, context)).catch(() => {});
         }
-        setIntroReplay(false);
-        setIntroDone(true);
-        setRoute('downloads');
-        return;
+        if (!subtitles) {
+          setIntroReplay(false);
+          setIntroDone(true);
+          setRoute('downloads');
+          return;
+        }
       }
-      const { url, options, context } = homeFromHandoff(latest, current);
+      const { url, options, context } = homeFromHandoff(current.quickDownload && subtitles ? subtitles : latest, current);
       // Out of the first run's way, as for a link shared in on a phone: the
       // user has just pressed İndir and is waiting on that, not on the
       // welcome. Aside for this session only.
