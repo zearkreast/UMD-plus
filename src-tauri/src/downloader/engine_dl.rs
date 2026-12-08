@@ -28,7 +28,7 @@ use crate::downloader::speed::SpeedTracker;
 use crate::error::{AppError, AppResult};
 use crate::providers::engine;
 use crate::settings::Settings;
-use crate::{bridge, log_debug, logging, process, tools};
+use crate::{bridge, log_debug, log_info, logging, process, tools};
 
 /// A sentinel-prefixed, space-separated progress line. Parsing this is far more
 /// robust than scraping the human-readable progress bar.
@@ -136,12 +136,55 @@ pub async fn run(
     retried
 }
 
+/// One run of the engine, and a second fetching one stream piece at a time
+/// when the first lost a piece to the engine's own threads.
+///
+/// With concurrent fragments, a worker whose piece the host refused can hand
+/// back the name of a piece already joined and deleted, and the run dies on
+/// that missing file instead of skipping the refused piece (yt-dlp 2026.11).
+/// The sequential path has no such race; `--continue` keeps what was fetched.
 async fn attempt(
     options: &EngineDownload<'_>,
     settings: &Settings,
     control: &Arc<TaskControl>,
     on_progress: &mut (dyn FnMut(ProgressSample) + Send),
     cookies: Option<&str>,
+) -> AppResult<u64> {
+    match attempt_with(options, settings, control, on_progress, cookies, false).await {
+        Err(err) if lost_a_piece(&err) => {
+            log_info!("engine-dl", "the engine lost a stream piece fetching several at once; going on one at a time");
+            attempt_with(options, settings, control, on_progress, cookies, true).await
+        }
+        other => other,
+    }
+}
+
+/// The engine ending on a stream piece of its own that was no longer there.
+fn lost_a_piece(err: &AppError) -> bool {
+    let text = err.to_string();
+    text.contains(".part-Frag") && (text.contains("Errno 2") || text.contains("No such file"))
+}
+
+fn one_at_a_time(args: Vec<String>) -> Vec<String> {
+    let mut kept = Vec::with_capacity(args.len());
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        if arg == "--concurrent-fragments" {
+            args.next();
+        } else {
+            kept.push(arg);
+        }
+    }
+    kept
+}
+
+async fn attempt_with(
+    options: &EngineDownload<'_>,
+    settings: &Settings,
+    control: &Arc<TaskControl>,
+    on_progress: &mut (dyn FnMut(ProgressSample) + Send),
+    cookies: Option<&str>,
+    single: bool,
 ) -> AppResult<u64> {
     let binary = tools::require_engine()?;
 
@@ -156,7 +199,8 @@ async fn attempt(
 
     let run = Run::begin();
     let mut base = engine::base_args(settings);
-    base.extend(transfer_args(settings, options.section.is_some(), run.sharing));
+    let transfer = transfer_args(settings, options.section.is_some(), run.sharing);
+    base.extend(if single { one_at_a_time(transfer) } else { transfer });
     let args = download_args(options, base, cookies);
     engine::log_engine_invocation(&args);
 
@@ -910,6 +954,19 @@ fn parse_number(value: &str) -> Option<f64> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_lost_stream_piece_is_fetched_again_one_at_a_time() {
+        let lost = AppError::Network(
+            "ERROR: Unable to download video: [Errno 2] No such file or directory: 'C:\\temp\\dl-1.e.faudio-1.m4a.part-Frag446'".into(),
+        );
+        assert!(lost_a_piece(&lost));
+        assert!(!lost_a_piece(&AppError::Network("HTTP 404: Not Found".into())));
+        assert!(!lost_a_piece(&AppError::Io("[Errno 2] No such file or directory: 'C:\\out\\film.mp4'".into())));
+
+        let args = vec!["--retries".to_string(), "3".into(), "--concurrent-fragments".into(), "8".into(), "--continue".into()];
+        assert_eq!(one_at_a_time(args), ["--retries", "3", "--continue"]);
+    }
+
     use super::*;
 
     fn moved(received: u64) -> ProgressSample {
