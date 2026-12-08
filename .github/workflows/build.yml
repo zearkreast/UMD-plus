@@ -1,11 +1,16 @@
 # Builds UMD+ for Windows, Android and Arch Linux the way release.yml does,
-# and publishes nothing: no tag, no release, no signing key. It is how a change
-# is known to compile everywhere before it is merged -- the Android code
-# (android.rs and the Kotlin plugin) builds nowhere else but on a phone
-# toolchain most machines do not have.
+# and publishes nothing: no tag, no release. It is how a change is known to
+# compile everywhere before it is merged -- the Android code (android.rs and
+# the Kotlin plugin) builds nowhere else but on a phone toolchain most machines
+# do not have.
 #
-# The APKs come out unsigned, so they neither install nor update; the Windows
-# installer is kept as an artifact for a look at the change.
+# Each build is kept as an artifact for a week, to try the change. The APKs are
+# signed with the release key, so they install over the app already on a
+# phone, and are therefore uploaded only inside an AES-256 7z archive whose
+# password is the BUILD_ARCHIVE_PASSWORD secret: the artifacts of a public
+# repository can be downloaded by anyone signed in to GitHub. Without that
+# secret, or on a pull request from a fork (which gets no secrets), the APKs
+# are built unsigned and not uploaded.
 
 name: Build
 
@@ -98,6 +103,47 @@ jobs:
           workspaces: src-tauri -> target
           key: android
       - run: npm ci
+
+      # As in release.yml, which explains the keystore formats and the
+      # optional alias and key password.
+      - name: Put the signing key in place
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_ARCHIVE_PASSWORD: ${{ secrets.BUILD_ARCHIVE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$BUILD_ARCHIVE_PASSWORD" ]; then
+            echo "::notice::No signing key or no BUILD_ARCHIVE_PASSWORD here; the APKs are built unsigned and not uploaded."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          keystore="$RUNNER_TEMP/release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 --decode > "$keystore"
+          if ! keytool -list -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD > /dev/null 2>&1; then
+            echo "::error::The keystore does not open with ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          alias="$ANDROID_KEY_ALIAS"
+          if [ -z "$alias" ]; then
+            alias=$(keytool -list -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+              | awk -F', ' '/PrivateKeyEntry/ {print $1}')
+            if [ "$(printf '%s' "$alias" | grep -c .)" != 1 ]; then
+              echo "::error::The keystore holds more than one key, or none. Set ANDROID_KEY_ALIAS."
+              exit 1
+            fi
+          fi
+          escape() { printf '%s' "${1//\\/\\\\}"; }
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$(escape "$ANDROID_KEYSTORE_PASSWORD")"
+            echo "keyAlias=$(escape "$alias")"
+            echo "keyPassword=$(escape "${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}")"
+          } > src-tauri/gen/android/keystore.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
       # The wrapper was committed from Windows without its executable bit.
       - name: Build the APKs
         env:
@@ -105,6 +151,40 @@ jobs:
         run: |
           chmod +x src-tauri/gen/android/gradlew
           npm run android:build
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" src-tauri/gen/android/keystore.properties
+
+      # -mhe=on encrypts the file names too.
+      - name: Lock the APKs in an archive
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          BUILD_ARCHIVE_PASSWORD: ${{ secrets.BUILD_ARCHIVE_PASSWORD }}
+        run: |
+          apk=src-tauri/gen/android/app/build/outputs/apk
+          mkdir -p out
+          for pair in arm64:arm64 arm:armv7 x86_64:x86_64; do
+            flavour=${pair%%:*}
+            file="$apk/$flavour/release/app-$flavour-release.apk"
+            if [ ! -f "$file" ]; then
+              echo "::error::$file was not built signed."
+              find "$apk" -name '*.apk'
+              exit 1
+            fi
+            cp "$file" "out/UMD-Plus_android_${pair##*:}.apk"
+          done
+          7z a -t7z -mhe=on -p"$BUILD_ARCHIVE_PASSWORD" UMD-Plus_android.7z ./out/*.apk > /dev/null
+          rm -rf out
+          ls -l UMD-Plus_android.7z
+
+      - uses: actions/upload-artifact@v7
+        if: steps.signing.outputs.signed == 'true'
+        with:
+          name: android
+          path: UMD-Plus_android.7z
+          if-no-files-found: error
+          retention-days: 7
 
   arch:
     name: Arch Linux (CachyOS)
@@ -132,3 +212,23 @@ jobs:
       - run: npm ci
       - name: Build
         run: npx tauri build --bundles deb
+
+      # As in release.yml: makepkg refuses to run as root.
+      - name: Package for pacman
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          pkgver="${version}.r${GITHUB_RUN_NUMBER}.g${GITHUB_SHA::7}"
+          cp src-tauri/target/release/bundle/deb/*.deb packaging/arch/
+          sed -i "s/^pkgver=.*/pkgver=${pkgver}/" packaging/arch/PKGBUILD
+          useradd --create-home builder
+          chown -R builder: packaging/arch
+          su builder -c "cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --force --nodeps --noconfirm"
+          mkdir -p out
+          cp packaging/arch/umd-plus-*.pkg.tar.zst out/UMD-Plus_x86_64.pkg.tar.zst
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arch
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
