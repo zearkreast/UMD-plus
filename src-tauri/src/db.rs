@@ -4,6 +4,7 @@
 //! (every statement here is sub-millisecond), and runs in WAL mode so a write
 //! never blocks the UI thread's reads.
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -26,6 +27,8 @@ impl Database {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
+        // The browser bridge reads this file from its own process.
+        conn.busy_timeout(Duration::from_millis(3000))?;
 
         let db = Self {
             conn: Mutex::new(conn),
@@ -82,6 +85,7 @@ impl Database {
 
         // Made where missing, whatever the version: they came after it.
         conn.execute_batch(crate::subscriptions::TABLES)?;
+        conn.execute_batch("CREATE INDEX IF NOT EXISTS idx_downloads_url ON downloads (url);")?;
 
         if version != SCHEMA_VERSION {
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
@@ -170,8 +174,11 @@ impl Database {
         let mut clauses: Vec<String> = Vec::new();
         let mut values: Vec<String> = Vec::new();
         if let Some(query) = query {
-            values.push(format!("%{query}%"));
-            clauses.push(format!("(title LIKE ?{0} OR url LIKE ?{0})", values.len()));
+            values.push(format!("%{}%", escape_like(query)));
+            clauses.push(format!(
+                "(title LIKE ?{0} ESCAPE '\\' OR url LIKE ?{0} ESCAPE '\\')",
+                values.len()
+            ));
         }
         if let Some(platform) = filter.platform {
             values.push(platform_to_str(platform).to_string());
@@ -204,17 +211,14 @@ impl Database {
         let mut stmt = conn.prepare(&sql)?;
         let rows = stmt.query_map(rusqlite::params_from_iter(values.iter()), |row| {
             let request_json: Option<String> = row.get(11)?;
-            let file_path: String = row.get(5)?;
             Ok(HistoryEntry {
                 id: row.get(0)?,
                 url: row.get(1)?,
                 title: row.get(2)?,
                 platform: platform_from_str(&row.get::<_, String>(3)?),
                 thumbnail_url: row.get(4)?,
-                // Checked at read time: files get moved and deleted outside the
-                // app, so a stored flag would go stale immediately.
-                file_exists: Path::new(&file_path).exists(),
-                file_path,
+                file_exists: false,
+                file_path: row.get(5)?,
                 container: row.get(6)?,
                 quality_label: row.get(7)?,
                 file_size: row.get::<_, Option<i64>>(8)?.map(|v| v as u64),
@@ -224,8 +228,15 @@ impl Database {
                     .and_then(|json| serde_json::from_str::<DownloadRequest>(&json).ok()),
             })
         })?;
+        let mut entries = rows.collect::<Result<Vec<_>, _>>()?;
+        drop(stmt);
+        drop(conn);
 
-        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+        // Checked off the DB lock: files move outside the app, and sleeping/network drives can stall.
+        for entry in &mut entries {
+            entry.file_exists = Path::new(&entry.file_path).exists();
+        }
+        Ok(entries)
     }
 
     /// The sites the history holds something from, for the filter that
@@ -249,7 +260,7 @@ impl Database {
     /// one that has gone is no reason not to download it again.
     pub fn history_files(&self, urls: &[String]) -> AppResult<Vec<(String, String, i64)>> {
         let conn = self.lock()?;
-        let mut found: Vec<(String, String, i64)> = Vec::new();
+        let mut candidates: Vec<(String, String, i64)> = Vec::new();
         // SQLite takes only so many parameters to one statement.
         for part in urls.chunks(500) {
             let marks = vec!["?"; part.len()].join(",");
@@ -263,10 +274,17 @@ impl Database {
                 Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, i64>(2)?))
             })?;
             for row in rows {
-                let row = row?;
-                if !found.iter().any(|(url, _, _)| *url == row.0) && Path::new(&row.1).exists() {
-                    found.push(row);
-                }
+                candidates.push(row?);
+            }
+        }
+        drop(conn);
+
+        let mut seen = HashSet::new();
+        let mut found = Vec::new();
+        for row in candidates {
+            if !seen.contains(&row.0) && Path::new(&row.1).exists() {
+                seen.insert(row.0.clone());
+                found.push(row);
             }
         }
         Ok(found)
@@ -446,6 +464,18 @@ pub struct HistoryFilter {
     pub kind: Option<MediaKind>,
     pub platform: Option<PlatformId>,
     pub oldest_first: bool,
+}
+
+/// `text` for a `LIKE ... ESCAPE '\'` pattern, matched literally.
+fn escape_like(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for c in text.chars() {
+        if matches!(c, '\\' | '%' | '_') {
+            escaped.push('\\');
+        }
+        escaped.push(c);
+    }
+    escaped
 }
 
 pub fn platform_to_str(platform: PlatformId) -> &'static str {
@@ -644,6 +674,23 @@ mod tests {
         let both = HistoryFilter { platform: Some(PlatformId::Youtube), ..of(MediaKind::Video) };
         assert_eq!(times(both, Some("at 1")), [10]);
         assert_eq!(db.history_platforms().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_search_matches_percent_and_underscore_as_written() {
+        let db = Database::open(Path::new(":memory:")).unwrap();
+        for (at, title) in [(10, "video_01"), (20, "videoX01"), (30, "100% done"), (40, "100 done")] {
+            db.history_insert(&HistoryEntry { title: title.into(), ..entry(at, "x") }).unwrap();
+        }
+        let times = |query: &str| -> Vec<i64> {
+            db.history_page(Some(query), &HistoryFilter::default(), 10, 0)
+                .unwrap()
+                .iter()
+                .map(|row| row.created_at)
+                .collect()
+        };
+        assert_eq!(times("video_01"), [10]);
+        assert_eq!(times("100%"), [30]);
     }
 
     #[test]

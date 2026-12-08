@@ -418,7 +418,12 @@ pub async fn fetch(
         .read(true)
         .truncate(false)
         .open(&part_path)?;
-    file.set_len(total)?;
+    // Off the async thread: a file system without sparse files writes every
+    // byte of the length out as zeros here.
+    let sizing = file.try_clone()?;
+    tokio::task::spawn_blocking(move || sizing.set_len(total))
+        .await
+        .map_err(|err| AppError::Io(format!("the file could not be sized: {err}")))??;
     let syncer = Arc::new(file.try_clone()?);
 
     let board = Mutex::new(Board::new(segments));
@@ -542,7 +547,10 @@ pub async fn fetch(
         let board = shared.board();
         (board.complete(), board.segments(), board.progress())
     };
-    file.sync_data()?;
+    let flushing = Arc::clone(&syncer);
+    tokio::task::spawn_blocking(move || flushing.sync_data())
+        .await
+        .map_err(|err| AppError::Io(format!("the file could not be flushed: {err}")))??;
 
     if !complete {
         save_state(&state_path, total, probe.validator.as_deref(), &segments)?;
@@ -555,6 +563,8 @@ pub async fn fetch(
     }
 
     drop(file);
+    // Windows will not rename a file with a handle still open on it.
+    drop(syncer);
     let received = segments.iter().map(Segment::received).sum::<u64>();
     tracker.record(received.saturating_sub(reported));
     emit(on_progress, &tracker, total, map);
@@ -718,27 +728,41 @@ async fn fill(slot: usize, shared: &Shared<'_>, written: &mut u64) -> AppResult<
             return Err(AppError::Network("the server answered a different range".into()));
         }
 
+        // Batch writes up to MAX_WRITE_BYTES; segment.next only advances once bytes hit disk.
         let mut cursor = from;
+        let mut on_disk = from;
+        let mut pending: Vec<u8> = Vec::with_capacity(MAX_WRITE_BYTES);
         let mut stream = response.bytes_stream();
         while let Some(chunk) = stream.next().await {
             if shared.control.interrupted() {
+                flush(shared, slot, &mut pending, &mut on_disk, written)?;
                 return Err(AppError::Canceled);
             }
-            let chunk = chunk?;
-            for piece in chunk.chunks(MAX_WRITE_BYTES) {
+            let chunk = match chunk {
+                Ok(chunk) => chunk,
+                Err(err) => {
+                    flush(shared, slot, &mut pending, &mut on_disk, written)?;
+                    return Err(err.into());
+                }
+            };
+            let mut rest = &chunk[..];
+            while !rest.is_empty() {
                 // Read fresh each time: another connection may have taken the
                 // back of this segment while the request was in flight.
                 let end = shared.board().slots[slot].segment.end;
                 let room = end.saturating_sub(cursor);
-                let take = (piece.len() as u64).min(room) as usize;
-                if take > 0 {
-                    write_all_at(shared.file, &piece[..take], cursor)?;
-                    cursor += take as u64;
-                    *written += take as u64;
-                    shared.board().slots[slot].segment.next = cursor;
+                let take = (rest.len() as u64)
+                    .min(room)
+                    .min((MAX_WRITE_BYTES - pending.len()) as u64) as usize;
+                pending.extend_from_slice(&rest[..take]);
+                cursor += take as u64;
+                rest = &rest[take..];
+                if pending.len() >= MAX_WRITE_BYTES {
+                    flush(shared, slot, &mut pending, &mut on_disk, written)?;
                 }
                 if cursor >= end {
                     // The rest of this response belongs to someone else.
+                    flush(shared, slot, &mut pending, &mut on_disk, written)?;
                     return Ok(());
                 }
             }
@@ -746,6 +770,7 @@ async fn fill(slot: usize, shared: &Shared<'_>, written: &mut u64) -> AppResult<
                 throttle.pace(chunk.len(), shared.control).await;
             }
         }
+        flush(shared, slot, &mut pending, &mut on_disk, written)?;
 
         if cursor < to {
             return Err(AppError::Network(format!(
@@ -755,6 +780,27 @@ async fn fill(slot: usize, shared: &Shared<'_>, written: &mut u64) -> AppResult<
             )));
         }
     }
+}
+
+/// Write `pending` at `on_disk` before advancing `segment.next` so saved state
+/// never outruns disk.
+fn flush(
+    shared: &Shared<'_>,
+    slot: usize,
+    pending: &mut Vec<u8>,
+    on_disk: &mut u64,
+    written: &mut u64,
+) -> AppResult<()> {
+    let end = shared.board().slots[slot].segment.end;
+    let keep = (pending.len() as u64).min(end.saturating_sub(*on_disk)) as usize;
+    if keep > 0 {
+        write_all_at(shared.file, &pending[..keep], *on_disk)?;
+        *on_disk += keep as u64;
+        *written += keep as u64;
+        shared.board().slots[slot].segment.next = *on_disk;
+    }
+    pending.clear();
+    Ok(())
 }
 
 /// The first byte of a `Content-Range: bytes START-END/TOTAL`.

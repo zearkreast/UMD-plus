@@ -193,6 +193,11 @@ export const Filmstrip = memo(function Filmstrip({
     ctx.restore();
   }, [data, height, width, windowEndSec, windowStartSec]);
 
+  // Read when the frame fires, not when it was asked for: a chunk that
+  // finishes decoding after a scroll must paint the window as it is now.
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
+
   const schedule = useCallback(() => {
     if (frame.current != null) return;
     // Several things can invalidate the strip within one frame -- a scroll
@@ -200,9 +205,9 @@ export const Filmstrip = memo(function Filmstrip({
     // paints the same picture.
     frame.current = requestAnimationFrame(() => {
       frame.current = null;
-      paint();
+      paintRef.current();
     });
-  }, [paint]);
+  }, []);
 
   useEffect(() => {
     const current = cache.current;
@@ -253,7 +258,7 @@ export const Filmstrip = memo(function Filmstrip({
         frame.current = null;
       }
     };
-  }, [schedule]);
+  }, [paint, schedule]);
 
   useEffect(() => {
     const current = cache.current;

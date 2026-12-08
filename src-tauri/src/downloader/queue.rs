@@ -178,47 +178,31 @@ impl QueueManager {
     }
 
     pub fn enqueue(self: &Arc<Self>, request: DownloadRequest) -> DownloadTask {
-        self.enqueue_at(request, util::now_ms())
+        self.enqueue_batch(vec![request], util::now_ms(), DownloadStatus::Queued).remove(0)
     }
 
-    /// Enqueue with the creation time supplied by the caller, so every item of
-    /// one gallery carries the same one. Persisting and emitting between two
-    /// pushes costs more than a millisecond, so letting each call stamp itself
-    /// would spread an album over increasing times and the newest-first list on
-    /// the Downloads screen would read the album backwards.
-    pub fn enqueue_at(self: &Arc<Self>, request: DownloadRequest, created_at: i64) -> DownloadTask {
-        self.enqueue_with(request, created_at, DownloadStatus::Queued)
-    }
-
-    /// Enqueue waiting or, with `status` paused, held until it is resumed.
-    pub fn enqueue_with(self: &Arc<Self>, request: DownloadRequest, created_at: i64, status: DownloadStatus) -> DownloadTask {
-        let task = DownloadTask {
-            id: util::new_id("dl"),
-            url: request.url.clone(),
-            title: request
-                .title
-                .clone()
-                .filter(|value| !value.trim().is_empty())
-                .unwrap_or_else(|| request.url.clone()),
-            platform: downloader::platform_of(&request),
-            thumbnail_url: request.thumbnail_url.clone(),
-            status,
-            progress: DownloadProgress::default(),
-            format_label: downloader::provisional_label(&request),
-            output_path: None,
-            error: None,
-            created_at,
-            started_at: None,
-            completed_at: None,
-            attempt: 0,
-            request,
-        };
-
-        self.with_tasks(|tasks| tasks.push(task.clone()));
+    /// Enqueue several at once, waiting or, with `status` paused, held until
+    /// resumed. One write of the queue and one update to the interface for
+    /// all of them, and one creation time, so the newest-first Downloads list
+    /// does not read an album backwards.
+    pub fn enqueue_batch(
+        self: &Arc<Self>,
+        requests: Vec<DownloadRequest>,
+        created_at: i64,
+        status: DownloadStatus,
+    ) -> Vec<DownloadTask> {
+        let added: Vec<DownloadTask> = requests
+            .into_iter()
+            .map(|request| new_task(request, created_at, status))
+            .collect();
+        if added.is_empty() {
+            return added;
+        }
+        self.with_tasks(|tasks| tasks.extend(added.iter().cloned()));
         self.persist();
         self.emit_changed();
         self.wake.notify_one();
-        task
+        added
     }
 
     pub fn pause(self: &Arc<Self>, id: &str) {
@@ -226,12 +210,15 @@ impl QueueManager {
             control.pause();
         }
         // A task that has not started yet has no control handle, so its status
-        // is set directly.
-        self.update_task(id, |task| {
+        // is set directly. Nothing else will persist it: no worker settles it.
+        let held = self.update_task(id, |task| {
             if task.status == DownloadStatus::Queued {
                 task.status = DownloadStatus::Paused;
             }
         });
+        if held.is_some_and(|task| task.status == DownloadStatus::Paused) {
+            self.persist();
+        }
         self.emit_changed();
     }
 
@@ -293,6 +280,7 @@ impl QueueManager {
     }
 
     pub fn pause_all(self: &Arc<Self>) {
+        let mut held_any = false;
         let ids = self.with_tasks(|tasks| {
             tasks
                 .iter_mut()
@@ -300,6 +288,7 @@ impl QueueManager {
                 .map(|task| {
                     if task.status == DownloadStatus::Queued {
                         task.status = DownloadStatus::Paused;
+                        held_any = true;
                     }
                     task.id.clone()
                 })
@@ -313,6 +302,9 @@ impl QueueManager {
             }
         }
         drop(controls);
+        if held_any {
+            self.persist();
+        }
         self.emit_changed();
     }
 
@@ -423,9 +415,9 @@ impl QueueManager {
 
                 let running = manager.running.load(Ordering::Acquire);
                 if open && running < settings.max_concurrent_downloads {
-                    if let Some(task) = manager.take_next_queued() {
+                    if let Some((task, control)) = manager.take_next_queued() {
                         manager.running.fetch_add(1, Ordering::AcqRel);
-                        manager.spawn_worker(task);
+                        manager.spawn_worker(task, control);
                         // Loop again immediately: there may be another free slot.
                         continue;
                     }
@@ -525,16 +517,16 @@ impl QueueManager {
         self.outside_hours.store(false, Ordering::Release);
         self.emit_outlook();
 
-        let after = {
-            let ending = self.ending.lock().unwrap_or_else(|e| e.into_inner());
-            if ending.countdown.is_some() { AfterQueue::Nothing } else { ending.after }
-        };
-        if after == AfterQueue::Nothing {
+        // Held from the check to storing the handle, so two workers finishing
+        // together start one countdown, and `set_after` always finds it.
+        let mut ending = self.ending.lock().unwrap_or_else(|e| e.into_inner());
+        let after = ending.after;
+        if ending.countdown.is_some() || after == AfterQueue::Nothing {
             return;
         }
 
         let manager = Arc::clone(self);
-        let countdown = tauri::async_runtime::spawn(async move {
+        ending.countdown = Some(tauri::async_runtime::spawn(async move {
             #[cfg(desktop)]
             crate::tray::show_main_window(&manager.app);
             crate::notify::queue_ending(&manager.app, &manager.settings(), after);
@@ -554,6 +546,11 @@ impl QueueManager {
                 }
             }
 
+            // `set_after` can land after the last sleep, where an abort no
+            // longer reaches.
+            if manager.ending.lock().unwrap_or_else(|e| e.into_inner()).after != after {
+                return;
+            }
             log_info!("queue", "the queue ran out; carrying out {after:?}");
             schedule::perform(&manager.app, after);
             // Only a sleep comes back here, once the machine wakes. A quit or a
@@ -563,8 +560,7 @@ impl QueueManager {
                 *manager.ending.lock().unwrap_or_else(|e| e.into_inner()) = Ending::default();
                 manager.emit_outlook();
             }
-        });
-        self.ending.lock().unwrap_or_else(|e| e.into_inner()).countdown = Some(countdown);
+        }));
     }
 
     fn show_countdown(&self, left: Option<u32>) {
@@ -572,7 +568,9 @@ impl QueueManager {
         self.emit_outlook();
     }
 
-    fn take_next_queued(self: &Arc<Self>) -> Option<DownloadTask> {
+    /// Register the control under the same lock so pause/cancel/remove before
+    /// the worker starts cannot be lost.
+    fn take_next_queued(self: &Arc<Self>) -> Option<(DownloadTask, Arc<TaskControl>)> {
         self.with_tasks(|tasks| {
             let task = tasks
                 .iter_mut()
@@ -580,27 +578,26 @@ impl QueueManager {
             task.status = DownloadStatus::Preparing;
             task.started_at = Some(util::now_ms());
             task.progress.stage = DownloadStage::Resolving;
-            Some(task.clone())
+            let control = TaskControl::shared();
+            self.controls
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(task.id.clone(), Arc::clone(&control));
+            Some((task.clone(), control))
         })
     }
 
-    fn spawn_worker(self: &Arc<Self>, task: DownloadTask) {
+    fn spawn_worker(self: &Arc<Self>, task: DownloadTask, control: Arc<TaskControl>) {
         let manager = Arc::clone(self);
         tauri::async_runtime::spawn(async move {
-            manager.run_task(task).await;
+            manager.run_task(task, control).await;
             manager.running.fetch_sub(1, Ordering::AcqRel);
             manager.wake.notify_one();
             manager.check_ran_out();
         });
     }
 
-    async fn run_task(self: &Arc<Self>, task: DownloadTask) {
-        let control = TaskControl::shared();
-        self.controls
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .insert(task.id.clone(), Arc::clone(&control));
-
+    async fn run_task(self: &Arc<Self>, task: DownloadTask, control: Arc<TaskControl>) {
         self.emit_changed();
 
         let settings = self.settings();
@@ -609,6 +606,9 @@ impl QueueManager {
         let mut line_waits = 0u32;
 
         let outcome = loop {
+            if control.interrupted() {
+                break Err(AppError::Canceled);
+            }
             #[cfg(target_os = "android")]
             if !self.hold_for_wifi(&task.id, &control).await {
                 break Err(AppError::Canceled);
@@ -919,6 +919,30 @@ impl QueueManager {
         for control in controls.values() {
             control.pause();
         }
+    }
+}
+
+fn new_task(request: DownloadRequest, created_at: i64, status: DownloadStatus) -> DownloadTask {
+    DownloadTask {
+        id: util::new_id("dl"),
+        url: request.url.clone(),
+        title: request
+            .title
+            .clone()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| request.url.clone()),
+        platform: downloader::platform_of(&request),
+        thumbnail_url: request.thumbnail_url.clone(),
+        status,
+        progress: DownloadProgress::default(),
+        format_label: downloader::provisional_label(&request),
+        output_path: None,
+        error: None,
+        created_at,
+        started_at: None,
+        completed_at: None,
+        attempt: 0,
+        request,
     }
 }
 

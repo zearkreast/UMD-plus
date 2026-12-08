@@ -1,9 +1,16 @@
 import { getCurrentWindow, ProgressBarStatus } from '@tauri-apps/api/window';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { translate } from '@/i18n';
 import { summarizeActivity } from '@/lib/activity';
 import { useQueueStore } from '@/stores/useQueueStore';
+import type { DownloadTask } from '@/types';
+
+function taskbarKey(tasks: DownloadTask[]): string {
+  const activity = summarizeActivity(tasks);
+  if (activity.running === 0) return 'idle';
+  return activity.percent == null ? 'run:?' : `run:${Math.floor(activity.percent)}`;
+}
 
 /**
  * The queue's progress on the window itself, where it can be seen with the
@@ -13,24 +20,21 @@ import { useQueueStore } from '@/stores/useQueueStore';
  *
  * Only told when what it shows would change, a whole percent at a time: the
  * queue ticks several times a second, and every tick an IPC call to repaint a
- * taskbar button no one could tell had moved.
+ * taskbar button no one could tell had moved. The store is read through that
+ * same key, so the component calling this -- the whole app -- re-renders no
+ * more often than the figure changes.
  *
  * Every call is allowed to fail. Neither is anything the app depends on, and a
  * system without a taskbar has no progress bar to set.
  */
 export function useTaskbarProgress(enabled: boolean) {
-  const tasks = useQueueStore((state) => state.tasks);
-  const activity = useMemo(() => summarizeActivity(tasks), [tasks]);
-  const shown = useRef<string | null>(null);
-
-  const running = activity.running > 0;
-  const percent = activity.percent == null ? null : Math.floor(activity.percent);
+  const key = useQueueStore((state) => taskbarKey(state.tasks));
 
   useEffect(() => {
     if (!enabled) return;
-    const key = running ? `run:${percent ?? '?'}` : 'idle';
-    if (shown.current === key) return;
-    shown.current = key;
+    const running = key !== 'idle';
+    const figure = key.slice('run:'.length);
+    const percent = running && figure !== '?' ? Number(figure) : null;
 
     const window = getCurrentWindow();
     const name = translate('app.fullName');
@@ -47,5 +51,5 @@ export function useTaskbarProgress(enabled: boolean) {
       void window.setProgressBar({ status: ProgressBarStatus.None }).catch(() => {});
       void window.setTitle(name).catch(() => {});
     }
-  }, [enabled, running, percent]);
+  }, [enabled, key]);
 }

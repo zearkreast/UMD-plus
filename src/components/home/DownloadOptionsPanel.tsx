@@ -109,6 +109,8 @@ export function DownloadOptionsPanel({
   const subtitles = useMemo(() => subtitleOptions(metadata), [metadata]);
   const [findingSubtitles, setFindingSubtitles] = useState(false);
 
+  // Only what the plan depends on: every new request sends the whole metadata
+  // across to be planned again, and the folder or subtitles change nothing.
   const request = useMemo<DownloadRequest>(
     () => ({
       url: metadata.canonicalUrl || metadata.url,
@@ -118,13 +120,23 @@ export function DownloadOptionsPanel({
       audioFormatId: options.advanced ? options.audioFormatId : null,
       container: options.container,
       watermark: options.watermark,
-      outputDir: options.outputDir,
+      outputDir: null,
       title: metadata.title,
       thumbnailUrl: metadata.thumbnailUrl,
       platform: metadata.platform,
       audioLanguage: options.audioLanguage,
     }),
-    [metadata, options],
+    [
+      metadata,
+      options.mode,
+      options.quality,
+      options.advanced,
+      options.videoFormatId,
+      options.audioFormatId,
+      options.container,
+      options.watermark,
+      options.audioLanguage,
+    ],
   );
 
   // Ask the backend what this selection resolves to. Re-runs on every change,

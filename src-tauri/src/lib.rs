@@ -210,10 +210,24 @@ pub fn run() {
             // Whatever the browser sessions toggle says: the host also carries
             // the videos the extension sends to download, and the toggle only
             // decides whether it may store cookies.
-            #[cfg(windows)]
-            if let Err(err) = bridge::register() {
-                log_warn!("app", "browser link unavailable: {err}");
-            }
+            //
+            // Off the main thread with the other housekeeping that nothing at
+            // start waits for, so the window is not held up by it.
+            let cache_limit_mb = loaded.cache_limit_mb;
+            tauri::async_runtime::spawn_blocking(move || {
+                #[cfg(windows)]
+                if let Err(err) = bridge::register() {
+                    log_warn!("app", "browser link unavailable: {err}");
+                }
+                cache::enforce_limit(cache_limit_mb);
+                // The installer that produced this build has done its job.
+                // Until the update happened it was kept, so that a restart in
+                // between did not mean downloading it again.
+                #[cfg(windows)]
+                if let Ok(dir) = paths::updates_dir() {
+                    updater::sweep_applied(&dir);
+                }
+            });
             // A lease that outlived its engine process is never resumable
             // state, unlike a partial download, so it goes unconditionally.
             bridge::sweep_leases();
@@ -222,15 +236,6 @@ pub fn run() {
                 Ok(count) if count > 0 => log_info!("app", "swept {count} stale temp files"),
                 Err(err) => log_warn!("app", "temp sweep failed: {err}"),
                 _ => {}
-            }
-            cache::enforce_limit(loaded.cache_limit_mb);
-
-            // The installer that produced this build has done its job. Until
-            // the update happened it was kept, so that a restart in between
-            // did not mean downloading it again.
-            #[cfg(windows)]
-            if let Ok(dir) = paths::updates_dir() {
-                updater::sweep_applied(&dir);
             }
 
             // Launched by the autostart entry: stay in the tray rather than
@@ -382,11 +387,7 @@ fn handle_window_event(window: &tauri::Window, event: &WindowEvent) {
                 api.prevent_close();
                 let _ = window.hide();
             } else if let Some(state) = window.app_handle().try_state::<AppState>() {
-                state.queue.shutdown();
-                state.converter.shutdown();
-                state.exporter.shutdown();
-                state.timeline.shutdown();
-                state.fetcher.shutdown();
+                state.shutdown_all();
             }
         }
         WindowEvent::Resized(_) => {

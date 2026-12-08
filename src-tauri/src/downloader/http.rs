@@ -229,14 +229,32 @@ async fn fetch_span(
     let status = response.status();
 
     // 416 means the partial file is at or past what the server will serve.
+    // `Content-Range: bytes */TOTAL` says which.
     if status == StatusCode::RANGE_NOT_SATISFIABLE {
-        log_debug!("http", "range rejected at {start}; treating the file as complete");
-        return Ok(Span {
-            bytes: 0,
-            total: Some(start),
-            resumable: true,
-            whole_body: true,
-        });
+        let served = response
+            .headers()
+            .get(CONTENT_RANGE)
+            .and_then(|value| value.to_str().ok())
+            .and_then(unsatisfied_total);
+        match served {
+            Some(total) if start > total => {
+                log_warn!("http", "partial file is {start} bytes, the file {total}; starting over");
+                std::fs::OpenOptions::new().write(true).open(part_path)?.set_len(0)?;
+                return Err(AppError::Network("the partial file was longer than the file".into()));
+            }
+            Some(total) if start < total => {
+                return Err(AppError::from_status(status.as_u16(), "the server refused the range"));
+            }
+            _ => {
+                log_debug!("http", "range rejected at {start}; treating the file as complete");
+                return Ok(Span {
+                    bytes: 0,
+                    total: Some(start),
+                    resumable: true,
+                    whole_body: true,
+                });
+            }
+        }
     }
 
     if !status.is_success() {
@@ -304,7 +322,7 @@ async fn fetch_span(
         // resume will pick up from.
         if control.interrupted() {
             flush(&mut file, &mut buffer)?;
-            file.sync_data()?;
+            sync(file).await?;
             return Err(AppError::Canceled);
         }
 
@@ -315,7 +333,7 @@ async fn fetch_span(
             Ok(chunk) => chunk,
             Err(err) => {
                 flush(&mut file, &mut buffer)?;
-                file.sync_data()?;
+                sync(file).await?;
                 return Err(err.into());
             }
         };
@@ -337,8 +355,7 @@ async fn fetch_span(
     }
 
     flush(&mut file, &mut buffer)?;
-    file.sync_data()?;
-    drop(file);
+    sync(file).await?;
 
     emit(on_progress, tracker, total, resumable);
 
@@ -378,6 +395,20 @@ fn flush(file: &mut std::fs::File, buffer: &mut Vec<u8>) -> AppResult<()> {
     Ok(())
 }
 
+/// The size in a 416's `Content-Range: bytes */TOTAL`.
+fn unsatisfied_total(value: &str) -> Option<u64> {
+    value.trim().strip_prefix("bytes */")?.trim().parse().ok()
+}
+
+/// Flush `file` to disk and close it, off the async thread: a hard disk can
+/// take most of a second over it.
+async fn sync(file: std::fs::File) -> AppResult<()> {
+    tokio::task::spawn_blocking(move || file.sync_data())
+        .await
+        .map_err(|err| AppError::Io(format!("the file could not be flushed: {err}")))??;
+    Ok(())
+}
+
 pub fn part_path(target: &Path) -> PathBuf {
     let mut name = target.as_os_str().to_os_string();
     name.push(".part");
@@ -404,6 +435,13 @@ pub fn discard_partial(target: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_range_says_how_long_the_file_is() {
+        assert_eq!(unsatisfied_total("bytes */1234"), Some(1234));
+        assert_eq!(unsatisfied_total("bytes 0-9/1234"), None);
+        assert_eq!(unsatisfied_total("bytes */*"), None);
+    }
 
     #[test]
     fn part_path_appends_rather_than_replacing_the_extension() {

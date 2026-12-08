@@ -411,7 +411,8 @@ async fn fetch(offer: &Offer) -> Result<Vec<u8>, Refusal> {
         return match response.status().as_u16() {
             200 => {
                 let mut body = Vec::new();
-                while let Ok(Some(chunk)) = response.chunk().await {
+                // Propagate read errors as unreachable rather than letting a truncated body fail as tampered.
+                while let Some(chunk) = response.chunk().await.map_err(|_| Refusal::Unreachable)? {
                     if body.len() + chunk.len() > MAX_SEALED_BYTES {
                         return Err(Refusal::Tampered);
                     }

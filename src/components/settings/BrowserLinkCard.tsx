@@ -73,13 +73,23 @@ export function useBridgeStatus(
         });
     };
 
+    // Nobody sees the poll's answer while the window is hidden or in the tray.
+    const poll = () => {
+      if (document.visibilityState === 'visible') read();
+    };
+    const shown = () => {
+      if (pollMs > 0) poll();
+    };
+
     read();
-    const timer = pollMs > 0 ? window.setInterval(read, pollMs) : null;
+    const timer = pollMs > 0 ? window.setInterval(poll, pollMs) : null;
     const unlisten = ipc.onBridgeChanged(read);
+    document.addEventListener('visibilitychange', shown);
 
     return () => {
       active = false;
       if (timer !== null) window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', shown);
       void unlisten.then((off) => off());
     };
   }, [pollMs]);

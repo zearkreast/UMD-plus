@@ -9,10 +9,11 @@
 //! which is what people paste into public issue trackers. The cut therefore
 //! happens in one place that every producer of engine-shaped text runs through.
 
+use std::collections::HashMap;
 use std::fmt::Arguments;
-use std::fs::OpenOptions;
+use std::fs::{File, OpenOptions};
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -22,7 +23,9 @@ const MAX_BYTES: u64 = 2 * 1024 * 1024;
 const KEEP_ROTATIONS: usize = 2;
 
 static DEBUG_ENABLED: AtomicBool = AtomicBool::new(false);
-static WRITE_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
+/// Each log file held open with its length, so a line costs one write rather
+/// than an open, a stat and a close.
+static OPEN: Lazy<Mutex<HashMap<&'static str, (File, u64)>>> = Lazy::new(|| Mutex::new(HashMap::new()));
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
@@ -80,31 +83,44 @@ pub fn log(level: Level, target: &str, args: Arguments<'_>) {
         eprint!("{line}");
     }
 
-    let Ok(dir) = crate::paths::logs_dir() else {
-        return;
-    };
-    let path = dir.join(level.file_name());
-
-    let _guard = WRITE_LOCK.lock();
-    rotate_if_needed(&path);
-
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&path) {
-        let _ = file.write_all(line.as_bytes());
+    let name = level.file_name();
+    let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+    if open.get(name).is_some_and(|(_, len)| *len >= MAX_BYTES) {
+        open.remove(name);
+        if let Ok(dir) = crate::paths::logs_dir() {
+            rotate(&dir.join(name));
+        }
+    }
+    if !open.contains_key(name) {
+        let Some(file) = open_log(name) else {
+            return;
+        };
+        open.insert(name, file);
+    }
+    if let Some((file, len)) = open.get_mut(name) {
+        if file.write_all(line.as_bytes()).is_ok() {
+            *len += line.len() as u64;
+        } else {
+            open.remove(name);
+        }
     }
 }
 
-fn rotate_if_needed(path: &PathBuf) {
-    let Ok(meta) = std::fs::metadata(path) else {
-        return;
-    };
-    if meta.len() < MAX_BYTES {
-        return;
+fn open_log(name: &str) -> Option<(File, u64)> {
+    let path = crate::paths::logs_dir().ok()?.join(name);
+    if std::fs::metadata(&path).is_ok_and(|meta| meta.len() >= MAX_BYTES) {
+        rotate(&path);
     }
+    let file = OpenOptions::new().create(true).append(true).open(&path).ok()?;
+    let len = file.metadata().map(|meta| meta.len()).unwrap_or(0);
+    Some((file, len))
+}
 
+fn rotate(path: &Path) {
     // app.log -> app.log.1 -> app.log.2, dropping whatever falls off the end.
     for index in (1..=KEEP_ROTATIONS).rev() {
         let from = if index == 1 {
-            path.clone()
+            path.to_path_buf()
         } else {
             path.with_extension(format!(
                 "{}.{}",

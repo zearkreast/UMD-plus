@@ -134,9 +134,10 @@ pub fn is_short(entry: &MediaMetadata) -> bool {
 pub fn new_items(list: &MediaMetadata, seen: &HashSet<String>, skip_shorts: bool) -> (Vec<u32>, Vec<String>) {
     let mut positions = Vec::new();
     let mut keys = Vec::new();
+    let mut taken = HashSet::new();
     for (index, entry) in list.entries.iter().enumerate() {
         let key = item_key(entry);
-        if key.is_empty() || seen.contains(&key) || keys.contains(&key) {
+        if key.is_empty() || seen.contains(&key) || !taken.insert(key.clone()) {
             continue;
         }
         if !(skip_shorts && is_short(entry)) {
@@ -282,12 +283,15 @@ impl Database {
         let tx = conn.transaction()?;
         match outcome {
             Ok(found) => {
-                mark_seen(&tx, id, seen)?;
-                tx.execute(
+                let kept = tx.execute(
                     "UPDATE subscriptions SET last_checked_at = ?2, last_found = ?3, last_error = NULL, failures = 0
                      WHERE id = ?1",
                     params![id, at, found],
                 )?;
+                // Removed meanwhile: its seen rows would outlive it.
+                if kept > 0 {
+                    mark_seen(&tx, id, seen)?;
+                }
             }
             Err(reason) => {
                 tx.execute(
@@ -419,6 +423,10 @@ impl Subscriptions {
                 return;
             }
         };
+        // Reading can take a while, and the subscription may be gone by now.
+        if !matches!(self.db.subscription(subscription.id), Ok(Some(_))) {
+            return;
+        }
         let seen = self.db.seen_keys(subscription.id).unwrap_or_default();
         let (positions, keys) = new_items(&list, &seen, subscription.skip_shorts);
         let queued = self.queue_items(&list, subscription, &positions, settings);
@@ -452,10 +460,7 @@ impl Subscriptions {
         } else {
             DownloadStatus::Paused
         };
-        for request in &requests {
-            self.queue.enqueue_with(request.clone(), created_at, status);
-        }
-        requests.len()
+        self.queue.enqueue_batch(requests, created_at, status).len()
     }
 
     /// Follow the list `template` names, with its options.

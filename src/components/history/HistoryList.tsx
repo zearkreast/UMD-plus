@@ -32,6 +32,8 @@ import type { AppErrorInfo, HistoryEntry, PlatformId } from '@/types';
 import { ClearHistoryModal } from './ClearHistoryModal';
 
 const PAGE_SIZE = 60;
+/** The most rows `list_history` returns at once. Keep in sync with commands.rs. */
+const MAX_ROWS = 500;
 
 /** Where a row's text starts: its padding, the 72px thumbnail, the gap. */
 const TEXT_INSET = IS_MOBILE ? 96 : 104;
@@ -127,34 +129,42 @@ export function HistoryList({
   const shownRef = useRef(0);
   shownRef.current = entries.length;
   const queryRef = useRef(listed);
+  // Only the latest read may land: a slower answer to an older search or
+  // filter would otherwise replace the newer one.
+  const requestRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    const request = ++requestRef.current;
     setLoading(true);
     // A new search starts from its first page; the same one keeps its length.
     const sameQuery = queryRef.current === listed;
     queryRef.current = listed;
-    const limit = sameQuery ? Math.max(PAGE_SIZE, shownRef.current) : PAGE_SIZE;
+    const limit = sameQuery ? Math.min(MAX_ROWS, Math.max(PAGE_SIZE, shownRef.current)) : PAGE_SIZE;
     try {
       const [rows, count] = await Promise.all([
         ipc.listHistory(debouncedQuery || undefined, limit, 0, filter),
         ipc.countHistory(),
       ]);
+      if (request !== requestRef.current) return;
       setEntries(rows);
       setTotal(count);
       // Read with the list, so a site's first download turns up among them.
       void ipc.historyPlatforms().then(setPlatforms, () => {});
       setHasMore(rows.length === limit);
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   }, [debouncedQuery, filter, listed]);
 
   // The history used to stop at its first sixty rows, with nothing to say
   // there were more: older downloads could be found only by searching.
   const loadMore = async () => {
+    if (loadingMore) return;
+    const request = ++requestRef.current;
     setLoadingMore(true);
     try {
       const rows = await ipc.listHistory(debouncedQuery || undefined, PAGE_SIZE, entries.length, filter);
+      if (request !== requestRef.current) return;
       setEntries((current) => {
         const known = new Set(current.map((row) => row.id));
         return [...current, ...rows.filter((row) => !known.has(row.id))];

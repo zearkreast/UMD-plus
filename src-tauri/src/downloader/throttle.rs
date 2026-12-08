@@ -23,6 +23,8 @@ pub struct Throttle {
     /// Bytes a second. Zero is no limit.
     rate: AtomicU64,
     next: Mutex<Instant>,
+    /// Bumped by `set`, so a wait booked under the old limit ends.
+    generation: AtomicU64,
 }
 
 impl Throttle {
@@ -30,6 +32,7 @@ impl Throttle {
         Self {
             rate: AtomicU64::new(bytes_per_sec),
             next: Mutex::new(Instant::now()),
+            generation: AtomicU64::new(0),
         }
     }
 
@@ -37,6 +40,7 @@ impl Throttle {
     pub fn set(&self, bytes_per_sec: u64) {
         self.rate.store(bytes_per_sec, Ordering::Relaxed);
         *self.next.lock().unwrap_or_else(|err| err.into_inner()) = Instant::now();
+        self.generation.fetch_add(1, Ordering::Relaxed);
     }
 
     /// Take `bytes` of the budget, and say how long they have to wait for it.
@@ -51,10 +55,15 @@ impl Throttle {
         next.saturating_duration_since(now)
     }
 
-    /// Wait out `bytes` of the budget. A pause or a cancel ends the wait.
+    /// Wait out `bytes` of the budget. A pause, a cancel or a new limit ends
+    /// the wait.
     pub async fn pace(&self, bytes: usize, control: &TaskControl) {
+        let generation = self.generation.load(Ordering::Relaxed);
         let mut left = self.book(bytes, Instant::now());
-        while !left.is_zero() && !control.interrupted() {
+        while !left.is_zero()
+            && !control.interrupted()
+            && self.generation.load(Ordering::Relaxed) == generation
+        {
             let step = left.min(WAIT_STEP);
             tokio::time::sleep(step).await;
             left -= step;
@@ -110,6 +119,19 @@ mod tests {
         control.pause();
         let started = Instant::now();
         throttle.pace(1 << 20, &control).await;
+        assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    #[tokio::test]
+    async fn lifting_the_limit_ends_the_wait() {
+        let throttle = std::sync::Arc::new(Throttle::new(1));
+        let lifter = std::sync::Arc::clone(&throttle);
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            lifter.set(0);
+        });
+        let started = Instant::now();
+        throttle.pace(1 << 20, &TaskControl::new()).await;
         assert!(started.elapsed() < Duration::from_secs(1));
     }
 }
