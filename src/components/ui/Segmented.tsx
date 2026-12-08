@@ -53,7 +53,7 @@ export function Segmented<T extends string>({
         aria-label={label}
         // The thumb's corner plus the 2px around it is the track's corner, so
         // the two curves share a centre whatever corner a style gives controls.
-        className="inline-flex w-full items-center rounded-[var(--radius-control)] bg-fill p-0.5"
+        className="segmented inline-flex w-full items-center rounded-[var(--radius-control)] bg-fill p-0.5"
       >
         {options.map((option) => {
           const selected = option.value === value;
@@ -69,7 +69,7 @@ export function Segmented<T extends string>({
                 onChange(option.value);
               }}
               className={cn(
-                'relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] font-medium',
+                'segmented-option relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] font-medium',
                 'transition-colors duration-150 ease-out-quint',
                 'disabled:pointer-events-none disabled:opacity-40',
                 IS_MOBILE
@@ -87,7 +87,7 @@ export function Segmented<T extends string>({
                   // The accent's own soft tint over the raised surface, as the
                   // phone's tab bar marks the screen that is showing.
                   className={cn(
-                    'absolute inset-0 rounded-[calc(var(--radius-control)-2px)] bg-surface',
+                    'segmented-thumb absolute inset-0 rounded-[calc(var(--radius-control)-2px)] bg-surface',
                     'shadow-[0_1px_2px_rgb(40_20_10/0.1),0_2px_8px_-2px_rgb(40_20_10/0.1)]',
                     'dark:bg-surface-active dark:shadow-[inset_0_1px_0_rgb(255_240_228/0.06),0_1px_3px_rgb(0_0_0/0.45)]',
                     'bg-[image:linear-gradient(var(--accent-soft),var(--accent-soft))]',

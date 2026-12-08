@@ -740,6 +740,29 @@
   --hyper-glass-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
+/* HyperOS's own tab row (Segmented.tsx): a capsule for each choice, apart
+   from one another, the chosen one filled with the accent. One UI and the
+   standard style keep the shared track. */
+:root[data-mobile="true"][data-ui-style="hyperOs"] .segmented {
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+:root[data-mobile="true"][data-ui-style="hyperOs"] .segmented-option {
+  border-radius: 9999px;
+  background-color: var(--fill);
+}
+:root[data-mobile="true"][data-ui-style="hyperOs"] .segmented-option[aria-checked="true"] {
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+:root[data-mobile="true"][data-ui-style="hyperOs"] .segmented-thumb {
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: none;
+}
+
 /* One UI — generous 26px borderless cards, pill controls, Samsung blue. */
 :root[data-mobile="true"][data-ui-style="oneUi"] {
   --bg: #f2f2f5;
