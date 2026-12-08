@@ -58,7 +58,7 @@ impl AccentColor {
 }
 
 /// The colours of the mark, in the app and, on Android, on the launcher, where
-/// each is an activity alias (`LAUNCHER_ALIASES` in BridgePlugin.kt).
+/// each is an activity alias (`LauncherIcons.kt`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AppIcon {
@@ -515,9 +515,9 @@ mod tests {
         .to_vec();
         ours.sort_unstable();
         assert_eq!(ours, names);
-        let kotlin = include_str!("../gen/android/app/src/main/java/io/universaldownloader/app/BridgePlugin.kt");
+        let kotlin = include_str!("../gen/android/app/src/main/java/io/universaldownloader/app/LauncherIcons.kt");
         for name in names {
-            assert!(kotlin.contains(&format!("\"{name}\"")), "{name} missing from LAUNCHER_ICONS");
+            assert!(kotlin.contains(&format!("\"{name}\"")), "{name} missing from LauncherIcons.ICONS");
         }
     }
 

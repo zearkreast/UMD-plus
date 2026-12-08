@@ -5,7 +5,6 @@ import android.app.Activity
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -133,6 +132,7 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
     override fun load(webView: WebView) {
         this.webView = webView
         MediaStreamClient.install(webView)
+        LauncherIcons.repair(activity)
         if ((activity as? MainActivity)?.hasUnconsumedIntent() != false) {
             receive(activity.intent)
         }
@@ -344,29 +344,7 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun setAppIcon(invoke: Invoke) {
         val args = invoke.parseArgs(AppIconArgs::class.java)
-        val icon = args.icon.takeIf { it in LAUNCHER_ICONS } ?: "default"
-        val target = launcherAlias(icon, args.black)
-        val pm = activity.packageManager
-        val pkg = activity.packageName
-        val targetComponent = ComponentName(pkg, target)
-        if (pm.getComponentEnabledSetting(targetComponent) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
-            invoke.resolve()
-            return
-        }
-        // Enable the new alias before disabling the rest so the launcher never sees zero entrypoints.
-        pm.setComponentEnabledSetting(
-            targetComponent,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP,
-        )
-        for (alias in LAUNCHER_ICONS.flatMap { listOf(launcherAlias(it, false), launcherAlias(it, true)) }) {
-            if (alias == target) continue
-            pm.setComponentEnabledSetting(
-                ComponentName(pkg, alias),
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP,
-            )
-        }
+        LauncherIcons.select(activity, args.icon, args.black)
         invoke.resolve()
     }
 
@@ -781,11 +759,5 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
          */
         private val MOVE_PACKAGES = listOf("io.universaldownloader.app", "app.umdplus")
 
-        // The icons of src/theme/colours.json, whose aliases
-        // scripts/generate/launcher-icons.mjs writes into the manifest.
-        private val LAUNCHER_ICONS = listOf("default", "blue", "emerald", "violet", "rose", "cyan", "graphite")
-
-        private fun launcherAlias(icon: String, black: Boolean): String =
-            "io.universaldownloader.app.Launcher" + icon.replaceFirstChar { it.uppercase() } + if (black) "Black" else ""
     }
 }

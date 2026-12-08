@@ -1,6 +1,6 @@
 // The Android launcher icons, one per colour of src/theme/colours.json on the
 // dark tile and on black, as vector drawables an activity alias points at
-// (see setAppIcon in BridgePlugin.kt).
+// (see LauncherIcons.kt).
 //
 // The mark is the geometry of src/components/layout/Logo.tsx, with the same
 // per-blade gradients, on the 108dp adaptive-icon canvas. Its disc spans 69%
