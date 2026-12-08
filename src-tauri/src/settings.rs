@@ -29,6 +29,8 @@ pub enum UiStyle {
     OneUi,
 }
 
+/// The interface's accent, in both themes. Each palette is in globals.css; the
+/// hex here is only what Android tints its notifications with.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AccentColor {
@@ -54,6 +56,8 @@ impl AccentColor {
     }
 }
 
+/// The colours of the mark, in the app and, on Android, on the launcher, where
+/// each is an activity alias (`LAUNCHER_ALIASES` in BridgePlugin.kt).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AppIcon {

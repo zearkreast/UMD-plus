@@ -119,6 +119,17 @@ handful of `IS_MOBILE` branches in the front end.
 - **Background.** A foreground service runs while anything is downloading or
   converting; without it Android freezes the app as soon as it leaves the
   screen. It stops when the queue is empty.
+- **Notifications.** `HyperIslandNotifications.kt` draws the ongoing one and
+  the one-off events (finished, failed, followed list) as an Android 16 Live
+  Update, and with the HyperOS style chosen also as a HyperIsland one, tinted
+  with the accent the settings carry. Pause, Resume and Cancel go through
+  `NotificationActionReceiver.kt` to a queue the Rust core reads from
+  (`listen_notification_actions` in `android.rs`), so they work with the
+  interface closed.
+- **App icon.** Each launcher icon is an `activity-alias` of `MainActivity`,
+  and choosing one enables its alias and disables the others. `MainActivity`
+  itself stays enabled: share intents, deep links and notification taps name
+  it directly.
 - **Interface.** A bottom tab bar replaces the sidebar, Back returns to Home,
   and links shared from other apps are analysed on arrival. Settings is a list
   of sections, each opening on its own page, with rows and controls sized for
@@ -305,7 +316,9 @@ APK signed with a different key cannot update an installed copy.
 
 Releases are built and published by GitHub Actions, for Windows, Android and
 Arch Linux at once. See [RELEASING.md](RELEASING.md) for how to run
-it and which secrets it needs.
+it and which secrets it needs. Every pull request is built the same way, for
+all three, by `.github/workflows/build.yml`, which publishes nothing and signs
+nothing; it is the only place the Android code is compiled before a release.
 
 There is no JavaScript linter configured. `typescript-eslint` does not yet
 support TypeScript 7, and forcing it past its peer range would leave a parser
@@ -381,7 +394,10 @@ python scripts/generate/licenses.py           # third-party licence list for Abo
 The mark is an eight-blade aperture with a plus in its opening and nothing
 else: no tile, no plate, no backing. It is the same shape in three hands — `scripts/generate/icon.py`,
 `src/components/layout/Logo.tsx` and `scripts/extension/make-icons.mjs` — which
-have to be changed together.
+have to be changed together. `Logo.tsx` also draws it in the colours of the
+app icon setting, and the launcher's variants are vector drawables in
+`gen/android/app/src/main/res/drawable` with the same proportions; a change to
+the shape reaches those too.
 
 The Tauri CLI is pointed at `app-icon.json` rather than straight at a PNG for
 two reasons. A bare-PNG run writes its own default background into

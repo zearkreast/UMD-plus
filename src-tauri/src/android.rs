@@ -335,6 +335,8 @@ struct BackgroundWork {
     accent_color: String,
 }
 
+/// What the ongoing notification shows. Compared whole, so a tick that changes
+/// none of it wakes nothing.
 #[derive(Clone, PartialEq, Eq, Default)]
 struct WorkSnapshot {
     downloads: u32,
@@ -487,6 +489,8 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
     });
 }
 
+/// Pause, Resume and Cancel pressed on a notification. The plugin holds each
+/// press until it is asked, so the buttons work with the interface closed.
 fn listen_notification_actions(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -569,6 +573,8 @@ fn listen_notification_actions(app: &AppHandle) {
     });
 }
 
+/// A one-off notification -- finished, failed, found -- drawn by the plugin as
+/// a Live Update or a HyperIsland one, as the settings ask.
 pub fn notify_event(
     app: &AppHandle,
     settings: &crate::settings::Settings,
@@ -905,6 +911,7 @@ struct AppIconArgs {
     icon: String,
 }
 
+/// Switch the launcher icon by enabling one activity alias.
 pub async fn set_app_icon(app: AppHandle, icon: crate::settings::AppIcon) -> AppResult<()> {
     blocking(app, move |bridge| {
         bridge.call::<serde_json::Value>(
