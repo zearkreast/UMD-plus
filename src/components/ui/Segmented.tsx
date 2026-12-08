@@ -20,6 +20,12 @@ interface SegmentedProps<T extends string> {
   label?: string;
   size?: 'sm' | 'md';
   className?: string;
+  /**
+   * Names the thumb across two copies of the control, so that when one
+   * screen hands over to another that carries the same switch the thumb
+   * glides from the old choice to the new instead of appearing there.
+   */
+  thumbId?: string;
 }
 
 /**
@@ -34,8 +40,10 @@ export function Segmented<T extends string>({
   label,
   size = 'md',
   className,
+  thumbId,
 }: SegmentedProps<T>) {
-  const layoutId = useId();
+  const ownId = useId();
+  const layoutId = thumbId ?? ownId;
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
@@ -43,8 +51,9 @@ export function Segmented<T extends string>({
       <div
         role="radiogroup"
         aria-label={label}
-        // The thumb's corner plus the 2px around it is the track's corner.
-        className="inline-flex w-full items-center rounded-[var(--radius-control)] bg-fill p-0.5"
+        // The thumb's corner plus the 2px around it is the track's corner, so
+        // the two curves share a centre whatever corner a style gives controls.
+        className="segmented inline-flex w-full items-center rounded-[var(--radius-control)] bg-fill p-0.5"
       >
         {options.map((option) => {
           const selected = option.value === value;
@@ -60,7 +69,7 @@ export function Segmented<T extends string>({
                 onChange(option.value);
               }}
               className={cn(
-                'relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] font-medium',
+                'segmented-option relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] font-medium',
                 'transition-colors duration-150 ease-out-quint',
                 'disabled:pointer-events-none disabled:opacity-40',
                 IS_MOBILE
@@ -68,32 +77,26 @@ export function Segmented<T extends string>({
                   : size === 'sm'
                     ? 'h-7 px-2 text-[12.5px]'
                     : 'h-8 px-3 text-[13px]',
-                selected ? 'text-fg' : 'text-fg-muted hover:text-fg',
+                selected ? 'text-accent' : 'text-fg-muted hover:text-fg',
               )}
             >
               {selected && (
                 <motion.span
                   layoutId={layoutId}
                   transition={SPRING.glide}
+                  // The accent's own soft tint over the raised surface, as the
+                  // phone's tab bar marks the screen that is showing.
                   className={cn(
-                    'absolute inset-0 rounded-[8px] bg-surface',
+                    'segmented-thumb absolute inset-0 rounded-[calc(var(--radius-control)-2px)] bg-surface',
                     'shadow-[0_1px_2px_rgb(40_20_10/0.1),0_2px_8px_-2px_rgb(40_20_10/0.1)]',
                     'dark:bg-surface-active dark:shadow-[inset_0_1px_0_rgb(255_240_228/0.06),0_1px_3px_rgb(0_0_0/0.45)]',
+                    'bg-[image:linear-gradient(var(--accent-soft),var(--accent-soft))]',
                   )}
                 />
               )}
               <span className="relative z-10 flex items-center gap-1.5">
-                {/* The chosen side's icon takes the accent, as a selected
-                    place does in the sidebar. */}
                 {option.icon && (
-                  <span
-                    className={cn(
-                      'flex transition-colors duration-150 ease-out-quint',
-                      selected && 'text-accent',
-                    )}
-                  >
-                    {option.icon}
-                  </span>
+                  <span className="flex">{option.icon}</span>
                 )}
                 {option.label}
               </span>

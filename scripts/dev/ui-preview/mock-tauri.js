@@ -113,6 +113,13 @@
       ? params.get('style')
       : 'standard',
     uiStyleBrandAccent: params.has('brandAccent'),
+    accentColor: ['orange', 'blue', 'emerald', 'violet', 'rose', 'cyan', 'gray'].includes(params.get('accent'))
+      ? params.get('accent')
+      : 'orange',
+    appIcon: ['default', 'blue', 'emerald', 'violet', 'rose', 'cyan', 'graphite'].includes(params.get('icon'))
+      ? params.get('icon')
+      : 'default',
+    appIconBlack: params.has('iconBlack'),
     amoledDark: params.has('amoled'),
     lowResourceMode: false,
     hardwareAcceleration: true,

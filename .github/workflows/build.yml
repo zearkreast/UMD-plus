@@ -1,0 +1,229 @@
+# Builds UMD+ for Windows, Android and Arch Linux the way release.yml does,
+# and publishes nothing: no tag, no release. It is how a change is known to
+# compile everywhere before it is merged -- the Android code (android.rs and
+# the Kotlin plugin) builds nowhere else but on a phone toolchain most machines
+# do not have.
+#
+# Each build is kept as an artifact for a week, to try the change; the APKs
+# are signed with the release key, so they install over the app already on a
+# phone. A pull request from a fork gets no secrets: it is built unsigned, as a
+# check that it compiles, and leaves no artifacts.
+
+name: Build
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request makes the older run worthless.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  NODE_VERSION: 22
+  # Run by hand, or a pull request from a branch of this repository.
+  OWN: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Type-check and build the interface
+        run: npm run build
+      - name: Interface tests
+        run: npm run test:web
+      - name: Extension tests
+        run: npm run test:extension
+
+  windows:
+    name: Windows (x64)
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: windows
+      - run: npm ci
+      - name: Rust tests
+        run: npm run test:rust
+      - name: Build the installer
+        run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v7
+        if: env.OWN == 'true'
+        with:
+          name: windows
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android (arm64, armv7, x86_64)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v4
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r29
+          add-to-path: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: android
+      - run: npm ci
+
+      # As in release.yml, which explains the keystore formats and the
+      # optional alias and key password.
+      - name: Put the signing key in place
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::notice::No signing key here; the APKs are built unsigned and not uploaded."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          keystore="$RUNNER_TEMP/release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 --decode > "$keystore"
+          if ! keytool -list -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD > /dev/null 2>&1; then
+            echo "::error::The keystore does not open with ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          alias="$ANDROID_KEY_ALIAS"
+          if [ -z "$alias" ]; then
+            alias=$(keytool -list -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+              | awk -F', ' '/PrivateKeyEntry/ {print $1}')
+            if [ "$(printf '%s' "$alias" | grep -c .)" != 1 ]; then
+              echo "::error::The keystore holds more than one key, or none. Set ANDROID_KEY_ALIAS."
+              exit 1
+            fi
+          fi
+          escape() { printf '%s' "${1//\\/\\\\}"; }
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$(escape "$ANDROID_KEYSTORE_PASSWORD")"
+            echo "keyAlias=$(escape "$alias")"
+            echo "keyPassword=$(escape "${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}")"
+          } > src-tauri/gen/android/keystore.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      # The wrapper was committed from Windows without its executable bit.
+      - name: Build the APKs
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          chmod +x src-tauri/gen/android/gradlew
+          npm run android:build
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" src-tauri/gen/android/keystore.properties
+
+      - name: Name them as the updater looks for them
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          apk=src-tauri/gen/android/app/build/outputs/apk
+          mkdir -p out
+          for pair in arm64:arm64 arm:armv7 x86_64:x86_64; do
+            flavour=${pair%%:*}
+            file="$apk/$flavour/release/app-$flavour-release.apk"
+            if [ ! -f "$file" ]; then
+              echo "::error::$file was not built signed."
+              find "$apk" -name '*.apk'
+              exit 1
+            fi
+            cp "$file" "out/UMD-Plus_android_${pair##*:}.apk"
+          done
+          ls -l out
+
+      - uses: actions/upload-artifact@v7
+        if: steps.signing.outputs.signed == 'true'
+        with:
+          name: android
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  arch:
+    name: Arch Linux (CachyOS)
+    needs: check
+    runs-on: ubuntu-latest
+    container: ghcr.io/archlinux/archlinux:base-devel
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # git before the checkout, or it falls back to a tarball and the build
+      # cannot record its commit.
+      - name: Install the build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            git nodejs npm rust \
+            webkit2gtk-4.1 gtk3 libayatana-appindicator librsvg openssl xdotool
+      - uses: actions/checkout@v7
+      - name: Let git read the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: arch
+      - run: npm ci
+      - name: Build
+        run: npx tauri build --bundles deb
+
+      # As in release.yml: makepkg refuses to run as root.
+      - name: Package for pacman
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          pkgver="${version}.r${GITHUB_RUN_NUMBER}.g${GITHUB_SHA::7}"
+          cp src-tauri/target/release/bundle/deb/*.deb packaging/arch/
+          sed -i "s/^pkgver=.*/pkgver=${pkgver}/" packaging/arch/PKGBUILD
+          useradd --create-home builder
+          chown -R builder: packaging/arch
+          su builder -c "cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --force --nodeps --noconfirm"
+          mkdir -p out
+          cp packaging/arch/umd-plus-*.pkg.tar.zst out/UMD-Plus_x86_64.pkg.tar.zst
+
+      - uses: actions/upload-artifact@v7
+        if: env.OWN == 'true'
+        with:
+          name: arch
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7

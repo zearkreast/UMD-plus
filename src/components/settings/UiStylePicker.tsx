@@ -25,11 +25,10 @@ const OPTIONS: StyleOption[] = [
 
 interface UiStylePickerProps {
   value: UiStyle;
-  brandAccent: boolean;
   onChange: (style: UiStyle) => void;
 }
 
-export function UiStylePicker({ value, brandAccent, onChange }: UiStylePickerProps) {
+export function UiStylePicker({ value, onChange }: UiStylePickerProps) {
   const { t } = useTranslation();
   const [hint, setHint] = useState<DeviceUiHint | null>(null);
   const [dismissed, setDismissed] = useState(
@@ -125,7 +124,7 @@ export function UiStylePicker({ value, brandAccent, onChange }: UiStylePickerPro
                   : 'border-[var(--border)] bg-surface-sunken/60 active:bg-surface-active',
               )}
             >
-              <StylePreview style={option.id} brandAccent={brandAccent} />
+              <StylePreview style={option.id} />
               <span className="flex items-center gap-1 text-[12.5px] font-semibold text-fg">
                 {selected && <Check size={13} className="text-accent" />}
                 {t(option.label)}
@@ -142,13 +141,8 @@ export function UiStylePicker({ value, brandAccent, onChange }: UiStylePickerPro
   );
 }
 
-function StylePreview({ style, brandAccent }: { style: UiStyle; brandAccent: boolean }) {
-  const accentBg =
-    style === 'standard' || brandAccent
-      ? 'bg-[#ff7a3d]'
-      : style === 'hyperOs'
-        ? 'bg-[#2b9bff]'
-        : 'bg-[#0381fe]';
+function StylePreview({ style }: { style: UiStyle }) {
+  const accentBg = 'bg-accent';
 
   if (style === 'hyperOs') {
     return (

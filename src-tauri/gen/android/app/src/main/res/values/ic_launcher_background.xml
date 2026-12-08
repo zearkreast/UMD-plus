@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/generate/launcher-icons.mjs from src/theme/colours.json. -->
 <resources>
   <color name="ic_launcher_background">#1D1B23</color>
+  <color name="ic_launcher_tile">#1D1B23</color>
+  <color name="ic_launcher_tile_black">#000000</color>
 </resources>

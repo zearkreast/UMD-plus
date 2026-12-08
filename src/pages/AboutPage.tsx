@@ -58,7 +58,7 @@ export function AboutPage({
           <div className={cn('relative overflow-hidden px-5', IS_MOBILE ? 'py-5' : 'py-6')}>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -left-16 -top-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(255_122_61/0.22),rgb(255_168_56/0.08)_60%,transparent)]"
+              className="pointer-events-none absolute -left-16 -top-24 size-72 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--brand-ember)_22%,transparent),color-mix(in_srgb,var(--brand-amber)_8%,transparent)_60%,transparent)]"
             />
             <div className="relative flex items-center gap-4">
               <Logo

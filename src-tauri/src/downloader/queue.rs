@@ -836,7 +836,17 @@ impl QueueManager {
         self.emit_changed();
     }
 
-    fn on_progress(self: &Arc<Self>, id: &str, progress: DownloadProgress) {
+    fn on_progress(self: &Arc<Self>, id: &str, mut progress: DownloadProgress) {
+        if let Some((title, thumbnail)) = progress.named.take() {
+            self.update_task(id, |task| {
+                if !title.trim().is_empty() {
+                    task.title = title;
+                }
+                task.thumbnail_url = thumbnail.or_else(|| task.thumbnail_url.take());
+            });
+            self.emit_changed();
+            return;
+        }
         let updated = self.update_task(id, |task| {
             if task.status == DownloadStatus::Preparing || task.status == DownloadStatus::Downloading
             {

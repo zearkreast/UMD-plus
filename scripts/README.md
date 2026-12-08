@@ -18,6 +18,7 @@ repository root.
 | `extension/store-assets.mjs` | The store listing's screenshots | `node scripts/extension/store-assets.mjs` |
 | `generate/` | Files that are generated but committed | |
 | `generate/icon.py` | The mark at every size the app, the README and Android use | `python scripts/generate/icon.py` |
+| `generate/launcher-icons.mjs` | Android's launcher icons, one per colour in `src/theme/colours.json` on the dark tile and on black, and their aliases in the manifest | `node scripts/generate/launcher-icons.mjs` |
 | `generate/licenses.py` | The third-party licence list shown in About | `python scripts/generate/licenses.py` |
 | `generate/readme-assets.mjs` | Theme-aware SVG hero banners and download buttons for README and releases | `node scripts/generate/readme-assets.mjs` |
 | `generate/readme-screens.mjs` | English and Turkish v3.3.7 UI screenshots from `dist/` + `mock-tauri.js` | `node scripts/generate/readme-screens.mjs` |

@@ -1,7 +1,9 @@
+import { Segmented } from './Segmented';
+
 /**
- * Two screens that share one entry in the navigation, named together as the
- * page's title: the one showing in full colour, the other faint and a press
- * away. Edit with Convert, History with Downloads.
+ * Screens that share one entry in the desktop's navigation -- Edit with
+ * Convert; Running, History and Subscriptions -- switched between by the same
+ * pills as any other choice, in the page title's place.
  */
 export function TitleTabs<T extends string>({
   value,
@@ -13,21 +15,8 @@ export function TitleTabs<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <span className="flex items-baseline gap-5">
-      {options.map((option) =>
-        option.value === value ? (
-          <span key={option.value}>{option.label}</span>
-        ) : (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => onChange(option.value)}
-            className="rounded-md text-fg-faint transition-colors duration-150 ease-out-quint hover:text-fg-muted"
-          >
-            {option.label}
-          </button>
-        ),
-      )}
+    <span className="block text-[13px] font-normal tracking-normal">
+      <Segmented value={value} options={options} onChange={onChange} className="w-max min-w-[260px]" />
     </span>
   );
 }

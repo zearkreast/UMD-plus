@@ -40,7 +40,7 @@
      gradient on the headline, the glow behind the mark, a filling bar. */
   --brand-amber: #ffa838;
   --brand-ember: #ff4e2c;
-  --brand-gradient: linear-gradient(135deg, var(--brand-amber) 0%, #ff7a3d 52%, var(--brand-ember) 100%);
+  --brand-gradient: linear-gradient(135deg, var(--brand-amber) 0%, color-mix(in srgb, var(--brand-amber), var(--brand-ember)) 52%, var(--brand-ember) 100%);
   /* A filling bar runs the other way round: it starts hot and lightens as it
      goes, so the leading edge is the brightest point. */
   --brand-bar: linear-gradient(90deg, #ff5a2e 0%, #ff7f3f 55%, #ffad45 100%);
@@ -557,6 +557,18 @@
 }
 
 /* The light behind a large loading mark, breathing slowly while it turns. */
+/* The backdrop's two lights drifting past each other (Background.tsx). */
+@keyframes ud-drift-a {
+  0% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  50% { transform: translate3d(5%, 4%, 0) scale(1.08); }
+  100% { transform: translate3d(-2%, 6%, 0) scale(0.96); }
+}
+@keyframes ud-drift-b {
+  0% { transform: translate3d(4%, 3%, 0) scale(1.04); }
+  50% { transform: translate3d(-6%, -2%, 0) scale(0.95); }
+  100% { transform: translate3d(3%, -5%, 0) scale(1.06); }
+}
+
 @keyframes ud-glow {
   0%,
   100% {
@@ -728,6 +740,29 @@
   --hyper-glass-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
+/* HyperOS's own tab row (Segmented.tsx): a capsule for each choice, apart
+   from one another, the chosen one filled with the accent. One UI and the
+   standard style keep the shared track. */
+:root[data-mobile="true"][data-ui-style="hyperOs"] .segmented {
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+:root[data-mobile="true"][data-ui-style="hyperOs"] .segmented-option {
+  border-radius: 9999px;
+  background-color: var(--fill);
+}
+:root[data-mobile="true"][data-ui-style="hyperOs"] .segmented-option[aria-checked="true"] {
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+:root[data-mobile="true"][data-ui-style="hyperOs"] .segmented-thumb {
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: none;
+}
+
 /* One UI — generous 26px borderless cards, pill controls, Samsung blue. */
 :root[data-mobile="true"][data-ui-style="oneUi"] {
   --bg: #f2f2f5;
@@ -792,23 +827,179 @@
   --accent-glow: rgb(62 145 255 / 0.36);
 }
 
-/* Keep UMD+ amber/ember accent while preserving the chosen style's geometry & surfaces. */
-:root[data-mobile="true"][data-brand-accent="true"] {
+/* User-selected accent palettes across desktop, mobile and all UI styles.
+   Higher specificity than style blocks so the chosen accent always wins. */
+:root[data-accent="orange"],
+:root[data-mobile="true"][data-ui-style][data-accent="orange"] {
   --accent: #b23c0b;
   --accent-hover: #983309;
   --accent-fg: #ffffff;
   --accent-soft: rgb(178 60 11 / 0.1);
   --accent-gradient: linear-gradient(135deg, #c44c0c 0%, #a9380a 100%);
   --accent-glow: rgb(196 76 12 / 0.38);
+  --brand-text: linear-gradient(120deg, #e0560f 0%, #b23c0b 100%);
+  --brand-bar: linear-gradient(90deg, #ff5a2e 0%, #ff7f3f 55%, #ffad45 100%);
 }
-
-:root.dark[data-mobile="true"][data-brand-accent="true"] {
+:root.dark[data-accent="orange"],
+:root.dark[data-mobile="true"][data-ui-style][data-accent="orange"] {
   --accent: #ff8a4c;
   --accent-hover: #ff9d69;
   --accent-fg: #1d0e05;
   --accent-soft: rgb(255 138 76 / 0.14);
   --accent-gradient: linear-gradient(135deg, #ffa346 0%, #ff6a3d 100%);
   --accent-glow: rgb(255 106 61 / 0.45);
+  --brand-text: linear-gradient(120deg, #ffb457 0%, #ff6a3d 100%);
+  --brand-bar: linear-gradient(90deg, #ff5a2e 0%, #ff7f3f 55%, #ffad45 100%);
+}
+
+:root[data-accent="blue"],
+:root[data-mobile="true"][data-ui-style][data-accent="blue"] {
+  --accent: #0060cc;
+  --accent-hover: #004ea8;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(0 96 204 / 0.12);
+  --accent-gradient: linear-gradient(135deg, #1a7fff 0%, #0060cc 100%);
+  --accent-glow: rgb(0 96 204 / 0.34);
+  --brand-text: linear-gradient(120deg, #1a7fff 0%, #0060cc 100%);
+  --brand-bar: linear-gradient(90deg, #0060cc 0%, #0d84ff 55%, #52aaff 100%);
+  --brand-amber: #5eb3ff;
+  --brand-ember: #1d87ff;
+}
+:root.dark[data-accent="blue"],
+:root.dark[data-mobile="true"][data-ui-style][data-accent="blue"] {
+  --accent: #4da6ff;
+  --accent-hover: #6cb8ff;
+  --accent-fg: #071729;
+  --accent-soft: rgb(77 166 255 / 0.16);
+  --accent-gradient: linear-gradient(135deg, #5eb3ff 0%, #1d87ff 100%);
+  --accent-glow: rgb(59 158 255 / 0.42);
+  --brand-text: linear-gradient(120deg, #74bfff 0%, #2b92ff 100%);
+  --brand-bar: linear-gradient(90deg, #1d87ff 0%, #4da6ff 55%, #5eb3ff 100%);
+}
+
+:root[data-accent="emerald"],
+:root[data-mobile="true"][data-ui-style][data-accent="emerald"] {
+  --accent: #0e7046;
+  --accent-hover: #0b5c39;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(14 112 70 / 0.12);
+  --accent-gradient: linear-gradient(135deg, #16935d 0%, #0e7046 100%);
+  --accent-glow: rgb(14 112 70 / 0.32);
+  --brand-text: linear-gradient(120deg, #16935d 0%, #0e7046 100%);
+  --brand-bar: linear-gradient(90deg, #0e7046 0%, #1fa855 55%, #4ade80 100%);
+  --brand-amber: #4ade80;
+  --brand-ember: #10b981;
+}
+:root.dark[data-accent="emerald"],
+:root.dark[data-mobile="true"][data-ui-style][data-accent="emerald"] {
+  --accent: #34d399;
+  --accent-hover: #52e0ad;
+  --accent-fg: #051d14;
+  --accent-soft: rgb(52 211 153 / 0.15);
+  --accent-gradient: linear-gradient(135deg, #4ade80 0%, #10b981 100%);
+  --accent-glow: rgb(52 211 153 / 0.38);
+  --brand-text: linear-gradient(120deg, #6ee7b7 0%, #30d158 100%);
+  --brand-bar: linear-gradient(90deg, #10b981 0%, #34d399 55%, #4ade80 100%);
+}
+
+:root[data-accent="violet"],
+:root[data-mobile="true"][data-ui-style][data-accent="violet"] {
+  --accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(109 40 217 / 0.12);
+  --accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+  --accent-glow: rgb(109 40 217 / 0.34);
+  --brand-text: linear-gradient(120deg, #8b5cf6 0%, #6d28d9 100%);
+  --brand-bar: linear-gradient(90deg, #6d28d9 0%, #8b5cf6 55%, #c4b5fd 100%);
+  --brand-amber: #b89eff;
+  --brand-ember: #8b5cf6;
+}
+:root.dark[data-accent="violet"],
+:root.dark[data-mobile="true"][data-ui-style][data-accent="violet"] {
+  --accent: #a78bfa;
+  --accent-hover: #b8a0fc;
+  --accent-fg: #170b2b;
+  --accent-soft: rgb(167 139 250 / 0.16);
+  --accent-gradient: linear-gradient(135deg, #b89eff 0%, #8b5cf6 100%);
+  --accent-glow: rgb(139 92 246 / 0.42);
+  --brand-text: linear-gradient(120deg, #c4b5fd 0%, #9f75ff 100%);
+  --brand-bar: linear-gradient(90deg, #8b5cf6 0%, #a78bfa 55%, #b89eff 100%);
+}
+
+:root[data-accent="rose"],
+:root[data-mobile="true"][data-ui-style][data-accent="rose"] {
+  --accent: #be123c;
+  --accent-hover: #9f1239;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(190 18 60 / 0.11);
+  --accent-gradient: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  --accent-glow: rgb(190 18 60 / 0.34);
+  --brand-text: linear-gradient(120deg, #e11d48 0%, #be123c 100%);
+  --brand-bar: linear-gradient(90deg, #be123c 0%, #f43f5e 55%, #fda4af 100%);
+  --brand-amber: #fda4af;
+  --brand-ember: #f43f5e;
+}
+:root.dark[data-accent="rose"],
+:root.dark[data-mobile="true"][data-ui-style][data-accent="rose"] {
+  --accent: #fb7185;
+  --accent-hover: #fc8b9b;
+  --accent-fg: #29070f;
+  --accent-soft: rgb(251 113 133 / 0.16);
+  --accent-gradient: linear-gradient(135deg, #fda4af 0%, #f43f5e 100%);
+  --accent-glow: rgb(244 63 94 / 0.4);
+  --brand-text: linear-gradient(120deg, #fda4af 0%, #fb7185 100%);
+  --brand-bar: linear-gradient(90deg, #f43f5e 0%, #fb7185 55%, #fda4af 100%);
+}
+
+:root[data-accent="cyan"],
+:root[data-mobile="true"][data-ui-style][data-accent="cyan"] {
+  --accent: #0e7490;
+  --accent-hover: #155e75;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(14 116 144 / 0.12);
+  --accent-gradient: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+  --accent-glow: rgb(14 116 144 / 0.34);
+  --brand-text: linear-gradient(120deg, #0891b2 0%, #0e7490 100%);
+  --brand-bar: linear-gradient(90deg, #0e7490 0%, #06b6d4 55%, #67e8f9 100%);
+  --brand-amber: #67e8f9;
+  --brand-ember: #06b6d4;
+}
+:root.dark[data-accent="cyan"],
+:root.dark[data-mobile="true"][data-ui-style][data-accent="cyan"] {
+  --accent: #22d3ee;
+  --accent-hover: #47def4;
+  --accent-fg: #051d24;
+  --accent-soft: rgb(34 211 238 / 0.15);
+  --accent-gradient: linear-gradient(135deg, #67e8f9 0%, #06b6d4 100%);
+  --accent-glow: rgb(6 182 212 / 0.38);
+  --brand-text: linear-gradient(120deg, #67e8f9 0%, #22d3ee 100%);
+  --brand-bar: linear-gradient(90deg, #06b6d4 0%, #22d3ee 55%, #67e8f9 100%);
+}
+
+:root[data-accent="gray"],
+:root[data-mobile="true"][data-ui-style][data-accent="gray"] {
+  --accent: #52525b;
+  --accent-hover: #3f3f46;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(82 82 91 / 0.12);
+  --accent-gradient: linear-gradient(135deg, #71717a 0%, #52525b 100%);
+  --accent-glow: rgb(82 82 91 / 0.3);
+  --brand-text: linear-gradient(120deg, #71717a 0%, #52525b 100%);
+  --brand-bar: linear-gradient(90deg, #52525b 0%, #71717a 55%, #a1a1aa 100%);
+  --brand-amber: #d4d4d8;
+  --brand-ember: #71717a;
+}
+:root.dark[data-accent="gray"],
+:root.dark[data-mobile="true"][data-ui-style][data-accent="gray"] {
+  --accent: #a1a1aa;
+  --accent-hover: #b4b4bb;
+  --accent-fg: #18181b;
+  --accent-soft: rgb(161 161 170 / 0.15);
+  --accent-gradient: linear-gradient(135deg, #d4d4d8 0%, #a1a1aa 100%);
+  --accent-glow: rgb(161 161 170 / 0.3);
+  --brand-text: linear-gradient(120deg, #e4e4e7 0%, #a1a1aa 100%);
+  --brand-bar: linear-gradient(90deg, #71717a 0%, #a1a1aa 55%, #d4d4d8 100%);
 }
 
 /* Pure black AMOLED dark mode, available across every Android UI style. */

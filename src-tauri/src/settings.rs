@@ -29,6 +29,65 @@ pub enum UiStyle {
     OneUi,
 }
 
+/// The interface's accent, in both themes. The palettes are in globals.css;
+/// the hex here, what Android tints notifications with, is the dark-theme
+/// accent of src/theme/colours.json, which a test holds it to.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AccentColor {
+    #[default]
+    Orange,
+    Blue,
+    Emerald,
+    Violet,
+    Rose,
+    Cyan,
+    Gray,
+}
+
+impl AccentColor {
+    pub fn hex(self) -> &'static str {
+        match self {
+            Self::Orange => "#FF8A4C",
+            Self::Blue => "#4DA6FF",
+            Self::Emerald => "#34D399",
+            Self::Violet => "#A78BFA",
+            Self::Rose => "#FB7185",
+            Self::Cyan => "#22D3EE",
+            Self::Gray => "#A1A1AA",
+        }
+    }
+}
+
+/// The colours of the mark, in the app and, on Android, on the launcher, where
+/// each is an activity alias (`LauncherIcons.kt`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AppIcon {
+    #[default]
+    Default,
+    Blue,
+    Emerald,
+    Violet,
+    Rose,
+    Cyan,
+    Graphite,
+}
+
+impl AppIcon {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Blue => "blue",
+            Self::Emerald => "emerald",
+            Self::Violet => "violet",
+            Self::Rose => "rose",
+            Self::Cyan => "cyan",
+            Self::Graphite => "graphite",
+        }
+    }
+}
+
 /// Where a song's lyrics go.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -187,6 +246,13 @@ pub struct Settings {
     #[serde(default)]
     pub ui_style_brand_accent: bool,
     #[serde(default)]
+    pub accent_color: AccentColor,
+    #[serde(default)]
+    pub app_icon: AppIcon,
+    /// The launcher icon on pure black rather than the dark tile.
+    #[serde(default)]
+    pub app_icon_black: bool,
+    #[serde(default)]
     pub amoled_dark: bool,
 
     // Performance
@@ -283,6 +349,9 @@ impl Default for Settings {
             show_animated_background: true,
             ui_style: UiStyle::Standard,
             ui_style_brand_accent: false,
+            accent_color: AccentColor::Orange,
+            app_icon: AppIcon::Default,
+            app_icon_black: false,
             amoled_dark: false,
 
             low_resource_mode: false,
@@ -410,6 +479,95 @@ mod tests {
     use super::*;
 
     #[test]
+    fn notification_tints_are_the_accents_of_the_colour_table() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../../src/theme/colours.json")).unwrap();
+        for accent in [
+            AccentColor::Orange,
+            AccentColor::Blue,
+            AccentColor::Emerald,
+            AccentColor::Violet,
+            AccentColor::Rose,
+            AccentColor::Cyan,
+            AccentColor::Gray,
+        ] {
+            let name = serde_json::to_value(accent).unwrap();
+            let name = name.as_str().unwrap();
+            assert_eq!(table["accents"][name]["accent"].as_str(), Some(accent.hex()), "{name}");
+        }
+    }
+
+    /// Every app icon has its colours in the table, and the Kotlin side that
+    /// switches the launcher knows it.
+    #[test]
+    fn every_app_icon_is_in_the_colour_table_and_on_the_launcher() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../../src/theme/colours.json")).unwrap();
+        let mut names: Vec<&str> = table["icons"].as_object().unwrap().keys().map(String::as_str).collect();
+        names.sort_unstable();
+        let mut ours: Vec<&str> = [
+            AppIcon::Default,
+            AppIcon::Blue,
+            AppIcon::Emerald,
+            AppIcon::Violet,
+            AppIcon::Rose,
+            AppIcon::Cyan,
+            AppIcon::Graphite,
+        ]
+        .map(AppIcon::as_str)
+        .to_vec();
+        ours.sort_unstable();
+        assert_eq!(ours, names);
+        let kotlin = include_str!("../gen/android/app/src/main/java/io/universaldownloader/app/LauncherIcons.kt");
+        for name in names {
+            assert!(kotlin.contains(&format!("\"{name}\"")), "{name} missing from LauncherIcons.ICONS");
+        }
+    }
+
+    /// The interface paints the same accent: each dark-theme block in
+    /// globals.css carries the table's accent and the ink drawn on it.
+    #[test]
+    fn the_dark_theme_paints_the_accents_of_the_colour_table() {
+        let css = include_str!("../../src/styles/globals.css");
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../../src/theme/colours.json")).unwrap();
+        for (name, colours) in table["accents"].as_object().unwrap() {
+            let selector = format!(":root.dark[data-accent=\"{name}\"]");
+            let start = css.find(&selector).unwrap_or_else(|| panic!("{name}: no dark block"));
+            let open = start + css[start..].find('{').unwrap();
+            let block = &css[open..open + css[open..].find('}').unwrap()];
+            let value = |token: &str| {
+                let at = block.find(&format!("{token}:")).unwrap_or_else(|| panic!("{name}: no {token}"));
+                block[at + token.len() + 1..].trim_start()[..7].to_ascii_uppercase()
+            };
+            assert_eq!(value("--accent"), colours["accent"].as_str().unwrap(), "{name}");
+            assert_eq!(value("--accent-fg"), colours["ink"].as_str().unwrap(), "{name}");
+        }
+    }
+
+    /// The glows behind the mark are drawn from `--brand-ember` and
+    /// `--brand-amber`, so they have to be the mark's own two colours or the
+    /// mark sits in a halo of another accent.
+    #[test]
+    fn the_glow_colours_are_the_marks_of_the_colour_table() {
+        let css = include_str!("../../src/styles/globals.css");
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../../src/theme/colours.json")).unwrap();
+        for (name, colours) in table["accents"].as_object().unwrap() {
+            let selector = if name == "orange" { ":root {".to_string() } else { format!(":root[data-accent=\"{name}\"]") };
+            let start = css.find(&selector).unwrap_or_else(|| panic!("{name}: no block"));
+            let open = start + css[start..].find('{').unwrap();
+            let block = &css[open..open + css[open..].find('}').unwrap()];
+            let value = |token: &str| {
+                let at = block.find(&format!("{token}:")).unwrap_or_else(|| panic!("{name}: no {token}"));
+                block[at + token.len() + 1..].trim_start()[..7].to_ascii_uppercase()
+            };
+            assert_eq!(value("--brand-ember"), colours["mark"][0].as_str().unwrap(), "{name}");
+            assert_eq!(value("--brand-amber"), colours["mark"][1].as_str().unwrap(), "{name}");
+        }
+    }
+
+    #[test]
     fn a_schedule_that_is_off_or_broken_stops_nothing() {
         let mut settings = Settings {
             schedule_start: "02:00".into(),
@@ -433,12 +591,15 @@ mod tests {
     fn settings_saved_before_the_schedule_still_load() {
         let mut written = serde_json::to_value(Settings::default()).unwrap();
         let object = written.as_object_mut().unwrap();
-        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "amoledDark"] {
+        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "accentColor", "appIcon", "appIconBlack", "amoledDark"] {
             assert!(object.remove(key).is_some(), "{key}");
         }
         let read: Settings = serde_json::from_value(written).unwrap();
         assert_eq!(read.ui_style, UiStyle::Standard);
         assert!(!read.ui_style_brand_accent);
+        assert_eq!(read.accent_color, AccentColor::Orange);
+        assert_eq!(read.app_icon, AppIcon::Default);
+        assert!(!read.app_icon_black);
         assert!(!read.amoled_dark);
         assert!(read.auto_update, "an install from before the switch keeps updating itself");
         assert!(!read.resume_on_launch);

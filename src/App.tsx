@@ -136,6 +136,10 @@ function moveBetween(from: NavState, to: NavState): PhoneMove {
   if (from.tab !== to.tab) {
     return PHONE_TABS.indexOf(to.tab) > PHONE_TABS.indexOf(from.tab) ? 'next' : 'previous';
   }
+  // Edit and Convert share a tab and the switch at its top.
+  if ((from.route === 'editor' && to.route === 'convert') || (from.route === 'convert' && to.route === 'editor')) {
+    return 'beside';
+  }
   if (isOver(to)) return 'push';
   if (isOver(from)) return 'pop';
   return 'none';
@@ -864,12 +868,11 @@ export function App() {
   // reach it (see IntroScreen): the film arrived with no touch to write one.
   const touchIntro = () => writeHistory(historyRef.current, levelsOf(navRef.current));
 
-  // The glow stands still (see Background), so reduced motion has no say in it.
-  // A phone has no setting for it; only low resource mode turns it off there.
-  const backgroundActive =
-    route === 'home' &&
-    !settings.lowResourceMode &&
-    (IS_MOBILE || settings.showAnimatedBackground);
+  // Behind every screen, so the accent colours the whole app and not Home
+  // alone; its switch and low resource mode take it away, reduce motion only
+  // holds it still.
+  const backgroundActive = !settings.lowResourceMode && settings.showAnimatedBackground;
+  const backgroundMoving = !settings.reduceMotion && !stillScreens;
 
   // Every screen is at least as tall as its scroller and scrolls past that --
   // except the editor, which is a workspace rather than a page: it is exactly
@@ -878,6 +881,10 @@ export function App() {
   // settings column grew the whole screen and pushed the timeline off the
   // bottom.
   const uiStyle = effectiveUiStyle(settings);
+  // HyperOS's dock floats on glass, so a screen scrolls on under it, its last
+  // row kept clear by room at the end of the list rather than above the dock.
+  // Not the editor, which is exactly the height it is given.
+  const dockOverlaid = IS_MOBILE && uiStyle === 'hyperOs' && !immersive && route !== 'editor';
   const showOneUiHeroTitle =
     IS_MOBILE &&
     uiStyle === 'oneUi' &&
@@ -953,7 +960,7 @@ export function App() {
       {/* Out of reach while the film covers it: a screen reader would otherwise
           walk on past Skip into a Home the user cannot see. */}
       <div className="relative flex min-w-0 flex-1 flex-col" inert={introShown}>
-        <Background active={backgroundActive} />
+        <Background active={backgroundActive} moving={backgroundMoving} />
 
         {IS_MOBILE ? (
           // The phone's screens pass each other: the one leaving and the one
@@ -1008,6 +1015,7 @@ export function App() {
                       </div>
                     )}
                     {screen}
+                    {dockOverlaid && <div aria-hidden="true" className="h-[76px] shrink-0" />}
                   </div>
                 </div>
               </motion.div>
@@ -1040,7 +1048,7 @@ export function App() {
           // slides down out of the way over the editor's lower edge. It stays
           // mounted throughout, only inert while it is away.
           <>
-            {!immersive && (
+            {!immersive && !dockOverlaid && (
               <div
                 aria-hidden="true"
                 className={cn('shrink-0', uiStyle === 'hyperOs' ? 'h-[76px]' : 'h-16')}

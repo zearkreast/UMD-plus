@@ -54,6 +54,35 @@ class BackgroundWorkArgs {
     var language: String = "en"
     var percent: Int = -1
     var hyperIsland: Boolean = false
+    var title: String = ""
+    var speedBps: Long = 0L
+    var etaSec: Long = -1L
+    var taskId: String = ""
+    var taskKind: String = "download"
+    var accentColor: String = "#FF8A4C"
+    var waiting: Int = 0
+    var thumbnailUrl: String = ""
+}
+
+@InvokeArg
+class NotifyEventArgs {
+    var kind: String = "info"
+    var title: String = ""
+    var body: String = ""
+    var shortText: String = ""
+    var filePath: String? = null
+    var language: String = "en"
+    var accentColor: String = "#FF8A4C"
+    var hyperIsland: Boolean = false
+}
+
+@InvokeArg
+class PausedNoticeArgs {
+    var title: String = ""
+    var taskId: String = ""
+    var language: String = "en"
+    var accentColor: String = "#FF8A4C"
+    var hyperIsland: Boolean = false
 }
 
 @InvokeArg
@@ -77,6 +106,12 @@ class PickArgs {
     var images: Boolean = false
 }
 
+@InvokeArg
+class AppIconArgs {
+    var icon: String = "default"
+    var black: Boolean = false
+}
+
 /**
  * The Android half of `src-tauri/src/android.rs`: everything the Rust core
  * needs that only the OS can answer or do.
@@ -97,6 +132,7 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
     override fun load(webView: WebView) {
         this.webView = webView
         MediaStreamClient.install(webView)
+        LauncherIcons.repair(activity)
         if ((activity as? MainActivity)?.hasUnconsumedIntent() != false) {
             receive(activity.intent)
         }
@@ -185,6 +221,14 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
                     args.language,
                     args.percent,
                     args.hyperIsland,
+                    args.title,
+                    args.speedBps,
+                    args.etaSec,
+                    args.taskId,
+                    args.taskKind,
+                    args.accentColor,
+                    args.waiting,
+                    args.thumbnailUrl,
                 )
             } else {
                 BackgroundWorkService.stop(activity)
@@ -195,6 +239,49 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
             // Android 12+. The work carries on; it is only less protected.
             invoke.reject(ex.message ?: "background work could not be updated")
         }
+    }
+
+    @Command
+    fun notifyEvent(invoke: Invoke) {
+        val args = invoke.parseArgs(NotifyEventArgs::class.java)
+        try {
+            requestNotifications()
+            HyperIslandNotifications.postEvent(
+                activity,
+                HyperIslandNotifications.EventPayload(
+                    kind = args.kind,
+                    title = args.title,
+                    body = args.body,
+                    shortText = args.shortText,
+                    filePath = args.filePath,
+                    language = args.language,
+                    accentColor = args.accentColor,
+                    hyperIsland = args.hyperIsland,
+                ),
+            )
+            invoke.resolve()
+        } catch (ex: Exception) {
+            invoke.reject(ex.message ?: "notification could not be posted")
+        }
+    }
+
+    @Command
+    fun postPausedNotice(invoke: Invoke) {
+        val args = invoke.parseArgs(PausedNoticeArgs::class.java)
+        HyperIslandNotifications.postPaused(
+            activity,
+            title = args.title,
+            taskId = args.taskId,
+            language = args.language,
+            accentColor = args.accentColor,
+            hyperIsland = args.hyperIsland,
+        )
+        invoke.resolve()
+    }
+
+    @Command
+    fun waitNotificationAction(invoke: Invoke) {
+        NotificationActionBus.awaitNext(invoke)
     }
 
     /** Asked for once, at the moment a notification first has something to say. */
@@ -251,6 +338,13 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
             else -> HapticFeedbackConstants.CLOCK_TICK
         }
         webView?.post { webView?.performHapticFeedback(constant) }
+        invoke.resolve()
+    }
+
+    @Command
+    fun setAppIcon(invoke: Invoke) {
+        val args = invoke.parseArgs(AppIconArgs::class.java)
+        LauncherIcons.select(activity, args.icon, args.black)
         invoke.resolve()
     }
 
@@ -664,5 +758,6 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
          * to; the same code runs under either (see `packageMove.ts`).
          */
         private val MOVE_PACKAGES = listOf("io.universaldownloader.app", "app.umdplus")
+
     }
 }

@@ -171,6 +171,19 @@ pub fn run() {
             #[cfg(target_os = "android")]
             android::keep_alive_while_busy(&handle);
 
+            // The launcher icon the settings name, put back on at every start:
+            // an update can leave Android with another one on, or none.
+            #[cfg(target_os = "android")]
+            {
+                let chosen = handle.state::<AppState>().settings();
+                let app = handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(err) = android::set_app_icon(app, chosen.app_icon, chosen.app_icon_black).await {
+                        log_warn!("android", "app icon could not be restored: {err}");
+                    }
+                });
+            }
+
             // Keep the tray's count in step with the queue without polling.
             #[cfg(desktop)]
             {

@@ -5,6 +5,7 @@
     <!-- Telling "offline" from "not allowed online" when a download fails. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- Downloads keep running while the app is in the background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
@@ -34,7 +35,7 @@
         tools:replace="android:required" />
 
     <application
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_launcher_default"
         android:label="@string/app_name"
         android:theme="@style/Theme.universal_downloader"
         android:requestLegacyExternalStorage="true"
@@ -48,12 +49,6 @@
             android:name=".MainActivity"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <!-- AndroidTV support -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
             <!-- "Share" a link from another app to download it. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -70,10 +65,220 @@
             </intent-filter>
         </activity>
 
+        <!-- launcher-icons:start -->
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_default"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherDefaultBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_default_black"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_blue"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherBlueBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_blue_black"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherEmerald"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_emerald"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherEmeraldBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_emerald_black"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherViolet"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_violet"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherVioletBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_violet_black"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherRose"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_rose"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherRoseBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_rose_black"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherCyan"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_cyan"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherCyanBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_cyan_black"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherGraphite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_graphite"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="io.universaldownloader.app.LauncherGraphiteBlack"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_graphite_black"
+            android:label="@string/app_name"
+            android:targetActivity="io.universaldownloader.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- launcher-icons:end -->
+
         <service
             android:name=".BackgroundWorkService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <receiver
+            android:name=".NotificationActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".LauncherIconRepair"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
           android:name="androidx.core.content.FileProvider"

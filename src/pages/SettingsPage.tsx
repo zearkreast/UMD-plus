@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { AccentColorPicker } from '@/components/settings/AccentColorPicker';
+import { AppIconPicker } from '@/components/settings/AppIconPicker';
 import { BrowserLinkCard, useBridgeStatus } from '@/components/settings/BrowserLinkCard';
 import { PhoneSessionsCard } from '@/components/settings/PhoneSessionsCard';
 import { HotkeyRecorder } from '@/components/settings/HotkeyRecorder';
@@ -305,7 +307,7 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
                     onClick={() => onSectionChange?.(candidate.id)}
                     className="flex min-h-[68px] w-full items-center gap-3.5 px-4 py-3 text-left transition-colors duration-150 ease-out-quint active:bg-fill"
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-fill text-fg-muted">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-accent-soft text-accent">
                       <Icon size={18} />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -903,6 +905,8 @@ function speedLimitOptions(current: number) {
 function AppearanceSection({ settings, update }: { settings: Settings; update: UpdateFn }) {
   const { t } = useTranslation();
   const uiStyle = settings.uiStyle ?? 'standard';
+  const accentColor = settings.accentColor ?? 'orange';
+  const appIcon = settings.appIcon ?? 'default';
 
   return (
     <div className="space-y-6">
@@ -911,18 +915,33 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
           <div className="px-4 py-3.5">
             <UiStylePicker
               value={uiStyle}
-              brandAccent={Boolean(settings.uiStyleBrandAccent)}
               onChange={(next) => void update({ uiStyle: next })}
             />
           </div>
-          {uiStyle !== 'standard' && (
-            <ToggleRow
-              title={t('settings.uiStyleBrandAccent')}
-              description={t('settings.uiStyleBrandAccentHint')}
-              checked={Boolean(settings.uiStyleBrandAccent)}
-              onChange={(value) => void update({ uiStyleBrandAccent: value })}
+        </SettingGroup>
+      )}
+
+      <SettingGroup title={t('settings.accentColor')} description={t('settings.accentColorHint')}>
+        <div className="px-4 py-3.5">
+          <AccentColorPicker
+            value={accentColor}
+            onChange={(next) => void update({ accentColor: next })}
+          />
+        </div>
+      </SettingGroup>
+
+      {/* The launcher's icon: the mark inside the app takes the accent, so a
+          desktop has nothing for this to change. */}
+      {IS_MOBILE && (
+        <SettingGroup title={t('settings.appIcon')} description={t('settings.appIconHintMobile')}>
+          <div className="px-4 py-3.5">
+            <AppIconPicker
+              value={appIcon}
+              black={settings.appIconBlack ?? false}
+              onChange={(next) => void update({ appIcon: next })}
+              onBlackChange={(next) => void update({ appIconBlack: next })}
             />
-          )}
+          </div>
         </SettingGroup>
       )}
 
@@ -975,16 +994,12 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
           checked={settings.reduceMotion}
           onChange={(value) => void update({ reduceMotion: value })}
         />
-        {/* On a phone only low resource mode takes the glow away (see App), so
-            the switch would have nothing to switch there. */}
-        {!IS_MOBILE && (
-          <ToggleRow
-            title={t('settings.animatedBackground')}
-            description={t('settings.animatedBackgroundHint')}
-            checked={settings.showAnimatedBackground}
-            onChange={(value) => void update({ showAnimatedBackground: value })}
-          />
-        )}
+        <ToggleRow
+          title={t('settings.animatedBackground')}
+          description={t('settings.animatedBackgroundHint')}
+          checked={settings.showAnimatedBackground}
+          onChange={(value) => void update({ showAnimatedBackground: value })}
+        />
       </SettingGroup>
     </div>
   );

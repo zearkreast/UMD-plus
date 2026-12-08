@@ -632,6 +632,10 @@ pub struct DownloadProgress {
     /// is on mobile data and was asked not to download over it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub waiting_for_wifi: bool,
+    /// The title and picture the analysis found, sent once so that a task
+    /// added without a title is not named after its address until it ends.
+    #[serde(skip)]
+    pub named: Option<(String, Option<String>)>,
 }
 
 /// One piece of a split transfer: `[start, end)` of the stream, of which the
@@ -662,6 +666,7 @@ impl Default for DownloadProgress {
             fragments_at_once: None,
             waiting_for_network: None,
             waiting_for_wifi: false,
+            named: None,
         }
     }
 }

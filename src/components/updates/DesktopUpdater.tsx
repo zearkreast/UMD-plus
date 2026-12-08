@@ -139,7 +139,7 @@ export function DesktopUpdater() {
           <div className="relative flex size-14 items-center justify-center">
             <span
               aria-hidden="true"
-              className="motion-essential absolute -inset-8 rounded-full bg-[radial-gradient(closest-side,rgb(255_122_61/0.3),rgb(255_168_56/0.08)_55%,transparent)] [animation:ud-glow_2.5s_ease-in-out_infinite]"
+              className="motion-essential absolute -inset-8 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--brand-ember)_30%,transparent),color-mix(in_srgb,var(--brand-amber)_8%,transparent)_55%,transparent)] [animation:ud-glow_2.5s_ease-in-out_infinite]"
             />
             <Logo size={56} spinning className="relative" />
           </div>

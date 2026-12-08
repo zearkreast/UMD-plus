@@ -22,3 +22,4 @@
 # Loaded by name from Rust (android::plugin) and started by the manifest.
 -keep class io.universaldownloader.app.BridgePlugin { *; }
 -keep class io.universaldownloader.app.BackgroundWorkService { *; }
+-keep class io.universaldownloader.app.NotificationActionReceiver { *; }

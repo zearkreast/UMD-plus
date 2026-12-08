@@ -31,7 +31,7 @@ function applyUiStyle(settings: Settings) {
   const root = document.documentElement;
   const style = effectiveUiStyle(settings);
   root.dataset.uiStyle = style;
-  root.dataset.brandAccent = IS_MOBILE && style !== 'standard' && settings.uiStyleBrandAccent ? 'true' : 'false';
+  root.dataset.accent = settings.accentColor ?? 'orange';
   root.dataset.amoled = IS_MOBILE && settings.amoledDark ? 'true' : 'false';
 }
 
