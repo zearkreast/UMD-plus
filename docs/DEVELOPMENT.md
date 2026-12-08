@@ -319,8 +319,8 @@ Arch Linux at once. See [RELEASING.md](RELEASING.md) for how to run
 it and which secrets it needs. Every pull request is built the same way, for
 all three, by `.github/workflows/build.yml`, which publishes nothing; it is the
 only place the Android code is compiled before a release. Its builds are kept
-as artifacts for a week, the APKs signed with the release key and therefore
-only inside a 7z archive locked with the `BUILD_ARCHIVE_PASSWORD` secret.
+as artifacts for a week, the APKs signed with the release key; a pull request
+from a fork gets no secrets, so it is built unsigned and leaves nothing.
 
 There is no JavaScript linter configured. `typescript-eslint` does not yet
 support TypeScript 7, and forcing it past its peer range would leave a parser

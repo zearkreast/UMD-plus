@@ -4,13 +4,10 @@
 # the Kotlin plugin) builds nowhere else but on a phone toolchain most machines
 # do not have.
 #
-# Each build is kept as an artifact for a week, to try the change. The APKs are
-# signed with the release key, so they install over the app already on a
-# phone, and are therefore uploaded only inside an AES-256 7z archive whose
-# password is the BUILD_ARCHIVE_PASSWORD secret: the artifacts of a public
-# repository can be downloaded by anyone signed in to GitHub. Without that
-# secret, or on a pull request from a fork (which gets no secrets), the APKs
-# are built unsigned and not uploaded.
+# Each build is kept as an artifact for a week, to try the change; the APKs
+# are signed with the release key, so they install over the app already on a
+# phone. A pull request from a fork gets no secrets: it is built unsigned, as a
+# check that it compiles, and leaves no artifacts.
 
 name: Build
 
@@ -29,6 +26,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   NODE_VERSION: 22
+  # Run by hand, or a pull request from a branch of this repository.
+  OWN: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 
 jobs:
   check:
@@ -69,6 +68,7 @@ jobs:
       - name: Build the installer
         run: npx tauri build --bundles nsis
       - uses: actions/upload-artifact@v7
+        if: env.OWN == 'true'
         with:
           name: windows
           path: src-tauri/target/release/bundle/nsis/*-setup.exe
@@ -113,10 +113,9 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          BUILD_ARCHIVE_PASSWORD: ${{ secrets.BUILD_ARCHIVE_PASSWORD }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$BUILD_ARCHIVE_PASSWORD" ]; then
-            echo "::notice::No signing key or no BUILD_ARCHIVE_PASSWORD here; the APKs are built unsigned and not uploaded."
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::notice::No signing key here; the APKs are built unsigned and not uploaded."
             echo "signed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -156,11 +155,8 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks" src-tauri/gen/android/keystore.properties
 
-      # -mhe=on encrypts the file names too.
-      - name: Lock the APKs in an archive
+      - name: Name them as the updater looks for them
         if: steps.signing.outputs.signed == 'true'
-        env:
-          BUILD_ARCHIVE_PASSWORD: ${{ secrets.BUILD_ARCHIVE_PASSWORD }}
         run: |
           apk=src-tauri/gen/android/app/build/outputs/apk
           mkdir -p out
@@ -174,15 +170,13 @@ jobs:
             fi
             cp "$file" "out/UMD-Plus_android_${pair##*:}.apk"
           done
-          7z a -t7z -mhe=on -p"$BUILD_ARCHIVE_PASSWORD" UMD-Plus_android.7z ./out/*.apk > /dev/null
-          rm -rf out
-          ls -l UMD-Plus_android.7z
+          ls -l out
 
       - uses: actions/upload-artifact@v7
         if: steps.signing.outputs.signed == 'true'
         with:
           name: android
-          path: UMD-Plus_android.7z
+          path: out/*.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -227,6 +221,7 @@ jobs:
           cp packaging/arch/umd-plus-*.pkg.tar.zst out/UMD-Plus_x86_64.pkg.tar.zst
 
       - uses: actions/upload-artifact@v7
+        if: env.OWN == 'true'
         with:
           name: arch
           path: out/*
