@@ -709,7 +709,7 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
           control={
             <div className={controlWidth('w-[220px]')}>
               <Dropdown
-                value={settings.lyrics ?? 'off'}
+                value={settings.lyrics ?? 'embed'}
                 options={[
                   { value: 'off', label: t('settings.lyricsOff') },
                   { value: 'embed', label: t('settings.lyricsEmbed') },
@@ -806,6 +806,7 @@ type SiteField = 'opensubtitlesApiKey' | 'opensubtitlesUsername' | 'opensubtitle
 /** The subtitle sites' keys, saved as each field is left rather than as it is typed. */
 function SubtitleSitesGroup({ settings, update }: { settings: Settings; update: UpdateFn }) {
   const { t } = useTranslation();
+  const enabled = settings.subtitleSearchEnabled === true;
   const field = (key: SiteField, title: TranslationKey, hint: TranslationKey | null, secret: boolean) => (
     <SettingRow
       title={t(title)}
@@ -826,10 +827,20 @@ function SubtitleSitesGroup({ settings, update }: { settings: Settings; update: 
 
   return (
     <SettingGroup title={t('settings.subtitleSites')} description={t('settings.subtitleSitesHint')}>
-      {field('opensubtitlesApiKey', 'settings.opensubtitlesKey', 'settings.opensubtitlesKeyHint', true)}
-      {field('opensubtitlesUsername', 'settings.opensubtitlesUser', 'settings.opensubtitlesAccountHint', false)}
-      {field('opensubtitlesPassword', 'settings.opensubtitlesPassword', null, true)}
-      {field('subdlApiKey', 'settings.subdlKey', 'settings.subdlKeyHint', true)}
+      <ToggleRow
+        title={t('settings.subtitleSearchEnabled')}
+        description={t('settings.subtitleSearchEnabledHint')}
+        checked={enabled}
+        onChange={(checked) => void update({ subtitleSearchEnabled: checked })}
+      />
+      {enabled && (
+        <>
+          {field('opensubtitlesApiKey', 'settings.opensubtitlesKey', 'settings.opensubtitlesKeyHint', true)}
+          {field('opensubtitlesUsername', 'settings.opensubtitlesUser', 'settings.opensubtitlesAccountHint', false)}
+          {field('opensubtitlesPassword', 'settings.opensubtitlesPassword', null, true)}
+          {field('subdlApiKey', 'settings.subdlKey', 'settings.subdlKeyHint', true)}
+        </>
+      )}
     </SettingGroup>
   );
 }

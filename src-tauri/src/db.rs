@@ -438,7 +438,21 @@ fn read_settings(conn: &Connection) -> rusqlite::Result<Settings> {
     let mut settings = match raw {
         // A config that fails to parse (downgrade, hand edit) should not
         // block startup -- fall back to defaults and let the user re-save.
-        Some(json) => serde_json::from_str::<Settings>(&json).unwrap_or_default(),
+        Some(json) => {
+            let mut parsed = serde_json::from_str::<Settings>(&json).unwrap_or_default();
+            // Upgrades with saved subtitle keys keep subtitle search on until explicitly toggled off.
+            let has_subtitle_flag = serde_json::from_str::<serde_json::Value>(&json)
+                .ok()
+                .and_then(|value| value.get("subtitleSearchEnabled").cloned())
+                .is_some();
+            if !has_subtitle_flag
+                && (!parsed.opensubtitles_api_key.trim().is_empty()
+                    || !parsed.subdl_api_key.trim().is_empty())
+            {
+                parsed.subtitle_search_enabled = true;
+            }
+            parsed
+        }
         None => Settings::default(),
     };
     settings.sanitize();
@@ -522,6 +536,35 @@ mod tests {
         .unwrap();
         assert!(db.settings_saved().unwrap());
         assert_eq!(db.load_settings().unwrap().language, "tr");
+    }
+
+    #[test]
+    fn saved_subtitle_keys_from_before_the_toggle_keep_search_on() {
+        let db = Database::open(Path::new(":memory:")).unwrap();
+        let mut legacy = serde_json::to_value(Settings {
+            opensubtitles_api_key: "key-123".into(),
+            ..Settings::default()
+        })
+        .unwrap();
+        legacy.as_object_mut().unwrap().remove("subtitleSearchEnabled");
+        db.conn
+            .lock()
+            .unwrap()
+            .execute(
+                "INSERT INTO settings (key, value) VALUES ('app', ?1)",
+                params![legacy.to_string()],
+            )
+            .unwrap();
+
+        assert!(db.load_settings().unwrap().subtitle_search_enabled);
+
+        db.save_settings(&Settings {
+            opensubtitles_api_key: "key-123".into(),
+            subtitle_search_enabled: false,
+            ..Settings::default()
+        })
+        .unwrap();
+        assert!(!db.load_settings().unwrap().subtitle_search_enabled);
     }
 
     fn scratch(name: &str) -> std::path::PathBuf {

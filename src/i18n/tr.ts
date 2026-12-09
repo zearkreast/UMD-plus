@@ -513,6 +513,8 @@ export const tr: Record<TranslationKey, string> = {
   'subsearch.note': 'Altyazılar bir sürüme göre zamanlanır. Adı videoyla uyuşan sürüm en iyi oturur; kayarsa başka birini seç.',
   'settings.subtitleSites': 'Altyazı siteleri',
   'settings.subtitleSitesHint': 'Her site, oradaki kendi hesabından alınan ücretsiz bir anahtar ister. Anahtarı olmayan site aramaya katılmaz.',
+  'settings.subtitleSearchEnabled': 'Film ve diziler için altyazı sitelerinde ara',
+  'settings.subtitleSearchEnabledHint': "Video indirmelerinde OpenSubtitles ve SubDL arama seçeneğini göster.",
   'settings.opensubtitlesKey': 'OpenSubtitles API anahtarı',
   'settings.opensubtitlesKeyHint': 'opensubtitles.com → profilin → API consumers → New consumer.',
   'settings.opensubtitlesUser': 'OpenSubtitles kullanıcı adı',

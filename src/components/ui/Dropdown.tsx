@@ -200,7 +200,11 @@ export function Dropdown<T extends string>({
   };
 
   // Flip above the trigger when there is not enough room below.
-  const width = menuWidth ?? rect?.width ?? 200;
+  const viewportWidth = window.innerWidth;
+  const width = Math.min(menuWidth ?? rect?.width ?? 200, Math.max(160, viewportWidth - 16));
+  const left = rect
+    ? Math.max(8, Math.min(align === 'end' ? rect.right - width : rect.left, viewportWidth - width - 8))
+    : 8;
   const spaceBelow = rect ? window.innerHeight - rect.bottom - 12 : 0;
   const dropUp = rect != null && spaceBelow < Math.min(MENU_MAX_HEIGHT, options.length * 44 + 16);
   const maxHeight = Math.max(
@@ -209,7 +213,7 @@ export function Dropdown<T extends string>({
   );
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {label && <span className="text-[12.5px] font-medium text-fg-muted">{label}</span>}
       <button
         ref={triggerRef}
@@ -265,7 +269,7 @@ export function Dropdown<T extends string>({
               exit={{ opacity: 0, scale: 0.98, transition: T.microOut }}
               transition={T.component}
               style={{
-                left: align === 'end' ? rect.right - width : rect.left,
+                left,
                 top: dropUp ? undefined : rect.bottom + 6,
                 bottom: dropUp ? window.innerHeight - rect.top + 6 : undefined,
                 width,

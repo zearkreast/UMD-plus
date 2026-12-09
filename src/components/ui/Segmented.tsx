@@ -46,14 +46,14 @@ export function Segmented<T extends string>({
   const layoutId = thumbId ?? ownId;
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {label && <span className="text-[12.5px] font-medium text-fg-muted">{label}</span>}
       <div
         role="radiogroup"
         aria-label={label}
         // The thumb's corner plus the 2px around it is the track's corner, so
         // the two curves share a centre whatever corner a style gives controls.
-        className="segmented inline-flex w-full items-center rounded-[var(--radius-control)] bg-fill p-0.5"
+        className="segmented flex w-full min-w-0 items-stretch rounded-[var(--radius-control)] bg-fill p-0.5"
       >
         {options.map((option) => {
           const selected = option.value === value;
@@ -69,14 +69,16 @@ export function Segmented<T extends string>({
                 onChange(option.value);
               }}
               className={cn(
-                'segmented-option relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] font-medium',
+                'segmented-option relative flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] font-medium',
                 'transition-colors duration-150 ease-out-quint',
                 'disabled:pointer-events-none disabled:opacity-40',
                 IS_MOBILE
-                  ? 'h-10 px-2 text-[14px]'
+                  ? size === 'sm'
+                    ? 'min-h-[44px] px-1.5 py-1.5 text-center text-[12.5px] leading-tight'
+                    : 'min-h-[44px] px-2 py-1.5 text-center text-[14px] leading-tight'
                   : size === 'sm'
-                    ? 'h-7 px-2 text-[12.5px]'
-                    : 'h-8 px-3 text-[13px]',
+                    ? 'h-7 whitespace-nowrap px-2 text-[12.5px]'
+                    : 'h-8 whitespace-nowrap px-3 text-[13px]',
                 selected ? 'text-accent' : 'text-fg-muted hover:text-fg',
               )}
             >
@@ -94,11 +96,13 @@ export function Segmented<T extends string>({
                   )}
                 />
               )}
-              <span className="relative z-10 flex items-center gap-1.5">
+              <span className="relative z-10 flex min-w-0 items-center justify-center gap-1.5">
                 {option.icon && (
-                  <span className="flex">{option.icon}</span>
+                  <span className="flex shrink-0">{option.icon}</span>
                 )}
-                {option.label}
+                <span className={IS_MOBILE ? 'min-w-0 break-words' : 'truncate'}>
+                  {option.label}
+                </span>
               </span>
             </button>
           );

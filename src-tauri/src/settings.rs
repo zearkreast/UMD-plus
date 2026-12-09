@@ -92,9 +92,9 @@ impl AppIcon {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LyricsMode {
-    #[default]
     Off,
     /// Into the file's own tags.
+    #[default]
     Embed,
     /// As an `.lrc` file beside it, which players show line by line.
     File,
@@ -178,6 +178,9 @@ pub struct Settings {
     /// Find a song's lyrics on LRCLIB, and where to put them.
     #[serde(default)]
     pub lyrics: LyricsMode,
+    /// Show the OpenSubtitles / SubDL search option on video downloads.
+    #[serde(default)]
+    pub subtitle_search_enabled: bool,
     /// Keys for the subtitle sites, each from the user's own account there.
     /// Empty leaves that site out.
     #[serde(default)]
@@ -313,6 +316,7 @@ impl Default for Settings {
             session_first: false,
             save_cover: false,
             lyrics: LyricsMode::default(),
+            subtitle_search_enabled: false,
             opensubtitles_api_key: String::new(),
             opensubtitles_username: String::new(),
             opensubtitles_password: String::new(),
@@ -591,7 +595,7 @@ mod tests {
     fn settings_saved_before_the_schedule_still_load() {
         let mut written = serde_json::to_value(Settings::default()).unwrap();
         let object = written.as_object_mut().unwrap();
-        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "accentColor", "appIcon", "appIconBlack", "amoledDark"] {
+        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "lyrics", "subtitleSearchEnabled", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "accentColor", "appIcon", "appIconBlack", "amoledDark"] {
             assert!(object.remove(key).is_some(), "{key}");
         }
         let read: Settings = serde_json::from_value(written).unwrap();
@@ -610,5 +614,7 @@ mod tests {
         assert_eq!(read.schedule_start, "02:00");
         assert!(read.embed_metadata);
         assert_eq!(read.speed_limit_kb, 0);
+        assert_eq!(read.lyrics, LyricsMode::Embed);
+        assert!(!read.subtitle_search_enabled);
     }
 }

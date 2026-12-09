@@ -520,6 +520,8 @@ export const en = {
   'subsearch.note': 'Subtitles are timed to a release. One whose name matches the video lines up best; if they drift, pick another.',
   'settings.subtitleSites': 'Subtitle sites',
   'settings.subtitleSitesHint': 'Each site needs a free key from your own account there. A site without a key is left out of the search.',
+  'settings.subtitleSearchEnabled': 'Search subtitle sites for films and series',
+  'settings.subtitleSearchEnabledHint': 'Show the OpenSubtitles and SubDL search option on video downloads.',
   'settings.opensubtitlesKey': 'OpenSubtitles API key',
   'settings.opensubtitlesKeyHint': 'opensubtitles.com → your profile → API consumers → New consumer.',
   'settings.opensubtitlesUser': 'OpenSubtitles username',

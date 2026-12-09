@@ -851,6 +851,8 @@ export interface Settings {
   saveCover: boolean;
   /** Where a song's lyrics from LRCLIB go. */
   lyrics?: LyricsMode;
+  /** Show the OpenSubtitles / SubDL search option on video downloads. */
+  subtitleSearchEnabled?: boolean;
   /** Keys for the subtitle sites; empty leaves a site out. */
   opensubtitlesApiKey?: string;
   opensubtitlesUsername?: string;
