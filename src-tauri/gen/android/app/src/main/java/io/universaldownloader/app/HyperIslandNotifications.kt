@@ -37,6 +37,13 @@ object HyperIslandNotifications {
 
     private val eventSeq = AtomicInteger(0)
 
+    // Pinned per session so progress ticks don't reclaim the primary island slot.
+    @Volatile private var liveSessionWhenMs: Long = 0L
+
+    fun resetLiveSession() {
+        liveSessionWhenMs = 0L
+    }
+
     data class ProgressPayload(
         val downloads: Int,
         val conversions: Int,
@@ -76,6 +83,8 @@ object HyperIslandNotifications {
         val summary = formatSummary(payload, turkish)
         val shortChip = if (hasPercent) "${payload.percent}%" else "UMD+"
         val open = openAppIntent(context)
+        val sessionWhenMs = liveSessionWhenMs.takeIf { it > 0L }
+            ?: System.currentTimeMillis().also { liveSessionWhenMs = it }
         val ring = ringIcon(context, payload.percent)
         val picture = Covers.get(payload.thumbnailUrl) ?: renderBadgeBitmap(accentInt, BadgeGlyph.DOWNLOAD)
 
@@ -115,11 +124,13 @@ object HyperIslandNotifications {
                 context = context,
                 heading = heading,
                 summary = summary,
+                shortChip = shortChip,
                 percent = payload.percent,
                 accentInt = accentInt,
                 ring = ring,
                 picture = picture,
                 open = open,
+                sessionWhenMs = sessionWhenMs,
                 canPause = canPause,
                 pauseLabel = pauseLabel,
                 pauseIntent = pauseIntent,
@@ -136,6 +147,9 @@ object HyperIslandNotifications {
             .setContentText(summary)
             .setContentIntent(open)
             .setColor(accentInt)
+            .setWhen(sessionWhenMs)
+            .setShowWhen(false)
+            .setSortKey("z_umd_progress")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -156,11 +170,13 @@ object HyperIslandNotifications {
         context: Context,
         heading: String,
         summary: String,
+        shortChip: String,
         percent: Int,
         accentInt: Int,
         ring: Bitmap,
         picture: Bitmap,
         open: PendingIntent,
+        sessionWhenMs: Long,
         canPause: Boolean,
         pauseLabel: String,
         pauseIntent: PendingIntent,
@@ -169,15 +185,17 @@ object HyperIslandNotifications {
         focusExtras: Bundle?,
     ): Notification {
         val hasPercent = percent in 0..100
-        // No short critical text: the chip in the status bar is then the mark
-        // alone, its ring the progress, and stays small beside what matters
-        // more -- a video playing, a call.
+        // HyperOS 3 falls back to contentTitle and widens the pill when shortCriticalText is omitted.
         val builder = Notification.Builder(context, LIVE_CHANNEL_ID)
             .setSmallIcon(Icon.createWithBitmap(ring))
+            .setShortCriticalText(shortChip)
             .setContentTitle(heading)
             .setContentText(summary)
             .setContentIntent(open)
             .setColor(accentInt)
+            .setWhen(sessionWhenMs)
+            .setShowWhen(false)
+            .setSortKey("z_umd_progress")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
@@ -394,8 +412,9 @@ object HyperIslandNotifications {
             put(
                 "param_island",
                 JSONObject().apply {
-                    put("islandProperty", 1)
-                    put("islandOrder", true)
+                    // 2 = secondary/icon slot; islandOrder=false yields the primary pill to media or calls.
+                    put("islandProperty", 2)
+                    put("islandOrder", false)
                     put("dismissIsland", false)
                     put("highlightColor", accentHex)
                     put(

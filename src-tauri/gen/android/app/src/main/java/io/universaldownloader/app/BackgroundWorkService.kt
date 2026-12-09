@@ -38,6 +38,7 @@ class BackgroundWorkService : Service() {
 
     override fun onDestroy() {
         running = false
+        HyperIslandNotifications.resetLiveSession()
         super.onDestroy()
     }
 
@@ -101,6 +102,7 @@ class BackgroundWorkService : Service() {
         }
 
         fun stop(context: Context) {
+            HyperIslandNotifications.resetLiveSession()
             context.stopService(Intent(context, BackgroundWorkService::class.java))
         }
 
