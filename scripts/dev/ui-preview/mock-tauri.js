@@ -87,6 +87,8 @@
     quickDownload: false,
     sessionFirst: false,
     saveCover: false,
+    lyrics: 'embed',
+    subtitleSearchEnabled: false,
     wifiOnly: false,
     skipSponsors: false,
     subscriptionIntervalHours: 6,

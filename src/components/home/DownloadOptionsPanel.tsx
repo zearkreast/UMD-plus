@@ -40,6 +40,7 @@ import { formatBytes, truncateMiddle } from '@/lib/format';
 import { IS_MOBILE } from '@/lib/platform';
 import * as ipc from '@/services/ipc';
 import type { DownloadOptions } from '@/stores/useAnalysisStore';
+import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useToolsStore } from '@/stores/useToolsStore';
 import type { DownloadMode, DownloadRequest, MediaMetadata, WatermarkPreference } from '@/types';
 
@@ -91,6 +92,7 @@ export function DownloadOptionsPanel({
   // Read live rather than snapshotting into the plan: installing FFmpeg from
   // the warning below has to clear that warning without the user having to
   // touch another control first.
+  const subtitleSearchEnabled = useSettingsStore((state) => state.settings?.subtitleSearchEnabled === true);
   const ffmpegAvailable = useToolsStore((state) => state.tools?.ffmpeg.available ?? false);
   const ffmpegInstall = useToolsStore((state) => state.installing.ffmpeg);
   const { install: installFfmpeg, error: ffmpegInstallError } = useToolInstall('ffmpeg');
@@ -203,7 +205,7 @@ export function DownloadOptionsPanel({
   const outputDir = options.outputDir ?? defaultDownloadDir;
 
   return (
-    <section className="rounded-[var(--radius-card)] surface-card p-4">
+    <section className="min-w-0 rounded-[var(--radius-card)] surface-card p-4">
       {modeOptions.length > 1 && (
         <Segmented
           value={options.mode}
@@ -244,7 +246,7 @@ export function DownloadOptionsPanel({
       )}
 
       {subtitles.length > 1 && options.mode === 'video' && (
-        <div className="mt-3 grid gap-3">
+        <div className="mt-3 grid min-w-0 gap-3">
           <Dropdown
             label={t('options.subtitles')}
             value={options.subtitleLanguage ?? ''}
@@ -263,10 +265,13 @@ export function DownloadOptionsPanel({
         </div>
       )}
 
-      {options.mode === 'video' && !metadata.listing && !metadata.song && (
-        <div className="mt-3 grid gap-3">
-          <div className="flex items-center gap-3 rounded-[var(--radius-control)] bg-fill px-3 py-2.5">
-            <span className="min-w-0 flex-1">
+      {(subtitleSearchEnabled || options.externalSubtitle != null) &&
+        options.mode === 'video' &&
+        !metadata.listing &&
+        !metadata.song && (
+        <div className="mt-3 grid min-w-0 gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-control)] bg-fill px-3 py-2.5">
+            <span className="min-w-0 flex-1 basis-[160px]">
               <span className="block text-[13px] font-medium text-fg">{t('subsearch.row')}</span>
               <span className="block truncate text-[12px] text-fg-muted">
                 {options.externalSubtitle
@@ -274,14 +279,16 @@ export function DownloadOptionsPanel({
                   : t('subsearch.rowHint')}
               </span>
             </span>
-            {options.externalSubtitle && (
-              <Button variant="ghost" size="sm" onClick={() => onChange({ externalSubtitle: null })}>
-                {t('subsearch.remove')}
+            <div className="flex shrink-0 items-center gap-2">
+              {options.externalSubtitle && (
+                <Button variant="ghost" size="sm" onClick={() => onChange({ externalSubtitle: null })}>
+                  {t('subsearch.remove')}
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={() => setFindingSubtitles(true)}>
+                {options.externalSubtitle ? t('subsearch.change') : t('subsearch.find')}
               </Button>
-            )}
-            <Button variant="secondary" size="sm" onClick={() => setFindingSubtitles(true)}>
-              {options.externalSubtitle ? t('subsearch.change') : t('subsearch.find')}
-            </Button>
+            </div>
           </div>
           {options.externalSubtitle && !options.subtitleLanguage && (
             <Segmented
