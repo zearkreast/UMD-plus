@@ -30,7 +30,9 @@ import java.util.concurrent.atomic.AtomicInteger
 object HyperIslandNotifications {
     private const val LIVE_CHANNEL_ID = "live-work"
     private const val EVENTS_CHANNEL_ID = "download-events"
+    private const val EVENTS_GROUP_KEY = "io.universaldownloader.app.EVENTS"
     private const val PAUSED_NOTIFICATION_ID = 7311
+    private const val EVENTS_SUMMARY_ID = 7399
     private const val EVENT_BASE_ID = 7400
     private const val COLOR_SUCCESS = "#30D158"
     private const val COLOR_ERROR = "#FF453A"
@@ -108,12 +110,12 @@ object HyperIslandNotifications {
 
         val focusExtras = if (payload.hyperIsland || isHyperOsDevice()) {
             buildFocusProgressExtras(
+                context = context,
                 title = heading,
                 content = summary,
                 shortChip = shortChip,
                 percent = payload.percent,
                 accentHex = accentHex,
-                accentInt = accentInt,
             )
         } else {
             null
@@ -229,7 +231,7 @@ object HyperIslandNotifications {
         taskId: String,
         language: String,
         accentColor: String,
-        hyperIsland: Boolean,
+        @Suppress("UNUSED_PARAMETER") hyperIsland: Boolean,
     ) {
         val turkish = language == "tr"
         ensureChannels(context, turkish)
@@ -248,6 +250,8 @@ object HyperIslandNotifications {
             .setContentText(body)
             .setContentIntent(openAppIntent(context))
             .setColor(accentInt)
+            .setGroup(EVENTS_GROUP_KEY)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .addAction(
@@ -273,26 +277,22 @@ object HyperIslandNotifications {
                 ),
             )
 
-        if (hyperIsland || isHyperOsDevice()) {
-            builder.addExtras(
-                buildFocusEventExtras(
-                    title = heading,
-                    content = body,
-                    shortChip = body,
-                    colorHex = accentHex,
-                    colorInt = accentInt,
-                    glyph = BadgeGlyph.DOWNLOAD,
-                    timeoutMs = 5000,
-                ),
-            )
-        }
-
         context.getSystemService(NotificationManager::class.java)
             .notify(PAUSED_NOTIFICATION_ID, builder.build())
+        postEventsSummary(context, turkish, accentInt)
     }
 
     fun dismissPaused(context: Context) {
-        context.getSystemService(NotificationManager::class.java).cancel(PAUSED_NOTIFICATION_ID)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.cancel(PAUSED_NOTIFICATION_ID)
+        val hasOtherEvents = manager.activeNotifications.any {
+            it.id != PAUSED_NOTIFICATION_ID &&
+                it.id != EVENTS_SUMMARY_ID &&
+                it.notification.group == EVENTS_GROUP_KEY
+        }
+        if (!hasOtherEvents) {
+            manager.cancel(EVENTS_SUMMARY_ID)
+        }
     }
 
     fun postEvent(context: Context, payload: EventPayload) {
@@ -306,13 +306,6 @@ object HyperIslandNotifications {
             else -> sanitizeHex(payload.accentColor, "#FF8A4C") to BadgeGlyph.DOWNLOAD
         }
         val colorInt = Color.parseColor(colorHex)
-        val shortChip = payload.shortText.ifBlank {
-            when (payload.kind) {
-                "complete" -> if (turkish) "Bitti" else "Done"
-                "error" -> if (turkish) "Hata" else "Failed"
-                else -> "UMD+"
-            }
-        }
         val id = EVENT_BASE_ID + (eventSeq.getAndIncrement() % 32)
         val filePath = payload.filePath?.takeIf { it.isNotBlank() }
         val openLabel = if (turkish) "Aç" else "Open"
@@ -326,6 +319,8 @@ object HyperIslandNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(payload.body))
             .setContentIntent(openAppIntent(context))
             .setColor(colorInt)
+            .setGroup(EVENTS_GROUP_KEY)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
 
@@ -354,21 +349,26 @@ object HyperIslandNotifications {
             )
         }
 
-        if (payload.hyperIsland || isHyperOsDevice()) {
-            builder.addExtras(
-                buildFocusEventExtras(
-                    title = payload.title,
-                    content = payload.body,
-                    shortChip = shortChip,
-                    colorHex = colorHex,
-                    colorInt = colorInt,
-                    glyph = glyph,
-                    timeoutMs = if (payload.kind == "error") 6000 else 5000,
-                ),
-            )
-        }
-
         context.getSystemService(NotificationManager::class.java).notify(id, builder.build())
+        postEventsSummary(context, turkish, colorInt)
+    }
+
+    private fun postEventsSummary(context: Context, turkish: Boolean, accentInt: Int) {
+        val summaryTitle = if (turkish) "İndirme bildirimleri" else "Download alerts"
+        val summary = NotificationCompat.Builder(context, EVENTS_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_mark)
+            .setContentTitle(summaryTitle)
+            .setContentIntent(openAppIntent(context))
+            .setColor(accentInt)
+            .setGroup(EVENTS_GROUP_KEY)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        context.getSystemService(NotificationManager::class.java)
+            .notify(EVENTS_SUMMARY_ID, summary)
     }
 
     private fun ensureChannels(context: Context, turkish: Boolean) {
@@ -390,12 +390,12 @@ object HyperIslandNotifications {
     }
 
     private fun buildFocusProgressExtras(
+        context: Context,
         title: String,
         content: String,
         shortChip: String,
         percent: Int,
         accentHex: String,
-        accentInt: Int,
     ): Bundle {
         val hasPercent = percent in 0..100
         val picKey = "miui.focus.pic_app"
@@ -404,7 +404,7 @@ object HyperIslandNotifications {
         val paramV2 = JSONObject().apply {
             put("protocol", 1)
             put("business", "umd_download")
-            put("ticker", if (hasPercent) "UMD+ $percent%" else "UMD+")
+            put("ticker", shortChip)
             put("tickerPic", picKey)
             put("enableFloat", false)
             put("updatable", true)
@@ -425,23 +425,12 @@ object HyperIslandNotifications {
                                 JSONObject().apply {
                                     put("type", 1)
                                     put("picInfo", JSONObject().put("type", 1).put("pic", picKey))
-                                    put("textInfo", JSONObject().put("title", title).put("showHighlightColor", false))
+                                    put("textInfo", JSONObject().put("title", "").put("showHighlightColor", false))
                                 },
                             )
                             put(
-                                "progressTextInfo",
-                                JSONObject().apply {
-                                    put(
-                                        "progressInfo",
-                                        JSONObject().apply {
-                                            put("progress", ringProgress)
-                                            put("colorReach", accentHex)
-                                            put("colorUnReach", "#33FFFFFF")
-                                            put("isCCW", false)
-                                        },
-                                    )
-                                    put("textInfo", JSONObject().put("title", shortChip).put("showHighlightColor", true))
-                                },
+                                "textInfoRight",
+                                JSONObject().put("title", shortChip).put("showHighlightColor", true),
                             )
                         },
                     )
@@ -492,7 +481,7 @@ object HyperIslandNotifications {
         val root = JSONObject().apply {
             put("param_v2", paramV2)
             put("protocol", 1)
-            put("ticker", if (hasPercent) "UMD+ $percent%" else "UMD+")
+            put("ticker", shortChip)
             put("enableFloat", false)
             put("updatable", true)
             put("baseInfo", JSONObject().put("type", 1).put("title", title).put("content", content))
@@ -502,80 +491,10 @@ object HyperIslandNotifications {
         }
 
         val pics = Bundle().apply {
-            putParcelable(picKey, Icon.createWithBitmap(renderBadgeBitmap(accentInt, BadgeGlyph.DOWNLOAD)))
+            putParcelable(picKey, Icon.createWithBitmap(renderMarkBitmap(context)))
         }
         return Bundle().apply {
-            putString("miui.focus.ticker", if (hasPercent) "UMD+ $percent%" else "UMD+")
-            putString("miui.focus.param", root.toString())
-            putBundle("miui.focus.pics", pics)
-        }
-    }
-
-    private fun buildFocusEventExtras(
-        title: String,
-        content: String,
-        shortChip: String,
-        colorHex: String,
-        colorInt: Int,
-        glyph: BadgeGlyph,
-        timeoutMs: Int,
-    ): Bundle {
-        val picKey = "miui.focus.pic_event"
-        val paramV2 = JSONObject().apply {
-            put("protocol", 1)
-            put("business", "umd_event")
-            put("ticker", "$title · $shortChip")
-            put("tickerPic", picKey)
-            put("enableFloat", true)
-            put("updatable", false)
-            put("timeout", timeoutMs)
-            put(
-                "param_island",
-                JSONObject().apply {
-                    put("islandProperty", 1)
-                    put("islandOrder", true)
-                    put("dismissIsland", false)
-                    put("highlightColor", colorHex)
-                    put(
-                        "bigIslandArea",
-                        JSONObject().apply {
-                            put(
-                                "imageTextInfoLeft",
-                                JSONObject().apply {
-                                    put("type", 1)
-                                    put("picInfo", JSONObject().put("type", 1).put("pic", picKey))
-                                    put("textInfo", JSONObject().put("title", title).put("showHighlightColor", false))
-                                },
-                            )
-                            put(
-                                "textInfoRight",
-                                JSONObject().put("title", shortChip).put("showHighlightColor", true),
-                            )
-                        },
-                    )
-                    put(
-                        "smallIslandArea",
-                        JSONObject().put("picInfo", JSONObject().put("type", 1).put("pic", picKey)),
-                    )
-                },
-            )
-            put("baseInfo", JSONObject().put("type", 1).put("title", title).put("content", content))
-            put("picInfo", JSONObject().put("type", 1).put("pic", picKey))
-        }
-
-        val root = JSONObject().apply {
-            put("param_v2", paramV2)
-            put("protocol", 1)
-            put("ticker", "$title · $shortChip")
-            put("enableFloat", true)
-            put("baseInfo", JSONObject().put("type", 1).put("title", title).put("content", content))
-        }
-
-        val pics = Bundle().apply {
-            putParcelable(picKey, Icon.createWithBitmap(renderBadgeBitmap(colorInt, glyph)))
-        }
-        return Bundle().apply {
-            putString("miui.focus.ticker", "$title · $shortChip")
+            putString("miui.focus.ticker", shortChip)
             putString("miui.focus.param", root.toString())
             putBundle("miui.focus.pics", pics)
         }
@@ -678,6 +597,20 @@ object HyperIslandNotifications {
 
     private const val RING_PX = 96
     private var ringCache: Pair<Int, Bitmap>? = null
+    private var markCache: Bitmap? = null
+
+    private fun renderMarkBitmap(context: Context): Bitmap {
+        markCache?.let { return it }
+        val bitmap = Bitmap.createBitmap(RING_PX, RING_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val inset = (RING_PX * 0.16f).toInt()
+        ContextCompat.getDrawable(context, R.drawable.ic_stat_mark)?.apply {
+            setBounds(inset, inset, RING_PX - inset, RING_PX - inset)
+            draw(canvas)
+        }
+        markCache = bitmap
+        return bitmap
+    }
 
     /**
      * The status-bar mark with the progress drawn round it. The system paints
