@@ -450,6 +450,14 @@ function GeneralSection({ settings, update }: { settings: Settings; update: Upda
           disabled={!settings.notificationsEnabled}
           onChange={(value) => void update({ notifyOnError: value })}
         />
+        {IS_MOBILE && (
+          <ToggleRow
+            title={t('settings.hyperIsland')}
+            description={t('settings.hyperIslandHint')}
+            checked={settings.hyperIsland !== false}
+            onChange={(value) => void update({ hyperIsland: value })}
+          />
+        )}
       </SettingGroup>
     </>
   );

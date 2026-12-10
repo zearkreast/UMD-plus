@@ -37,7 +37,6 @@ use crate::error::{AppError, AppResult};
 use crate::downloader::queue;
 use crate::media::{converter, export, range};
 use crate::model::{ConvertStatus, DownloadStatus};
-use crate::settings::UiStyle;
 use crate::{log_info, log_warn, paths};
 
 const PLUGIN_PACKAGE: &str = "io.universaldownloader.app";
@@ -463,7 +462,7 @@ pub fn keep_alive_while_busy(app: &AppHandle) {
                 .try_state::<AppState>()
                 .map(|state| {
                     let s = state.settings();
-                    (s.language, s.ui_style == UiStyle::HyperOs, s.accent_color.hex().to_string())
+                    (s.language, s.hyper_island, s.accent_color.hex().to_string())
                 })
                 .unwrap_or_else(|| ("en".into(), false, "#FF8A4C".into()));
             let handle = app.clone();
@@ -533,7 +532,7 @@ fn listen_notification_actions(app: &AppHandle) {
                         task_id: action.task_id,
                         language: settings.language,
                         accent_color: settings.accent_color.hex().into(),
-                        hyper_island: settings.ui_style == UiStyle::HyperOs,
+                        hyper_island: settings.hyper_island,
                     };
                     let handle = app.clone();
                     tauri::async_runtime::spawn_blocking(move || {
@@ -600,7 +599,7 @@ pub fn notify_event(
         file_path,
         language: settings.language.clone(),
         accent_color: settings.accent_color.hex().to_string(),
-        hyper_island: settings.ui_style == UiStyle::HyperOs,
+        hyper_island: settings.hyper_island,
     };
     tauri::async_runtime::spawn_blocking(move || {
         if let Err(err) = app

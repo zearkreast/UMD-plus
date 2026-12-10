@@ -83,7 +83,7 @@ object HyperIslandNotifications {
         val accentInt = Color.parseColor(accentHex)
         val heading = formatHeading(payload, turkish)
         val summary = formatSummary(payload, turkish)
-        val shortChip = if (hasPercent) "${payload.percent}%" else "UMD+"
+        val shortChip = formatShortChip(payload.percent)
         val open = openAppIntent(context)
         val sessionWhenMs = liveSessionWhenMs.takeIf { it > 0L }
             ?: System.currentTimeMillis().also { liveSessionWhenMs = it }
@@ -108,7 +108,7 @@ object HyperIslandNotifications {
             requestCode = 102,
         )
 
-        val focusExtras = if (payload.hyperIsland || isHyperOsDevice()) {
+        val focusExtras = if (payload.hyperIsland && isHyperOsDevice()) {
             buildFocusProgressExtras(
                 context = context,
                 title = heading,
@@ -121,7 +121,7 @@ object HyperIslandNotifications {
             null
         }
 
-        if (Build.VERSION.SDK_INT >= 36) {
+        if (Build.VERSION.SDK_INT >= 36 && payload.hyperIsland) {
             return buildApi36Progress(
                 context = context,
                 heading = heading,
@@ -547,6 +547,13 @@ object HyperIslandNotifications {
         return segments.joinToString(" · ").ifEmpty {
             if (turkish) "Sürüyor" else "In progress"
         }
+    }
+
+    // Fixed 2-digit 5% steps avoid per-tick pill width jitter in proportional status-bar fonts.
+    private fun formatShortChip(percent: Int): String {
+        if (percent !in 0..100) return "UMD+"
+        val stepped = if (percent >= 100) 99 else (percent / 5) * 5
+        return String.format(Locale.US, "%02d%%", stepped)
     }
 
     private fun formatSpeed(bps: Long): String {

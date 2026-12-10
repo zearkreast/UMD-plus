@@ -456,6 +456,9 @@ export const tr: Record<TranslationKey, string> = {
   'settings.notificationsHint': 'İndirmeler bitince sistem bildirimi göster.',
   'settings.notifyComplete': 'Tamamlanınca bildir',
   'settings.notifyError': 'Hata olunca bildir',
+  'settings.hyperIsland': 'HyperIsland canlı ilerleme',
+  'settings.hyperIslandHint':
+    "Süren indirmeleri durum çubuğundaki hapta ve HyperIsland'da göster. Kapalıyken yalnızca bildirim çekmecesinde görünür.",
 
   'settings.downloadDir': 'İndirme klasörü',
   'settings.downloadDirMobileHint': 'Dosya yöneticin ve galerin indirilenleri burada bulur.',
