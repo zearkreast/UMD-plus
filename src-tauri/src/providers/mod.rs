@@ -208,19 +208,39 @@ async fn analyze_link(
     // recognise as a photo post, or fail to read, is the engine's to try.
     let mut mixed = None;
     let mut hidden = false;
+    let mut redirected_url: Option<String> = None;
+    let mut direct_fallback: Option<Box<MediaMetadata>> = None;
     match photos::analyze(url, info.platform, settings).await {
         Ok(photos::Reading::Photos(metadata)) => return Ok(*metadata),
         Ok(photos::Reading::WithVideos(post)) => mixed = Some(post),
+        Ok(photos::Reading::Redirect { url: target, fallback }) => {
+            redirected_url = Some(target);
+            direct_fallback = fallback;
+        }
         Ok(photos::Reading::Elsewhere) => {}
         Ok(photos::Reading::Hidden) => hidden = true,
         Err(err) => log_warn!("providers", "photo reader failed for {}: {err}", info.host),
     }
 
+    let target_url = redirected_url.as_deref().unwrap_or(url);
+    let target_info = redirected_url.as_deref().and_then(detect::classify);
+    let effective_platform = target_info.as_ref().map_or(info.platform, |next| next.platform);
+    let effective_host = target_info
+        .as_ref()
+        .map_or(info.host.as_str(), |next| next.host.as_str());
+
+    if redirected_url.is_some() && MediaProvider::can_handle(&direct, target_url) {
+        if let Ok(mut metadata) = MediaProvider::analyze(&direct, target_url, settings, source).await {
+            metadata.url = url.to_string();
+            return Ok(metadata);
+        }
+    }
+
     // The phone's engine cannot open a TikTok page (see `photos::tiktok`), so
     // there a video post is read here first and the engine is what is left.
-    let tiktok = info.platform == PlatformId::Tiktok;
+    let tiktok = effective_platform == PlatformId::Tiktok;
     if tiktok && cfg!(target_os = "android") {
-        match photos::tiktok::analyze_video(url, settings).await {
+        match photos::tiktok::analyze_video(target_url, settings).await {
             Ok(Some(metadata)) => return Ok(metadata),
             Ok(None) => {}
             Err(err) => log_warn!("providers", "the TikTok page reader failed: {err}"),
@@ -237,50 +257,77 @@ async fn analyze_link(
 
     if engine_available {
         let engine = EngineProvider;
-        if MediaProvider::can_handle(&engine, url) {
-            log_debug!("providers", "trying engine for {}", info.host);
-            match MediaProvider::analyze(&engine, url, settings, source).await {
-                Ok(metadata) => return photos::complete(metadata, mixed, settings).await,
-                Err(AppError::Unsupported(detail)) => {
-                    log_debug!("providers", "engine does not know {}: {detail}", info.host);
-                    if hidden {
-                        return Err(hidden_post(&detail));
+        if MediaProvider::can_handle(&engine, target_url) {
+            log_debug!("providers", "trying engine for {}", effective_host);
+            match MediaProvider::analyze(&engine, target_url, settings, source).await {
+                Ok(mut metadata) => {
+                    if redirected_url.is_some() {
+                        metadata.url = url.to_string();
                     }
-                    engine_error = Some(AppError::Unsupported(detail));
+                    return photos::complete(metadata, mixed, settings).await;
                 }
-                // Refused where the page reader may still get in: an engine
-                // without `curl_cffi`, or a session TikTok will not take.
-                Err(err) if tiktok && !cfg!(target_os = "android") => {
-                    match photos::tiktok::analyze_video(url, settings).await {
-                        Ok(Some(metadata)) => {
-                            log_info!(
-                                "providers",
-                                "the engine was refused ({err}); read the TikTok page instead"
-                            );
-                            return Ok(metadata);
+                Err(err) => {
+                    let fallback = (!matches!(err, AppError::Canceled))
+                        .then(|| direct_fallback.take())
+                        .flatten();
+                    if let Some(fallback) = fallback {
+                        log_info!(
+                            "providers",
+                            "engine failed for {} ({err}); using direct fallback",
+                            effective_host
+                        );
+                        return Ok(*fallback);
+                    }
+                    match err {
+                        AppError::Unsupported(detail) => {
+                            log_debug!("providers", "engine does not know {}: {detail}", effective_host);
+                            if hidden {
+                                return Err(hidden_post(&detail));
+                            }
+                            engine_error = Some(AppError::Unsupported(detail));
                         }
-                        _ => return Err(err),
+                        // Refused where the page reader may still get in: an engine
+                        // without `curl_cffi`, or a session TikTok will not take.
+                        err if tiktok && !cfg!(target_os = "android") => {
+                            match photos::tiktok::analyze_video(target_url, settings).await {
+                                Ok(Some(metadata)) => {
+                                    log_info!(
+                                        "providers",
+                                        "the engine was refused ({err}); read the TikTok page instead"
+                                    );
+                                    return Ok(metadata);
+                                }
+                                _ => return Err(err),
+                            }
+                        }
+                        err => return Err(bare_stream_refusal(err, target_url, source)),
                     }
                 }
-                Err(err) => return Err(bare_stream_refusal(err, url, source)),
             }
         }
-    } else if info.platform != PlatformId::Generic {
+    } else if let Some(fallback) = direct_fallback {
+        return Ok(*fallback);
+    } else if effective_platform != PlatformId::Generic {
         // A known platform with no engine installed has no other route.
         return Err(AppError::EngineMissing);
     }
 
-    if !page_reader_may_answer(info.platform, url) {
+    if !page_reader_may_answer(effective_platform, target_url) {
         return Err(engine_error.unwrap_or_else(|| {
             AppError::Unsupported("there is nothing to download in this post".into())
         }));
     }
 
     let generic = GenericProvider;
-    if MediaProvider::can_handle(&generic, url) {
-        log_debug!("providers", "trying generic for {}", info.host);
-        match MediaProvider::analyze(&generic, url, settings, source).await {
-            Ok(metadata) => return Ok(metadata),
+    if MediaProvider::can_handle(&generic, target_url) {
+        log_debug!("providers", "trying generic for {}", effective_host);
+        match MediaProvider::analyze(&generic, target_url, settings, source).await {
+            Ok(mut metadata) => {
+                if redirected_url.is_some() {
+                    metadata.url = url.to_string();
+                }
+                return Ok(metadata);
+            }
             Err(err) => {
                 log_debug!("providers", "generic provider failed: {err}");
                 if !engine_available {
@@ -292,7 +339,7 @@ async fn analyze_link(
     }
 
     Err(engine_error.unwrap_or_else(|| {
-        AppError::Unsupported(format!("no provider could read {}", info.host))
+        AppError::Unsupported(format!("no provider could read {}", effective_host))
     }))
 }
 
