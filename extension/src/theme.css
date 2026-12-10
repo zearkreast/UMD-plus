@@ -16,6 +16,7 @@
 
   --bg: #f7f5f2;
   --surface: #ffffff;
+  --surface-hover: #faf8f6;
   --surface-active: #eeeae6;
   --surface-sunken: #f1ede9;
 
@@ -40,7 +41,11 @@
   --accent-gradient: linear-gradient(135deg, #c44c0c 0%, #a9380a 100%);
   --accent-glow: rgb(196 76 12 / 0.38);
 
+  --brand-glow-1: rgb(255 110 52 / 0.13);
+  --brand-glow-2: rgb(255 168 76 / 0.06);
+
   --success: #0e7046;
+  --success-soft: rgb(14 112 70 / 0.11);
   --warning: #8a5707;
   --error: #b4271c;
   --error-soft: rgb(180 39 28 / 0.1);
@@ -64,6 +69,7 @@
 
     --bg: #141211;
     --surface: #211e1c;
+    --surface-hover: #282422;
     --surface-active: #312c2a;
     --surface-sunken: #191615;
 
@@ -88,7 +94,11 @@
     --accent-gradient: linear-gradient(135deg, #ffa346 0%, #ff6a3d 100%);
     --accent-glow: rgb(255 106 61 / 0.45);
 
+    --brand-glow-1: rgb(255 110 52 / 0.18);
+    --brand-glow-2: rgb(255 168 76 / 0.06);
+
     --success: #58cd8e;
+    --success-soft: rgb(88 205 142 / 0.14);
     --warning: #efc059;
     --error: #ff857a;
     --error-soft: rgb(255 133 122 / 0.14);

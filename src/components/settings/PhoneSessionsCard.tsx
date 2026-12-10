@@ -6,7 +6,7 @@ import {
   requestPermissions,
   scan,
 } from '@tauri-apps/plugin-barcode-scanner';
-import { QrCode } from 'lucide-react';
+import { QrCode, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
@@ -17,7 +17,7 @@ import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import * as ipc from '@/services/ipc';
-import type { BridgeSite, BridgeStatus } from '@/types';
+import type { BridgeSite, BridgeStatus, PlatformId } from '@/types';
 import {
   BODY_SIZE,
   Disclosure,
@@ -36,6 +36,13 @@ type Result =
 interface PhoneSessionsCardProps {
   initialStatus?: BridgeStatus | null;
 }
+
+const SITE_PLATFORM: Record<Exclude<BridgeSite, 'other'>, PlatformId> = {
+  youtube: 'youtube',
+  tiktok: 'tiktok',
+  reddit: 'reddit',
+  x: 'twitter',
+};
 
 export function PhoneSessionsCard({ initialStatus = null }: PhoneSessionsCardProps) {
   const { t } = useTranslation();
@@ -103,13 +110,23 @@ export function PhoneSessionsCard({ initialStatus = null }: PhoneSessionsCardPro
   return (
     <SettingGroup>
       <div className="px-4 py-4">
-        <p className={cn('text-fg', TITLE_SIZE)}>{t('transfer.phoneTitle')}</p>
-        <p className={cn('mt-1 leading-relaxed text-fg-muted', BODY_SIZE)}>
-          {t('transfer.phoneHint')}
-        </p>
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-[11px] bg-accent-soft text-accent"
+          >
+            <Smartphone size={18} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className={cn('font-medium text-fg', TITLE_SIZE)}>{t('transfer.phoneTitle')}</p>
+            <p className={cn('mt-1 leading-relaxed text-fg-muted', BODY_SIZE)}>
+              {t('transfer.phoneHint')}
+            </p>
+          </div>
+        </div>
 
         <Button
-          className="mt-3"
+          className="mt-3.5"
           variant="primary"
           fullWidth
           icon={<QrCode size={16} />}
@@ -149,13 +166,14 @@ export function PhoneSessionsCard({ initialStatus = null }: PhoneSessionsCardPro
         {status && (
           <dl
             className={cn(
-              'mt-4 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2',
+              'mt-4 divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-control)] bg-surface-sunken/70 ring-1 ring-inset ring-[var(--border)]',
               BODY_SIZE,
             )}
           >
             {states.map(([site, state]) => (
               <SiteRow
                 key={site}
+                platform={SITE_PLATFORM[site]}
                 name={SITE_NAMES[site]}
                 fresh={state === 'fresh'}
                 label={t(SITE_STATE[state])}
@@ -163,6 +181,7 @@ export function PhoneSessionsCard({ initialStatus = null }: PhoneSessionsCardPro
               />
             ))}
             <SiteRow
+              platform="generic"
               name={t('settings.linkOtherSites')}
               fresh={other != null}
               label={other ? t('settings.linkOtherFresh', { site: other }) : t('settings.linkSiteNone')}

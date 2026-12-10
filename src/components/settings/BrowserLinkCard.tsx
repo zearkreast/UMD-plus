@@ -9,14 +9,18 @@ import {
   Copy,
   ExternalLink,
   FolderOpen,
+  Globe,
+  Puzzle,
   Smartphone,
   TriangleAlert,
+  Unplug,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { InlineNotice } from '@/components/ui/InlineNotice';
+import { PlatformBadge } from '@/components/ui/PlatformBadge';
 import { SettingGroup, SettingRow, ToggleRow } from '@/components/ui/SettingRow';
 import { useMomentary } from '@/hooks/useMomentary';
 import { useTranslation } from '@/i18n';
@@ -30,6 +34,7 @@ import type {
   BridgeSessionState,
   BridgeStatus,
   ExtensionFolder,
+  PlatformId,
   Settings,
 } from '@/types';
 import { SendToPhoneModal } from './SendToPhoneModal';
@@ -159,6 +164,8 @@ export function lastRefreshed(status: BridgeStatus): number | null {
 interface Presentation {
   icon: LucideIcon;
   iconClass: string;
+  badgeClass: string;
+  bannerClass: string;
   title: TranslationKey;
   body: TranslationKey;
 }
@@ -167,24 +174,32 @@ const PHASES: Record<LinkPhase, Presentation> = {
   waiting: {
     icon: CircleDashed,
     iconClass: 'text-fg-muted',
+    badgeClass: 'bg-fill text-fg-muted',
+    bannerClass: 'bg-surface-sunken/80 ring-1 ring-inset ring-[var(--border)]',
     title: 'settings.linkWaiting',
     body: 'settings.linkWaitingHint',
   },
   signedOut: {
     icon: CircleAlert,
     iconClass: 'text-warning',
+    badgeClass: 'bg-warning-soft text-warning',
+    bannerClass: 'bg-warning-soft/45 ring-1 ring-inset ring-[var(--border)]',
     title: 'settings.linkSignedOut',
     body: 'settings.linkSignedOutHint',
   },
   quiet: {
     icon: CircleAlert,
     iconClass: 'text-warning',
+    badgeClass: 'bg-warning-soft text-warning',
+    bannerClass: 'bg-warning-soft/45 ring-1 ring-inset ring-[var(--border)]',
     title: 'settings.linkQuiet',
     body: 'settings.linkQuietHint',
   },
   connected: {
     icon: CircleCheck,
     iconClass: 'text-success',
+    badgeClass: 'bg-success-soft text-success',
+    bannerClass: 'bg-success-soft/35 ring-1 ring-inset ring-[var(--border)]',
     title: 'settings.linkConnected',
     body: 'settings.linkConnectedHint',
   },
@@ -319,60 +334,68 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
                   that fills in a moment later is a flicker, not information. */}
               {status && look && StateIcon && (
                 <div className={cn('px-4', IS_MOBILE ? 'py-4' : 'py-3.5')}>
-                  <div className="flex items-start gap-2">
-                    <StateIcon
-                      size={16}
-                      aria-hidden="true"
-                      className={cn('mt-[2px] shrink-0', look.iconClass)}
-                    />
-                    <span className={cn('min-w-0 text-fg', TITLE_SIZE)}>{title}</span>
-                  </div>
-
-                  {/* A link that is working needs no paragraph to say so; one
-                      that is not is explained where it is seen. */}
-                  {phase !== 'connected' && (
-                    <p className={cn('mt-1 leading-relaxed text-fg-muted', BODY_SIZE)}>
-                      {t(look.body, { browser })}
-                    </p>
-                  )}
-
-                  {/* Two Chrome windows look identical from here, so a link
-                      the user cannot place is a link they cannot trust. */}
-                  {phase === 'connected' && !status.profileLabel && (
-                    <p className={cn('mt-1.5 leading-relaxed text-fg-muted', BODY_SIZE)}>
-                      {t('settings.linkNoProfileName')}
-                    </p>
-                  )}
-
-                  {/* All of these describe a browser that is bound; beside
-                      "no browser connected" they would describe a ghost. */}
-                  {status.connected &&
-                    (status.accountHint || refreshed != null || status.extensionVersion) && (
-                      <div
-                        className={cn(
-                          'mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-fg-muted',
-                          BODY_SIZE,
-                        )}
-                      >
-                        {status.accountHint && (
-                          <span>{t('settings.linkAccount', { account: status.accountHint })}</span>
-                        )}
-                        {refreshed != null && (
-                          <span>
-                            {t('settings.linkRefreshed', {
-                              when: relativeTime(refreshed, language),
-                            })}
-                          </span>
-                        )}
-                        {status.extensionVersion && (
-                          <span className="tabular">
-                            {t('settings.linkExtensionVersion', {
-                              version: status.extensionVersion,
-                            })}
-                          </span>
-                        )}
-                      </div>
+                  <div
+                    className={cn(
+                      'flex items-start gap-3 rounded-[var(--radius-control)] p-3',
+                      look.bannerClass,
                     )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex size-9 shrink-0 items-center justify-center rounded-[9px]',
+                        look.badgeClass,
+                      )}
+                    >
+                      <StateIcon size={17} className={look.iconClass} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className={cn('font-medium text-fg', TITLE_SIZE)}>{title}</div>
+
+                      {/* A link that is working needs no paragraph to say so; one
+                          that is not is explained where it is seen. */}
+                      {phase !== 'connected' && (
+                        <p className={cn('mt-1 leading-relaxed text-fg-muted', BODY_SIZE)}>
+                          {t(look.body, { browser })}
+                        </p>
+                      )}
+
+                      {/* Two Chrome windows look identical from here, so a link
+                          the user cannot place is a link they cannot trust. */}
+                      {phase === 'connected' && !status.profileLabel && (
+                        <p className={cn('mt-1 leading-relaxed text-fg-muted', BODY_SIZE)}>
+                          {t('settings.linkNoProfileName')}
+                        </p>
+                      )}
+
+                      {/* All of these describe a browser that is bound; beside
+                          "no browser connected" they would describe a ghost. */}
+                      {status.connected &&
+                        (status.accountHint || refreshed != null || status.extensionVersion) && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px] text-fg-muted">
+                            {status.accountHint && (
+                              <span className="rounded-full bg-surface/80 px-2 py-0.5 ring-1 ring-inset ring-[var(--border)]">
+                                {t('settings.linkAccount', { account: status.accountHint })}
+                              </span>
+                            )}
+                            {refreshed != null && (
+                              <span className="rounded-full bg-surface/80 px-2 py-0.5 ring-1 ring-inset ring-[var(--border)]">
+                                {t('settings.linkRefreshed', {
+                                  when: relativeTime(refreshed, language),
+                                })}
+                              </span>
+                            )}
+                            {status.extensionVersion && (
+                              <span className="tabular rounded-full bg-surface/80 px-2 py-0.5 ring-1 ring-inset ring-[var(--border)]">
+                                {t('settings.linkExtensionVersion', {
+                                  version: status.extensionVersion,
+                                })}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                    </div>
+                  </div>
 
                   {/* One line per site the browser can lend a sign-in for,
                       because the extension has a switch for each and the
@@ -382,20 +405,21 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
                     <>
                       <dl
                         className={cn(
-                          'mt-2.5 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5',
+                          'mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-control)] bg-surface-sunken/70 ring-1 ring-inset ring-[var(--border)]',
                           BODY_SIZE,
                         )}
                       >
                         {(
                           [
-                            ['youtube', 'YouTube', status.session],
-                            ['tiktok', 'TikTok', status.tiktokSession],
-                            ['reddit', 'Reddit', status.redditSession ?? 'none'],
-                            ['x', 'X', status.xSession ?? 'none'],
+                            ['youtube', 'youtube', 'YouTube', status.session],
+                            ['tiktok', 'tiktok', 'TikTok', status.tiktokSession],
+                            ['reddit', 'reddit', 'Reddit', status.redditSession ?? 'none'],
+                            ['x', 'twitter', 'X', status.xSession ?? 'none'],
                           ] as const
-                        ).map(([site, name, state]) => (
+                        ).map(([site, badge, name, state]) => (
                           <SiteRow
                             key={site}
+                            platform={badge}
                             name={name}
                             fresh={state === 'fresh'}
                             label={t(SITE_STATE[state])}
@@ -405,6 +429,7 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
                         {/* Whichever site İndir last lent a sign-in for,
                             named by its domain while it is held. */}
                         <SiteRow
+                          platform="generic"
                           name={t('settings.linkOtherSites')}
                           fresh={other != null}
                           label={
@@ -419,21 +444,18 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
                           the one place that says it exists is here, beside
                           the line that says it is not in use. */}
                       {status.tiktokSession === 'none' && (
-                        <p className={cn('mt-1.5 leading-relaxed text-fg-muted', BODY_SIZE)}>
+                        <p className={cn('mt-2 leading-relaxed text-fg-muted', BODY_SIZE)}>
                           {t('settings.linkTiktokHint')}
                         </p>
                       )}
                     </>
                   )}
 
-                  {/* Quiet buttons have no fill to line up, so the row is
-                      pulled out by their padding and the first label starts
-                      where the text above it does. */}
-                  <div className="-ml-3 mt-3 flex flex-wrap items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     {sendableSites(status).length > 0 && (
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="secondary"
                         icon={<Smartphone size={13} />}
                         onClick={() => setSending(true)}
                       >
@@ -443,7 +465,7 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
                     <Button
                       size="sm"
                       variant="ghost"
-                      icon={copied ? <Check size={13} /> : <Copy size={13} />}
+                      icon={copied ? <Check size={13} className="text-success" /> : <Copy size={13} />}
                       onClick={() => void copyDiagnostics()}
                     >
                       {t('settings.linkCopyDiagnostics')}
@@ -451,6 +473,8 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
                     <Button
                       size="sm"
                       variant="ghost"
+                      className="sm:ml-auto hover:text-error"
+                      icon={<Unplug size={13} />}
                       disabled={working}
                       onClick={() => void disconnect()}
                     >
@@ -518,11 +542,13 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
  * site's switch off when it next hears from the app.
  */
 export function SiteRow({
+  platform,
   name,
   fresh,
   label,
   onForget,
 }: {
+  platform?: PlatformId;
   name: string;
   fresh: boolean;
   label: string;
@@ -530,9 +556,15 @@ export function SiteRow({
 }) {
   const { t } = useTranslation();
   return (
-    <>
-      <dt className="text-fg">{name}</dt>
-      <dd className="flex min-w-0 items-center justify-end gap-1.5">
+    <div
+      className={cn(
+        'flex items-center gap-2.5 px-3 transition-colors duration-150 ease-out-quint hover:bg-surface-hover/70',
+        IS_MOBILE ? 'min-h-[46px] py-2' : 'min-h-[40px] py-1.5',
+      )}
+    >
+      {platform && <PlatformBadge platform={platform} size="sm" />}
+      <dt className="min-w-0 flex-1 truncate font-medium text-fg">{name}</dt>
+      <dd className="flex shrink-0 items-center justify-end gap-1.5">
         <SiteState fresh={fresh}>{label}</SiteState>
         {onForget ? (
           <button
@@ -540,18 +572,18 @@ export function SiteRow({
             onClick={onForget}
             aria-label={t('settings.linkForgetSite', { site: name })}
             title={t('settings.linkForgetSite', { site: name })}
-            className="rounded-md px-1.5 py-0.5 text-[12px] text-fg-faint transition-colors hover:bg-fill hover:text-fg-muted"
+            className="cursor-pointer rounded-md px-2 py-1 text-[12px] text-fg-muted transition-colors hover:bg-error-soft hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {t('settings.linkForget')}
           </button>
         ) : (
           // Holds the place, so the marks of every row line up.
-          <span aria-hidden="true" className="invisible px-1.5 py-0.5 text-[12px]">
+          <span aria-hidden="true" className="invisible px-2 py-1 text-[12px]">
             {t('settings.linkForget')}
           </span>
         )}
       </dd>
-    </>
+    </div>
   );
 }
 
@@ -560,11 +592,15 @@ function SiteState({ fresh, children }: { fresh: boolean; children: React.ReactN
   return (
     <span
       className={cn(
-        'inline-block max-w-full truncate rounded-full px-2 py-px align-middle text-[12px] font-medium',
+        'inline-flex max-w-[180px] items-center gap-1.5 rounded-full px-2.5 py-0.5 align-middle text-[12px] font-medium',
         fresh ? 'bg-success-soft text-success' : 'bg-fill text-fg-muted',
       )}
     >
-      {children}
+      <span
+        aria-hidden="true"
+        className={cn('size-1.5 shrink-0 rounded-full', fresh ? 'bg-success' : 'bg-fg-faint')}
+      />
+      <span className="truncate">{children}</span>
     </span>
   );
 }
@@ -579,8 +615,8 @@ export function Disclosure({ title, children }: { title: React.ReactNode; childr
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          'flex w-full items-center gap-2 px-4 text-left text-fg-muted hover:text-fg',
-          IS_MOBILE ? 'py-3.5' : 'py-2.5',
+          'flex w-full cursor-pointer items-center gap-2 px-4 text-left text-fg-muted transition-colors duration-150 ease-out-quint hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
+          IS_MOBILE ? 'min-h-[44px] py-3.5' : 'py-2.5',
           BODY_SIZE,
         )}
       >
@@ -660,30 +696,55 @@ function ExtensionRow({ status }: { status: BridgeStatus | null }) {
   if (status && !status.registered) {
     return (
       <div className={cn('px-4', IS_MOBILE ? 'py-4' : 'py-3.5')}>
-        <div className="flex items-start gap-2">
-          <CircleAlert size={16} aria-hidden="true" className="mt-[2px] shrink-0 text-error" />
-          <span className={cn('min-w-0 text-fg', TITLE_SIZE)}>{t('settings.linkBroken')}</span>
+        <div className="flex items-start gap-3 rounded-[var(--radius-control)] bg-error-soft p-3 ring-1 ring-inset ring-[var(--border)]">
+          <span
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-surface/80 text-error"
+          >
+            <CircleAlert size={17} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className={cn('font-medium text-fg', TITLE_SIZE)}>{t('settings.linkBroken')}</div>
+            <p className={cn('mt-1 leading-relaxed text-fg-muted', BODY_SIZE)}>
+              {t('settings.linkBrokenHint')}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="primary" loading={repairing} onClick={() => void repair()}>
+                {t('settings.linkRepair')}
+              </Button>
+            </div>
+            {repairFailed && (
+              <InlineNotice tone="error" className="mt-2">
+                {t('settings.linkRepairFailed')}
+              </InlineNotice>
+            )}
+          </div>
         </div>
-        <p className={cn('mt-1 leading-relaxed text-fg-muted', BODY_SIZE)}>
-          {t('settings.linkBrokenHint')}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="primary" loading={repairing} onClick={() => void repair()}>
-            {t('settings.linkRepair')}
-          </Button>
-        </div>
-        {repairFailed && (
-          <InlineNotice tone="error" className="mt-2">
-            {t('settings.linkRepairFailed')}
-          </InlineNotice>
-        )}
       </div>
     );
   }
 
+  const connectedBadge = status?.connected ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-[12px] font-medium text-success">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+      <span>{status.browser ?? t('settings.linkBrowserFallback')}</span>
+      {status.extensionVersion && <span className="tabular opacity-80">v{status.extensionVersion}</span>}
+    </span>
+  ) : null;
+
   return (
     <SettingRow
-      title={t('settings.browserExtension')}
+      title={
+        <span className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-accent-soft text-accent"
+          >
+            <Puzzle size={16} />
+          </span>
+          <span className="font-medium">{t('settings.browserExtension')}</span>
+        </span>
+      }
       description={
         offer === 'storePending' ? (
           <>
@@ -695,7 +756,8 @@ function ExtensionRow({ status }: { status: BridgeStatus | null }) {
         )
       }
       control={
-        offer === 'store' && status ? (
+        connectedBadge ??
+        (offer === 'store' && status ? (
           <Button
             size="sm"
             variant="secondary"
@@ -706,7 +768,7 @@ function ExtensionRow({ status }: { status: BridgeStatus | null }) {
           >
             {t('settings.linkGetExtension')}
           </Button>
-        ) : undefined
+        ) : undefined)
       }
     />
   );
@@ -761,30 +823,38 @@ function ExtensionFolderRow() {
         description={t('settings.extensionFolderHint')}
       >
         {folder && (
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-surface-sunken/80 p-2 ring-1 ring-inset ring-[var(--border)]">
             <code
-              className="min-w-0 flex-1 truncate rounded-md bg-fill px-2 py-1 font-mono text-[12px] text-fg-muted select-text"
+              className="min-w-0 flex-1 truncate px-1.5 font-mono text-[12px] text-fg-muted select-text"
               title={folder.path}
             >
               {folder.path}
             </code>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={t('settings.extensionFolderCopy')}
-              title={t('settings.extensionFolderCopy')}
-              className="px-2"
-              icon={copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              onClick={() => void copy()}
-            />
-            <Button
-              size="sm"
-              variant="secondary"
-              icon={<FolderOpen size={13} />}
-              onClick={() => void open()}
-            >
-              {t('settings.extensionFolderOpen')}
-            </Button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={t('settings.extensionFolderCopy')}
+                title={t('settings.extensionFolderCopy')}
+                className="px-2"
+                icon={
+                  copied ? (
+                    <Check size={14} aria-hidden="true" className="text-success" />
+                  ) : (
+                    <Copy size={14} aria-hidden="true" />
+                  )
+                }
+                onClick={() => void copy()}
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<FolderOpen size={13} />}
+                onClick={() => void open()}
+              >
+                {t('settings.extensionFolderOpen')}
+              </Button>
+            </div>
           </div>
         )}
         {folder?.version && (
@@ -824,7 +894,12 @@ function FirefoxAddonRow({ file }: { file: string | null }) {
   return (
     <SettingRow
       stacked
-      title={t('settings.firefoxAddon')}
+      title={
+        <span className="flex items-center gap-2">
+          <Globe size={15} aria-hidden="true" className="shrink-0 text-accent" />
+          <span className="font-medium">{t('settings.firefoxAddon')}</span>
+        </span>
+      }
       description={t(file ? 'settings.firefoxAddonHint' : 'settings.firefoxAddonAmo')}
       control={
         <Button
@@ -838,9 +913,9 @@ function FirefoxAddonRow({ file }: { file: string | null }) {
       }
     >
       {file && (
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-control)] bg-surface-sunken/80 p-2 ring-1 ring-inset ring-[var(--border)]">
           <code
-            className="min-w-0 flex-1 truncate rounded-md bg-fill px-2 py-1 font-mono text-[12px] text-fg-muted select-text"
+            className="min-w-0 flex-1 truncate px-1.5 font-mono text-[12px] text-fg-muted select-text"
             title={file}
           >
             {file}
