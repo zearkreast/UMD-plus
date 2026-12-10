@@ -52,10 +52,17 @@ interface WelcomeScreenProps {
   onStart: () => void;
   /** Opened again from About rather than on a first launch. */
   replay?: boolean;
+  /** Shown once to an existing install upgrading from an older version. */
+  upgrading?: boolean;
 }
 
 /** Interactive setup wizard covering look, tools, connector, and discoverable features. */
-export function WelcomeScreen({ settings, onStart, replay = false }: WelcomeScreenProps) {
+export function WelcomeScreen({
+  settings,
+  onStart,
+  replay = false,
+  upgrading = false,
+}: WelcomeScreenProps) {
   const { t } = useTranslation();
   const update = useSettingsStore((state) => state.update);
   const [stepIndex, setStepIndex] = useState(0);
@@ -93,15 +100,15 @@ export function WelcomeScreen({ settings, onStart, replay = false }: WelcomeScre
   const goBack = useCallback(() => {
     if (stepIndex > 0) {
       goTo(stepIndex - 1);
-    } else if (replay) {
+    } else if (replay || upgrading) {
       onStart();
     }
-  }, [goTo, onStart, replay, stepIndex]);
+  }, [goTo, onStart, replay, stepIndex, upgrading]);
 
-  useBackLayer(stepIndex > 0 || replay, goBack);
+  useBackLayer(stepIndex > 0 || replay || upgrading, goBack);
 
   useEffect(() => {
-    if (IS_MOBILE || !replay) return;
+    if (IS_MOBILE || (!replay && !upgrading)) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (document.querySelector('[role="dialog"], [role="listbox"]')) return;
@@ -110,7 +117,7 @@ export function WelcomeScreen({ settings, onStart, replay = false }: WelcomeScre
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onStart, replay]);
+  }, [onStart, replay, upgrading]);
 
   const runInstall = async (tool: ToolKind) => {
     setInstallErrors((current) => ({ ...current, [tool]: undefined }));
@@ -263,10 +270,10 @@ export function WelcomeScreen({ settings, onStart, replay = false }: WelcomeScre
                       <Logo size={64} className="relative" />
                     </div>
                     <h1 className="mt-5 text-balance text-[24px] font-semibold leading-[1.18] tracking-[-0.025em] text-fg">
-                      {t('welcome.title')}
+                      {t(upgrading ? 'onboarding.upgradeTitle' : 'welcome.title')}
                     </h1>
                     <p className="mt-1.5 text-[14px] leading-relaxed text-fg-muted">
-                      {t('onboarding.welcomeSubtitle')}
+                      {t(upgrading ? 'onboarding.upgradeSubtitle' : 'onboarding.welcomeSubtitle')}
                     </p>
                   </div>
 
@@ -650,7 +657,7 @@ export function WelcomeScreen({ settings, onStart, replay = false }: WelcomeScre
               icon={<Check size={16} />}
               onClick={onStart}
             >
-              {t(replay ? 'common.close' : 'welcome.getStarted')}
+              {t(replay ? 'common.close' : upgrading ? 'tour.finish' : 'welcome.getStarted')}
             </Button>
           ) : (
             <Button

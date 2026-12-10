@@ -836,6 +836,8 @@ export const en = {
   'onboarding.stepReady': 'Ready',
   'onboarding.stepSettings': 'Quick preferences',
   'onboarding.welcomeSubtitle': 'Set up your look, download tools and favourite features in a minute.',
+  'onboarding.upgradeTitle': 'New setup & features',
+  'onboarding.upgradeSubtitle': 'Your existing settings are kept. Review your tools, connector options and new features in a minute.',
   'onboarding.toolsTitle': 'Download tools',
   'onboarding.toolsBody': 'Install yt-dlp and FFmpeg once so UMD+ can read links, merge high-resolution streams, convert and edit locally.',
   'onboarding.toolsBodyMobile': 'Install yt-dlp once (~3 MB) to read links on your phone. FFmpeg is already built in.',

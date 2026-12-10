@@ -290,9 +290,14 @@ pub struct Settings {
     pub hotkeys: BTreeMap<HotkeyAction, String>,
 
     pub onboarding_complete: bool,
+    /// Interactive setup version seen by this install; 0 prompts upgrades once.
+    #[serde(default)]
+    pub onboarding_version: u32,
 }
 
 pub const DEFAULT_FILENAME_TEMPLATE: &str = "{creator} - {title} [{quality}]";
+/// Keep in sync with `ONBOARDING_VERSION` in `src/types/index.ts`.
+pub const CURRENT_ONBOARDING_VERSION: u32 = 2;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -378,6 +383,7 @@ impl Default for Settings {
                 .collect(),
 
             onboarding_complete: false,
+            onboarding_version: 0,
         }
     }
 }
@@ -595,7 +601,7 @@ mod tests {
     fn settings_saved_before_the_schedule_still_load() {
         let mut written = serde_json::to_value(Settings::default()).unwrap();
         let object = written.as_object_mut().unwrap();
-        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "lyrics", "subtitleSearchEnabled", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "accentColor", "appIcon", "appIconBlack", "amoledDark"] {
+        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "lyrics", "subtitleSearchEnabled", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "accentColor", "appIcon", "appIconBlack", "amoledDark", "onboardingVersion"] {
             assert!(object.remove(key).is_some(), "{key}");
         }
         let read: Settings = serde_json::from_value(written).unwrap();
@@ -616,5 +622,13 @@ mod tests {
         assert_eq!(read.speed_limit_kb, 0);
         assert_eq!(read.lyrics, LyricsMode::Embed);
         assert!(!read.subtitle_search_enabled);
+        assert_eq!(read.onboarding_version, 0);
+    }
+
+    #[test]
+    fn onboarding_version_matches_frontend() {
+        let ts = include_str!("../../src/types/index.ts");
+        let expected = format!("export const ONBOARDING_VERSION = {CURRENT_ONBOARDING_VERSION};");
+        assert!(ts.contains(&expected), "src/types/index.ts missing `{expected}`");
     }
 }

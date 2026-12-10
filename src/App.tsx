@@ -58,9 +58,10 @@ import { selectEditing, useEditorStore } from '@/stores/useEditorStore';
 import { selectInFlightCount, useQueueStore } from '@/stores/useQueueStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useToolsStore } from '@/stores/useToolsStore';
-import type { Handoff, ToolsState } from '@/types';
+import { ONBOARDING_VERSION, type Handoff, type HotkeyAction, type ToolsState } from '@/types';
 
 const SIDEBAR_COLLAPSED_KEY = 'ud.sidebar.collapsed';
+const EMPTY_HOTKEYS = {} as Record<HotkeyAction, string>;
 
 // Fetched only when it is about to play: the film and the player that draws it
 // are the phone's first run and nothing else, and have no place in the bundle
@@ -722,6 +723,7 @@ export function App() {
         if (!subtitles) {
           setIntroReplay(false);
           setIntroDone(true);
+          setSetupDone(true);
           setRoute('downloads');
           return;
         }
@@ -732,6 +734,7 @@ export function App() {
       // welcome. Aside for this session only.
       setIntroReplay(false);
       setIntroDone(true);
+      setSetupDone(true);
       setRoute('home');
       setUrl(url);
       void analyze(url, { ...options, outputDir: null }, context);
@@ -816,7 +819,27 @@ export function App() {
     [setRoute],
   );
 
-  useHotkeys(settings?.hotkeys ?? ({} as never), hotkeyHandlers, goToPlace);
+  const filmAllowed =
+    IS_MOBILE &&
+    !stillScreens &&
+    !(settings?.reduceMotion ?? false) &&
+    !(settings?.lowResourceMode ?? false);
+  const needsSetup =
+    settings != null &&
+    (!settings.onboardingComplete || (settings.onboardingVersion ?? 0) < ONBOARDING_VERSION);
+  const introShown =
+    IS_MOBILE &&
+    settings != null &&
+    (introReplay || (filmAllowed && !settings.onboardingComplete && !introDone));
+  const setupShown =
+    settings != null && (setupReplay || (needsSetup && !setupDone && !introShown));
+  const overlayOpen = introShown || setupShown;
+
+  useHotkeys(
+    overlayOpen ? EMPTY_HOTKEYS : (settings?.hotkeys ?? EMPTY_HOTKEYS),
+    hotkeyHandlers,
+    overlayOpen ? undefined : goToPlace,
+  );
   useTaskbarProgress(!IS_MOBILE);
 
   // Counts, not lists: a count that has not changed does not re-render.
@@ -836,18 +859,15 @@ export function App() {
     return <div className="h-full bg-bg" />;
   }
 
-  const filmAllowed = IS_MOBILE && !stillScreens && !settings.reduceMotion && !settings.lowResourceMode;
-  const introShown =
-    IS_MOBILE && (introReplay || (filmAllowed && !settings.onboardingComplete && !introDone));
-  const setupShown =
-    setupReplay || (!settings.onboardingComplete && !setupDone && !introShown);
-
   const closeSetup = () => {
     setSetupReplay(false);
     setSetupDone(true);
-    if (!settings.onboardingComplete) {
+    if (needsSetup) {
       markTour('done');
-      void updateSettings({ onboardingComplete: true });
+      void updateSettings({
+        onboardingComplete: true,
+        onboardingVersion: ONBOARDING_VERSION,
+      });
     }
   };
 
@@ -1122,7 +1142,12 @@ export function App() {
         )}
       </AnimatePresence>
       {setupShown && (
-        <WelcomeScreen settings={settings} onStart={closeSetup} replay={setupReplay} />
+        <WelcomeScreen
+          settings={settings}
+          onStart={closeSetup}
+          replay={setupReplay}
+          upgrading={settings.onboardingComplete && !setupReplay}
+        />
       )}
     </div>
   );

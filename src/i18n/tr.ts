@@ -831,6 +831,8 @@ export const tr: Record<TranslationKey, string> = {
   'onboarding.stepReady': 'Hazır',
   'onboarding.stepSettings': 'Hızlı tercihler',
   'onboarding.welcomeSubtitle': 'Görünümünü, indirme araçlarını ve kullanmak istediğin özellikleri bir dakikada ayarla.',
+  'onboarding.upgradeTitle': 'Yeni kurulum ve özellikler',
+  'onboarding.upgradeSubtitle': 'Mevcut ayarların korundu. Araçlarını, tarayıcı bağlantısını ve yeni özellikleri bir dakikada gözden geçir.',
   'onboarding.toolsTitle': 'İndirme araçları',
   'onboarding.toolsBody': "UMD+'nın bağlantıları okuması, yüksek kaliteli akışları birleştirmesi, dönüştürme ve düzenleme yapması için yt-dlp ve FFmpeg'i bir kez kur.",
   'onboarding.toolsBodyMobile': "Telefonunda bağlantıları okumak için yt-dlp'yi bir kez (~3 MB) kur. FFmpeg zaten uygulamanın içinde.",
