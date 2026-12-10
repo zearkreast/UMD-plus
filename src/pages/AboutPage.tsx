@@ -23,11 +23,11 @@ const BODY_SIZE = IS_MOBILE ? 'text-[13px]' : 'text-[12.5px]';
  */
 export function AboutPage({
   onPlayIntro,
-  onStartTour,
+  onOpenSetup,
 }: {
   onPlayIntro?: () => void;
-  /** The walk through the app, taken again. */
-  onStartTour?: () => void;
+  /** Opens the interactive setup wizard again. */
+  onOpenSetup?: () => void;
 }) {
   const { t } = useTranslation();
   const [licenses, setLicenses] = useState<LicenseEntry[]>([]);
@@ -94,17 +94,17 @@ export function AboutPage({
               <Play size={15} aria-hidden="true" className="shrink-0 text-fg-faint" />
             </button>
           )}
-          {onStartTour && (
+          {onOpenSetup && (
             <button
               type="button"
-              onClick={onStartTour}
+              onClick={onOpenSetup}
               className={cn(
-                'flex w-full items-center gap-3 px-4 text-left',
+                'flex w-full cursor-pointer items-center gap-3 px-4 text-left',
                 'transition-colors duration-150 ease-out-quint active:bg-surface-active',
                 IS_MOBILE ? 'py-3.5' : 'py-2.5 hover:bg-surface-hover',
               )}
             >
-              <span className={cn('min-w-0 flex-1 text-fg', TITLE_SIZE)}>{t('tour.replay')}</span>
+              <span className={cn('min-w-0 flex-1 text-fg', TITLE_SIZE)}>{t('onboarding.replay')}</span>
               <Compass size={15} aria-hidden="true" className="shrink-0 text-fg-faint" />
             </button>
           )}
