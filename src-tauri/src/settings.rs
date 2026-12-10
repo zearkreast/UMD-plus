@@ -152,6 +152,9 @@ pub struct Settings {
     pub notifications_enabled: bool,
     pub notify_on_complete: bool,
     pub notify_on_error: bool,
+    /// Promote ongoing Android downloads to HyperIsland / Android 16 Live Updates.
+    #[serde(default = "default_true")]
+    pub hyper_island: bool,
     /// Look for a newer build by itself: the desktop fetches and installs it,
     /// the phone offers it. Off, nothing happens until the user asks on the
     /// About page. `serde(default)` for the reason `browser_link_enabled` gives.
@@ -313,6 +316,7 @@ impl Default for Settings {
             notifications_enabled: true,
             notify_on_complete: true,
             notify_on_error: true,
+            hyper_island: true,
             auto_update: default_true(),
             // A new install picks the queue up where it was left. An older one
             // keeps what it had through `serde(default)`, which reads false.
@@ -595,6 +599,14 @@ mod tests {
         settings.sanitize();
         assert_eq!(settings.schedule_start, "02:00");
         assert!(!settings.schedule_open(12 * 60));
+    }
+
+    #[test]
+    fn settings_saved_before_hyper_island_default_it_on() {
+        let mut written = serde_json::to_value(Settings::default()).unwrap();
+        assert!(written.as_object_mut().unwrap().remove("hyperIsland").is_some());
+        let read: Settings = serde_json::from_value(written).unwrap();
+        assert!(read.hyper_island);
     }
 
     #[test]

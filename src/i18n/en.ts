@@ -464,6 +464,9 @@ export const en = {
   'settings.notificationsHint': 'Show a system notification when downloads finish.',
   'settings.notifyComplete': 'Notify on completion',
   'settings.notifyError': 'Notify on failure',
+  'settings.hyperIsland': 'HyperIsland live progress',
+  'settings.hyperIslandHint':
+    'Show active downloads on the status bar pill and HyperIsland. Off, progress stays in the notification shade.',
 
   'settings.downloadDir': 'Download folder',
   'settings.downloadDirMobileHint': 'Your file manager and gallery find downloads here.',

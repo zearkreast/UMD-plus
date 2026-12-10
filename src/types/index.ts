@@ -834,6 +834,8 @@ export interface Settings {
   notificationsEnabled: boolean;
   notifyOnComplete: boolean;
   notifyOnError: boolean;
+  /** Promote ongoing Android downloads to HyperIsland / live status-bar pill. */
+  hyperIsland?: boolean;
   /**
    * Look for a newer build by itself: the desktop fetches and installs it,
    * the phone offers it. Off, only the About page's check does anything.
