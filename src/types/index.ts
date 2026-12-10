@@ -921,7 +921,12 @@ export interface Settings {
 
   /** Set once the welcome screen has been dismissed. */
   onboardingComplete: boolean;
+  /** Interactive setup version seen by this install; 0 prompts upgrades once. */
+  onboardingVersion?: number;
 }
+
+/** Keep in sync with `CURRENT_ONBOARDING_VERSION` in `src-tauri/src/settings.rs`. */
+export const ONBOARDING_VERSION = 2;
 
 export type HotkeyAction =
   | 'pasteUrl'

@@ -163,10 +163,12 @@ pub async fn reset_settings(
     state: State<'_, AppState>,
     language: Option<String>,
 ) -> AppResult<Settings> {
+    let current = state.settings();
     let defaults = Settings {
         // Onboarding is a one-time thing; resetting preferences should not
         // replay it.
-        onboarding_complete: state.settings().onboarding_complete,
+        onboarding_complete: current.onboarding_complete,
+        onboarding_version: current.onboarding_version,
         language: language.unwrap_or_else(|| Settings::default().language),
         ..Settings::default()
     };

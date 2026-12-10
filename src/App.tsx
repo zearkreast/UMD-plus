@@ -4,8 +4,7 @@ import { flushSync } from 'react-dom';
 
 import { IntroBoundary } from '@/components/intro/IntroBoundary';
 import { WelcomeScreen } from '@/components/intro/WelcomeScreen';
-import { Tour } from '@/components/tour/Tour';
-import { DESKTOP_TOUR, MOBILE_TOUR, markTour, tourPending } from '@/components/tour/steps';
+import { markTour } from '@/components/tour/steps';
 import { Background } from '@/components/layout/Background';
 import { BottomNav, PHONE_TABS } from '@/components/layout/BottomNav';
 import { MediaTitle, type MediaRoute } from '@/components/layout/MediaSwitch';
@@ -59,9 +58,10 @@ import { selectEditing, useEditorStore } from '@/stores/useEditorStore';
 import { selectInFlightCount, useQueueStore } from '@/stores/useQueueStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useToolsStore } from '@/stores/useToolsStore';
-import type { Handoff, ToolsState } from '@/types';
+import { ONBOARDING_VERSION, type Handoff, type HotkeyAction, type ToolsState } from '@/types';
 
 const SIDEBAR_COLLAPSED_KEY = 'ud.sidebar.collapsed';
+const EMPTY_HOTKEYS = {} as Record<HotkeyAction, string>;
 
 // Fetched only when it is about to play: the film and the player that draws it
 // are the phone's first run and nothing else, and have no place in the bundle
@@ -350,16 +350,10 @@ export function App() {
   const mainRef = useRef<HTMLElement | null>(null);
   // The intro played again from About, which a first run does not need.
   const [introReplay, setIntroReplay] = useState(false);
-  // Set once the first run has been let go this session -- the film or the
-  // still welcome. The setting says the same for good, but it is saved after
-  // the fact: a save that failed would roll it back and start the first run
-  // over under the user's hand. A shared link sets only this (see below).
   const [introDone, setIntroDone] = useState(false);
-  // The walk through the app that follows the first run's welcome, and can be
-  // taken again from About.
-  const [touring, setTouring] = useState(false);
-  // A tour the app was closed in the middle of, taken up again at launch.
-  const [resumeTour, setResumeTour] = useState(tourPending);
+  // Session guard so a failed settings save or an incoming shared link does not loop onboarding.
+  const [setupDone, setSetupDone] = useState(false);
+  const [setupReplay, setSetupReplay] = useState(false);
 
   // A screen always opens at its top. The desktop's scroller outlives the
   // screen inside it, so without this, arriving at Downloads from halfway down
@@ -659,6 +653,7 @@ export function App() {
             setTransferLink(link);
             setIntroReplay(false);
             setIntroDone(true);
+            setSetupDone(true);
             return;
           }
           const url = text ? extractFirstUrl(text) : null;
@@ -685,6 +680,7 @@ export function App() {
           // so the next ordinary launch still plays it.
           setIntroReplay(false);
           setIntroDone(true);
+          setSetupDone(true);
         })
         .catch(() => {});
     };
@@ -727,6 +723,7 @@ export function App() {
         if (!subtitles) {
           setIntroReplay(false);
           setIntroDone(true);
+          setSetupDone(true);
           setRoute('downloads');
           return;
         }
@@ -737,6 +734,7 @@ export function App() {
       // welcome. Aside for this session only.
       setIntroReplay(false);
       setIntroDone(true);
+      setSetupDone(true);
       setRoute('home');
       setUrl(url);
       void analyze(url, { ...options, outputDir: null }, context);
@@ -821,7 +819,27 @@ export function App() {
     [setRoute],
   );
 
-  useHotkeys(settings?.hotkeys ?? ({} as never), hotkeyHandlers, goToPlace);
+  const filmAllowed =
+    IS_MOBILE &&
+    !stillScreens &&
+    !(settings?.reduceMotion ?? false) &&
+    !(settings?.lowResourceMode ?? false);
+  const needsSetup =
+    settings != null &&
+    (!settings.onboardingComplete || (settings.onboardingVersion ?? 0) < ONBOARDING_VERSION);
+  const introShown =
+    IS_MOBILE &&
+    settings != null &&
+    (introReplay || (filmAllowed && !settings.onboardingComplete && !introDone));
+  const setupShown =
+    settings != null && (setupReplay || (needsSetup && !setupDone && !introShown));
+  const overlayOpen = introShown || setupShown;
+
+  useHotkeys(
+    overlayOpen ? EMPTY_HOTKEYS : (settings?.hotkeys ?? EMPTY_HOTKEYS),
+    hotkeyHandlers,
+    overlayOpen ? undefined : goToPlace,
+  );
   useTaskbarProgress(!IS_MOBILE);
 
   // Counts, not lists: a count that has not changed does not re-render.
@@ -841,40 +859,21 @@ export function App() {
     return <div className="h-full bg-bg" />;
   }
 
-  // A phone's first run is the intro film. Where the system asks for less
-  // motion -- or the app has been told to -- it is the still welcome instead,
-  // the one the desktop shows, which has no film.
-  const filmAllowed = IS_MOBILE && !stillScreens && !settings.reduceMotion && !settings.lowResourceMode;
-  // Home is where the tour starts: its first stop is the link field.
-  const startTour = () => {
-    markTour('pending');
-    setRoute('home');
-    setTouring(true);
+  const closeSetup = () => {
+    setSetupReplay(false);
+    setSetupDone(true);
+    if (needsSetup) {
+      markTour('done');
+      void updateSettings({
+        onboardingComplete: true,
+        onboardingVersion: ONBOARDING_VERSION,
+      });
+    }
   };
-  const endTour = () => {
-    markTour('done');
-    setTouring(false);
-    setResumeTour(false);
-  };
-  if (!settings.onboardingComplete && !filmAllowed && !introDone) {
-    return (
-      <WelcomeScreen
-        onStart={() => {
-          setIntroDone(true);
-          void updateSettings({ onboardingComplete: true });
-          startTour();
-        }}
-      />
-    );
-  }
-  const introShown = IS_MOBILE && (introReplay || (!settings.onboardingComplete && !introDone));
+
   const closeIntro = () => {
     setIntroReplay(false);
     setIntroDone(true);
-    if (!settings.onboardingComplete) {
-      void updateSettings({ onboardingComplete: true });
-      startTour();
-    }
   };
   // A touch of the film pays for its history entry, so the system Back can
   // reach it (see IntroScreen): the film arrived with no touch to write one.
@@ -952,7 +951,7 @@ export function App() {
         // turned down, the film is not what the app shows.
         <AboutPage
           onPlayIntro={filmAllowed ? () => setIntroReplay(true) : undefined}
-          onStartTour={startTour}
+          onOpenSetup={() => setSetupReplay(true)}
         />
       )}
     </>
@@ -978,9 +977,8 @@ export function App() {
         />
       )}
 
-      {/* Out of reach while the film covers it: a screen reader would otherwise
-          walk on past Skip into a Home the user cannot see. */}
-      <div className="relative flex min-w-0 flex-1 flex-col" inert={introShown}>
+      {/* Out of reach while an overlay covers it so focus and screen readers stay inside. */}
+      <div className="relative flex min-w-0 flex-1 flex-col" inert={introShown || setupShown}>
         <Background active={backgroundActive} moving={backgroundMoving} />
 
         {IS_MOBILE ? (
@@ -1118,13 +1116,13 @@ export function App() {
           would put the update off instead. One found during a replay opens
           when the film has gone. */}
       {transferLink && <TransferLinkPrompt link={transferLink} onClose={() => setTransferLink(null)} />}
-      {moving && !moveSeen && settings.onboardingComplete && !introShown && (
+      {moving && !moveSeen && settings.onboardingComplete && !introShown && !setupShown && (
         <PackageMovePrompt move={moving} onClose={() => setMoveSeen(true)} />
       )}
       {IS_MOBILE ? (
         // Once the new copy is installed, the old one would offer it over and
         // over: Android installs it beside, never over.
-        settings.onboardingComplete && !introShown && moving !== 'moved' && <UpdatePrompt />
+        settings.onboardingComplete && !introShown && !setupShown && moving !== 'moved' && <UpdatePrompt />
       ) : (
         <>
           <DesktopUpdater />
@@ -1143,8 +1141,13 @@ export function App() {
           </IntroBoundary>
         )}
       </AnimatePresence>
-      {(touring || (resumeTour && settings.onboardingComplete)) && !introShown && (
-        <Tour steps={IS_MOBILE ? MOBILE_TOUR : DESKTOP_TOUR} onFinish={endTour} onSkip={endTour} />
+      {setupShown && (
+        <WelcomeScreen
+          settings={settings}
+          onStart={closeSetup}
+          replay={setupReplay}
+          upgrading={settings.onboardingComplete && !setupReplay}
+        />
       )}
     </div>
   );

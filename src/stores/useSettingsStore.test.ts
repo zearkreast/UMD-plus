@@ -38,6 +38,7 @@ vi.mock('@/services/ipc', () => ({
       ...DEFAULTS,
       language: language ?? DEFAULTS.language,
       onboardingComplete: backend.stored.onboardingComplete,
+      onboardingVersion: backend.stored.onboardingVersion,
     };
     backend.saved.push(backend.stored);
     return backend.stored;
@@ -63,6 +64,7 @@ const DEFAULTS = {
   reduceMotion: false,
   lowResourceMode: false,
   onboardingComplete: false,
+  onboardingVersion: 0,
 } as Settings;
 
 const load = () => useSettingsStore.getState().load();
@@ -126,13 +128,14 @@ describe('a later launch', () => {
 describe('a reset', () => {
   test('goes back to the system language, as a first launch does', async () => {
     systemSpeaks('tr-TR');
-    backend.stored = { ...DEFAULTS, language: 'en', onboardingComplete: true };
+    backend.stored = { ...DEFAULTS, language: 'en', onboardingComplete: true, onboardingVersion: 2 };
     await load();
 
     await useSettingsStore.getState().reset();
 
     expect(loaded()?.language).toBe('tr');
     expect(loaded()?.onboardingComplete).toBe(true);
+    expect(loaded()?.onboardingVersion).toBe(2);
     // One save, already in Turkish: never English for a moment in between.
     expect(backend.saved.map((settings) => settings.language)).toEqual(['tr']);
   });

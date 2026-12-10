@@ -141,6 +141,7 @@
       openSettings: 'Ctrl+,',
     },
     onboardingComplete: !params.has('welcome'),
+    onboardingVersion: params.has('welcome') || params.has('onboarding') ? 0 : 2,
   };
 
   const tool = (name, version) => ({
