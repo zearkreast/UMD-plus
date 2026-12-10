@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -101,6 +102,59 @@ export function ToggleRow({ title, description, checked, onChange, disabled = fa
         <RowText title={title} description={description} />
       </div>
       <ToggleTrack checked={checked} />
+    </button>
+  );
+}
+
+interface NavRowProps {
+  title: ReactNode;
+  description?: ReactNode;
+  icon?: ReactNode;
+  onClick: () => void;
+}
+
+/** A settings row that opens a dedicated sub-page one level deeper. */
+export function NavRow({ title, description, icon, onClick }: NavRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex w-full cursor-pointer items-center gap-3.5 px-4 text-left',
+        'transition-colors duration-150 ease-out-quint',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
+        IS_MOBILE
+          ? 'min-h-[64px] py-3.5 active:bg-fill'
+          : 'min-h-[54px] py-3 hover:bg-surface-hover active:bg-fill',
+      )}
+    >
+      {icon && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex shrink-0 items-center justify-center rounded-[9px] bg-accent-soft text-accent',
+            IS_MOBILE ? 'size-9' : 'size-8',
+          )}
+        >
+          {icon}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className={cn('truncate text-fg', IS_MOBILE ? 'text-[15px]' : 'text-[13.5px] font-medium')}>
+          {title}
+        </div>
+        {description && (
+          <p
+            className={cn(
+              'mt-0.5 truncate leading-snug text-fg-muted',
+              IS_MOBILE ? 'text-[13px]' : 'text-[12.5px]',
+            )}
+          >
+            {description}
+          </p>
+        )}
+      </div>
+      <ChevronRight size={IS_MOBILE ? 18 : 16} aria-hidden="true" className="shrink-0 text-fg-faint" />
     </button>
   );
 }
