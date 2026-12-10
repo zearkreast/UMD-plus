@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Clock, Download, FolderOpen, Search, Share, X } from 'lucide-react';
+import { Check, ChevronDown, Clock, Download, FolderOpen, Search, Share, X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
@@ -7,7 +7,7 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { InlineNotice } from '@/components/ui/InlineNotice';
-import { ListGroup, ListGroupLabel, ROW_LINE } from '@/components/ui/ListGroup';
+import { ListGroup, ROW_LINE } from '@/components/ui/ListGroup';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PlatformBadge } from '@/components/ui/PlatformBadge';
 import { Segmented } from '@/components/ui/Segmented';
@@ -22,7 +22,7 @@ import { cn } from '@/lib/cn';
 import { PROBLEM_TEXT } from '@/lib/fileProblem';
 import { formatBytes, formatTime } from '@/lib/format';
 import { groupByDay } from '@/lib/historyGroups';
-import { LIST_ITEM } from '@/lib/motion';
+import { COLLAPSE, LIST_ITEM } from '@/lib/motion';
 import { IS_MOBILE } from '@/lib/platform';
 import { platformPresentation } from '@/lib/platforms';
 import { qualityText } from '@/lib/qualityLabel';
@@ -103,8 +103,18 @@ export function HistoryList({
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [collapsedDays, setCollapsedDays] = useState<Record<string, boolean>>({});
 
   const debouncedQuery = useDebouncedValue(query, 220);
+
+  // Reveal matches across every day when a new search starts.
+  useEffect(() => {
+    if (debouncedQuery.trim()) setCollapsedDays({});
+  }, [debouncedQuery]);
+
+  const toggleDay = useCallback((key: string) => {
+    setCollapsedDays((current) => ({ ...current, [key]: !current[key] }));
+  }, []);
 
   // What of the history is listed: every kind from every site, newest first,
   // until one of the three says otherwise.
@@ -341,21 +351,70 @@ export function HistoryList({
         />
       )}
 
-      {/* A run of rows for each day, under the day's name. */}
+      {/* A collapsible run of rows for each day, under the day's name. */}
       {groups.length > 0 && (
-        <div className="flex flex-col gap-5">
-          {groups.map((group) => (
-            <section key={group.key} aria-label={group.label}>
-              <ListGroupLabel className="mb-2">{group.label}</ListGroupLabel>
-              <ListGroup inset={TEXT_INSET} className="relative">
-                <AnimatePresence initial={false} mode={LEAVING}>
-                  {group.items.map((entry) => (
-                    <HistoryRow key={entry.id} entry={entry} onRemove={remove} />
-                  ))}
+        <div className="flex flex-col gap-4">
+          {groups.map((group) => {
+            const collapsed = Boolean(collapsedDays[group.key]);
+            const panelId = `history-day-${group.key}`;
+            return (
+              <section key={group.key} aria-label={group.label}>
+                <button
+                  type="button"
+                  onClick={() => toggleDay(group.key)}
+                  aria-expanded={!collapsed}
+                  aria-controls={panelId}
+                  aria-label={t(collapsed ? 'history.expandDay' : 'history.collapseDay', {
+                    day: group.label,
+                  })}
+                  className={cn(
+                    'flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-3 text-left',
+                    'transition-colors duration-150 ease-out-quint',
+                    'hover:bg-fill active:bg-fill-active',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                    IS_MOBILE ? 'min-h-[44px] py-2' : 'min-h-[34px] py-1.5',
+                    !collapsed && 'mb-1.5',
+                  )}
+                >
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className={cn(
+                      'shrink-0 text-fg-muted transition-transform duration-150 ease-out-quint',
+                      collapsed && '-rotate-90',
+                    )}
+                  />
+                  <span className="truncate text-[13px] font-semibold tracking-[0.01em] text-fg-muted">
+                    {group.label}
+                  </span>
+                  <span className="tabular ml-auto shrink-0 rounded-full bg-fill px-2 py-0.5 text-[11.5px] font-medium text-fg-muted">
+                    {group.items.length}
+                  </span>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {!collapsed && (
+                    <motion.div
+                      id={panelId}
+                      variants={COLLAPSE}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="overflow-hidden"
+                    >
+                      <ListGroup inset={TEXT_INSET} className="relative">
+                        <AnimatePresence initial={false} mode={LEAVING}>
+                          {group.items.map((entry) => (
+                            <HistoryRow key={entry.id} entry={entry} onRemove={remove} />
+                          ))}
+                        </AnimatePresence>
+                      </ListGroup>
+                    </motion.div>
+                  )}
                 </AnimatePresence>
-              </ListGroup>
-            </section>
-          ))}
+              </section>
+            );
+          })}
         </div>
       )}
 

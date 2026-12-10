@@ -1,17 +1,22 @@
 import { motion } from 'motion/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import {
+  Bell,
   Check,
   ChevronLeft,
   ChevronRight,
+  Film,
   FolderOpen,
   Gauge,
+  Globe,
   Keyboard,
   Link2,
   Palette,
   SlidersHorizontal,
   Sparkles,
+  Subtitles,
   Trash2,
+  Wrench,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -29,10 +34,11 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Segmented } from '@/components/ui/Segmented';
-import { SettingGroup, SettingRow, ToggleRow } from '@/components/ui/SettingRow';
+import { NavRow, SettingGroup, SettingRow, ToggleRow } from '@/components/ui/SettingRow';
 import { Slider } from '@/components/ui/Slider';
 import { TextInput } from '@/components/ui/TextInput';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { useBackLayer } from '@/hooks/useBackLayer';
 import { useMomentary } from '@/hooks/useMomentary';
 import { LANGUAGES, translate, useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
@@ -64,6 +70,12 @@ export type SettingsSection =
   | 'performance'
   | 'shortcuts'
   | 'advanced';
+
+type DownloadsSubPage = 'format' | 'transfer' | 'extras' | 'subscriptions';
+type AdvancedSubPage = 'tools' | 'network';
+type SettingsSubPage =
+  | { section: 'downloads'; id: DownloadsSubPage; title: TranslationKey }
+  | { section: 'advanced'; id: AdvancedSubPage; title: TranslationKey };
 
 const ALL_SECTIONS: {
   id: SettingsSection;
@@ -160,8 +172,12 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
     () => (!IS_MOBILE && openSection) || 'general',
   );
   useEffect(() => {
-    if (!IS_MOBILE && openSection) setDesktopSection(openSection);
+    if (!IS_MOBILE && openSection) {
+      setDesktopSection(openSection);
+      setSubPage(null);
+    }
   }, [openSection]);
+  const [subPage, setSubPage] = useState<SettingsSubPage | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const link = useBridgeStatus();
 
@@ -190,6 +206,30 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
 
   const section = IS_MOBILE ? (openSection ?? null) : desktopSection;
   const entry = sections.find((candidate) => candidate.id === section);
+  const activeSubPage = subPage && subPage.section === section ? subPage : null;
+
+  useEffect(() => {
+    setSubPage((current) => (current && current.section === section ? current : null));
+  }, [section]);
+
+  const closeSubPage = useCallback(() => setSubPage(null), []);
+
+  // Android Back steps from a sub-page back to its parent section before leaving Settings.
+  useBackLayer(activeSubPage != null, closeSubPage);
+
+  useEffect(() => {
+    if (IS_MOBILE || activeSubPage == null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || confirmReset) return;
+      if (document.querySelector('[role="dialog"], [role="listbox"]')) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      event.preventDefault();
+      setSubPage(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeSubPage, confirmReset]);
 
   // The screen change has already brought the page in; what is animated here is
   // only a change of section after that, which the user asked for.
@@ -201,20 +241,52 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
 
   const content = section && (
     <motion.div
-      key={section}
+      key={activeSubPage ? `${section}:${activeSubPage.id}` : section}
       initial={arrive}
       animate={{ opacity: 1, y: 0 }}
       transition={T.component}
       className="min-w-0 flex-1 space-y-6"
     >
+      {!IS_MOBILE && activeSubPage && entry && (
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={closeSubPage}
+            className="pressable -ml-2 inline-flex h-8 w-fit cursor-pointer items-center gap-1 rounded-[8px] px-2 text-[13px] font-medium text-fg-muted transition-colors duration-150 ease-out-quint hover:bg-fill hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ChevronLeft size={15} aria-hidden="true" />
+            <span>{t(entry.label)}</span>
+          </button>
+          <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-fg">
+            {t(activeSubPage.title)}
+          </h2>
+        </div>
+      )}
       {section === 'general' && <GeneralSection settings={settings} update={update} />}
-      {section === 'downloads' && <DownloadsSection settings={settings} update={update} />}
+      {section === 'downloads' && (
+        <DownloadsSection
+          settings={settings}
+          update={update}
+          subPage={activeSubPage?.section === 'downloads' ? activeSubPage.id : null}
+          onOpenSubPage={(id, title) => setSubPage({ section: 'downloads', id, title })}
+        />
+      )}
       {section === 'connection' && IS_MOBILE && <PhoneSessionsCard initialStatus={link} />}
       {section === 'connection' && !IS_MOBILE && (
         <BrowserLinkCard settings={settings} update={update} initialStatus={link} />
       )}
       {section === 'connection' && (
-        <SettingGroup>
+        <SettingGroup
+          title={t(IS_MOBILE ? 'settings.connectorBehaviorMobile' : 'settings.connectorBehavior')}
+        >
+          {!IS_MOBILE && (
+            <ToggleRow
+              title={t('settings.quickDownload')}
+              description={t('settings.quickDownloadHint')}
+              checked={settings.quickDownload === true}
+              onChange={(value) => void update({ quickDownload: value })}
+            />
+          )}
           <ToggleRow
             title={t('settings.sessionFirst')}
             description={t('settings.sessionFirstHint')}
@@ -230,6 +302,8 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
         <AdvancedSection
           settings={settings}
           update={update}
+          subPage={activeSubPage?.section === 'advanced' ? activeSubPage.id : null}
+          onOpenSubPage={(id, title) => setSubPage({ section: 'advanced', id, title })}
           onRequestReset={() => setConfirmReset(true)}
         />
       )}
@@ -276,14 +350,14 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
             <div className="sticky top-0 z-10 -mx-4 mb-2 flex h-12 items-center gap-1 bg-bg px-1.5">
               <button
                 type="button"
-                onClick={() => onSectionChange?.(null)}
+                onClick={() => (activeSubPage ? closeSubPage() : onSectionChange?.(null))}
                 aria-label={t('common.back')}
-                className="pressable-sm flex size-11 shrink-0 items-center justify-center rounded-full text-fg active:bg-surface-active"
+                className="pressable-sm flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg active:bg-surface-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <ChevronLeft size={24} />
               </button>
               <h1 className="truncate text-[17px] font-semibold tracking-[-0.01em] text-fg">
-                {t(entry.label)}
+                {t(activeSubPage ? activeSubPage.title : entry.label)}
               </h1>
             </div>
             {content}
@@ -345,7 +419,10 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
               <button
                 key={candidate.id}
                 type="button"
-                onClick={() => setDesktopSection(candidate.id)}
+                onClick={() => {
+                  setDesktopSection(candidate.id);
+                  setSubPage(null);
+                }}
                 aria-current={active ? 'true' : undefined}
                 className={cn(
                   'relative flex h-[34px] w-full items-center rounded-[8px] px-2.5 text-left text-[13px] font-medium',
@@ -423,12 +500,14 @@ function GeneralSection({ settings, update }: { settings: Settings; update: Upda
           checked={settings.resumeOnLaunch === true}
           onChange={(value) => void update({ resumeOnLaunch: value })}
         />
-        <ToggleRow
-          title={t(IS_MOBILE ? 'settings.quickDownloadMobile' : 'settings.quickDownload')}
-          description={t(IS_MOBILE ? 'settings.quickDownloadHintMobile' : 'settings.quickDownloadHint')}
-          checked={settings.quickDownload === true}
-          onChange={(value) => void update({ quickDownload: value })}
-        />
+        {IS_MOBILE && (
+          <ToggleRow
+            title={t('settings.quickDownloadMobile')}
+            description={t('settings.quickDownloadHintMobile')}
+            checked={settings.quickDownload === true}
+            onChange={(value) => void update({ quickDownload: value })}
+          />
+        )}
       </SettingGroup>
 
       <SettingGroup title={t('settings.notifications')}>
@@ -455,7 +534,17 @@ function GeneralSection({ settings, update }: { settings: Settings; update: Upda
   );
 }
 
-function DownloadsSection({ settings, update }: { settings: Settings; update: UpdateFn }) {
+function DownloadsSection({
+  settings,
+  update,
+  subPage,
+  onOpenSubPage,
+}: {
+  settings: Settings;
+  update: UpdateFn;
+  subPage: DownloadsSubPage | null;
+  onOpenSubPage: (id: DownloadsSubPage, title: TranslationKey) => void;
+}) {
   const { t } = useTranslation();
   const [template, setTemplate] = useState(settings.filenameTemplate);
   const [preview, setPreview] = useState('');
@@ -465,6 +554,7 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
   // The preview comes from the same renderer the downloader uses, so what is
   // shown here is exactly the name a file will get.
   useEffect(() => {
+    if (subPage !== 'format') return;
     let active = true;
     ipc.previewFilename(template).then((value) => {
       if (active) setPreview(value);
@@ -472,7 +562,7 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
     return () => {
       active = false;
     };
-  }, [template]);
+  }, [template, subPage]);
 
   const pickFolder = async () => {
     const selected = await open({
@@ -483,34 +573,9 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
     if (typeof selected === 'string') void update({ downloadDir: selected });
   };
 
-  return (
-    <>
+  if (subPage === 'format') {
+    return (
       <SettingGroup>
-        <SettingRow
-          title={t('settings.downloadDir')}
-          description={
-            IS_MOBILE ? (
-              <>
-                <span className="block [overflow-wrap:anywhere]">{settings.downloadDir}</span>
-                <span className="mt-1 block">{t('settings.downloadDirMobileHint')}</span>
-              </>
-            ) : (
-              <Tooltip label={settings.downloadDir}>
-                <span>{truncateMiddle(settings.downloadDir, 52)}</span>
-              </Tooltip>
-            )
-          }
-          control={
-            // The Android folder picker hands back a document tree, not a
-            // path the downloader could write to, so the folder is fixed there.
-            IS_MOBILE ? undefined : (
-              <Button size="sm" variant="secondary" onClick={pickFolder}>
-                {t('settings.browse')}
-              </Button>
-            )
-          }
-        />
-
         <SettingRow
           title={t('settings.defaultMode')}
           stacked={IS_MOBILE}
@@ -584,6 +649,45 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
           }
         />
 
+        <ToggleRow
+          title={t('settings.embedMetadata')}
+          description={t('settings.embedMetadataHint')}
+          checked={settings.embedMetadata}
+          onChange={(checked) => void update({ embedMetadata: checked })}
+        />
+
+        <ToggleRow
+          title={t('settings.saveCover')}
+          description={t('settings.saveCoverHint')}
+          checked={settings.saveCover === true}
+          onChange={(checked) => void update({ saveCover: checked })}
+        />
+
+        <SettingRow
+          title={t('settings.filenameTemplate')}
+          description={t('settings.filenameTemplateHint')}
+          stacked
+          control={
+            <div className="space-y-2">
+              <TextInput
+                value={template}
+                onChange={(event) => setTemplate(event.target.value)}
+                onBlur={() => void update({ filenameTemplate: template })}
+                aria-label={t('settings.filenameTemplate')}
+              />
+              <p className={cn('truncate text-fg-muted', IS_MOBILE ? 'text-[13px]' : 'text-[12.5px]')}>
+                {t('settings.filenamePreview')}: {preview}
+              </p>
+            </div>
+          }
+        />
+      </SettingGroup>
+    );
+  }
+
+  if (subPage === 'transfer') {
+    return (
+      <SettingGroup>
         <SettingRow
           title={t('settings.maxConcurrent')}
           description={t('settings.maxConcurrentHint')}
@@ -679,13 +783,6 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
           />
         )}
 
-        <ToggleRow
-          title={t('settings.embedMetadata')}
-          description={t('settings.embedMetadataHint')}
-          checked={settings.embedMetadata}
-          onChange={(checked) => void update({ embedMetadata: checked })}
-        />
-
         {IS_MOBILE && (
           <ToggleRow
             title={t('settings.wifiOnly')}
@@ -694,40 +791,6 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
             onChange={(checked) => void update({ wifiOnly: checked })}
           />
         )}
-
-        <ToggleRow
-          title={t('settings.skipSponsors')}
-          description={t('settings.skipSponsorsHint')}
-          checked={settings.skipSponsors === true}
-          onChange={(checked) => void update({ skipSponsors: checked })}
-        />
-
-        <SettingRow
-          title={t('settings.lyrics')}
-          description={t('settings.lyricsHint')}
-          stacked={IS_MOBILE}
-          control={
-            <div className={controlWidth('w-[220px]')}>
-              <Dropdown
-                value={settings.lyrics ?? 'embed'}
-                options={[
-                  { value: 'off', label: t('settings.lyricsOff') },
-                  { value: 'embed', label: t('settings.lyricsEmbed') },
-                  { value: 'file', label: t('settings.lyricsFile') },
-                  { value: 'both', label: t('settings.lyricsBoth') },
-                ]}
-                onChange={(value) => void update({ lyrics: value as LyricsMode })}
-              />
-            </div>
-          }
-        />
-
-        <ToggleRow
-          title={t('settings.saveCover')}
-          description={t('settings.saveCoverHint')}
-          checked={settings.saveCover === true}
-          onChange={(checked) => void update({ saveCover: checked })}
-        />
 
         <SettingRow
           title={t('settings.autoRetry')}
@@ -745,28 +808,49 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
             </div>
           }
         />
-
-        <SettingRow
-          title={t('settings.filenameTemplate')}
-          description={t('settings.filenameTemplateHint')}
-          stacked
-          control={
-            <div className="space-y-2">
-              <TextInput
-                value={template}
-                onChange={(event) => setTemplate(event.target.value)}
-                onBlur={() => void update({ filenameTemplate: template })}
-                aria-label={t('settings.filenameTemplate')}
-              />
-              <p className={cn('truncate text-fg-muted', IS_MOBILE ? 'text-[13px]' : 'text-[12.5px]')}>
-                {t('settings.filenamePreview')}: {preview}
-              </p>
-            </div>
-          }
-        />
       </SettingGroup>
+    );
+  }
 
-      <SettingGroup title={t('settings.subscriptions')}>
+  if (subPage === 'extras') {
+    return (
+      <>
+        <SettingGroup>
+          <SettingRow
+            title={t('settings.lyrics')}
+            description={t('settings.lyricsHint')}
+            stacked={IS_MOBILE}
+            control={
+              <div className={controlWidth('w-[220px]')}>
+                <Dropdown
+                  value={settings.lyrics ?? 'embed'}
+                  options={[
+                    { value: 'off', label: t('settings.lyricsOff') },
+                    { value: 'embed', label: t('settings.lyricsEmbed') },
+                    { value: 'file', label: t('settings.lyricsFile') },
+                    { value: 'both', label: t('settings.lyricsBoth') },
+                  ]}
+                  onChange={(value) => void update({ lyrics: value as LyricsMode })}
+                />
+              </div>
+            }
+          />
+          <ToggleRow
+            title={t('settings.skipSponsors')}
+            description={t('settings.skipSponsorsHint')}
+            checked={settings.skipSponsors === true}
+            onChange={(checked) => void update({ skipSponsors: checked })}
+          />
+        </SettingGroup>
+
+        <SubtitleSitesGroup settings={settings} update={update} />
+      </>
+    );
+  }
+
+  if (subPage === 'subscriptions') {
+    return (
+      <SettingGroup>
         <SettingRow
           title={t('settings.subscriptionInterval')}
           description={t(IS_MOBILE ? 'settings.subscriptionIntervalHintMobile' : 'settings.subscriptionIntervalHint')}
@@ -795,8 +879,113 @@ function DownloadsSection({ settings, update }: { settings: Settings; update: Up
           onChange={(checked) => void update({ subscriptionNotify: checked })}
         />
       </SettingGroup>
+    );
+  }
 
-      <SubtitleSitesGroup settings={settings} update={update} />
+  const quality = fitDefaultQuality(settings.defaultQuality, settings.defaultMode);
+  const qualityLabel =
+    quality.type === 'best'
+      ? t(settings.defaultMode === 'audio' ? 'options.audioBest' : 'options.qualityBest')
+      : quality.type === 'auto'
+        ? t('options.qualityAuto')
+        : quality.type === 'maxHeight'
+          ? `${quality.height}p`
+          : `${quality.kbps} kbps`;
+  const container = fitContainer(settings.defaultContainer, settings.defaultMode);
+  const formatSummary = [
+    t(settings.defaultMode === 'audio' ? 'options.modeAudio' : 'options.modeVideo'),
+    qualityLabel,
+    container ? container.toUpperCase() : t('settings.containerKeep'),
+  ].join(' · ');
+
+  const transferSummary = [
+    t('settings.summaryConcurrent', { n: settings.maxConcurrentDownloads }),
+    t('settings.summaryConnections', { n: settings.connectionsPerDownload }),
+    settings.speedLimitKb > 0 ? formatSpeed(settings.speedLimitKb * 1024) : t('settings.speedLimitOff'),
+    settings.scheduleEnabled
+      ? t('settings.summarySchedule', { start: settings.scheduleStart, end: settings.scheduleEnd })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const lyricsMode = settings.lyrics ?? 'embed';
+  const lyricsLabel =
+    lyricsMode === 'off'
+      ? t('settings.lyricsOff')
+      : lyricsMode === 'embed'
+        ? t('settings.lyricsEmbed')
+        : lyricsMode === 'file'
+          ? t('settings.lyricsFile')
+          : t('settings.lyricsBoth');
+  const extrasSummary = [
+    `${t('settings.lyrics')}: ${lyricsLabel}`,
+    settings.subtitleSearchEnabled ? t('settings.subtitleSites') : null,
+    settings.skipSponsors ? 'SponsorBlock' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const subscriptionsSummary = [
+    t('settings.subscriptionEvery', { n: settings.subscriptionIntervalHours ?? 6 }),
+    t(settings.subscriptionAutoDownload !== false ? 'settings.summaryAutoDownload' : 'settings.summaryManualDownload'),
+  ].join(' · ');
+
+  return (
+    <>
+      <SettingGroup>
+        <SettingRow
+          title={t('settings.downloadDir')}
+          description={
+            IS_MOBILE ? (
+              <>
+                <span className="block [overflow-wrap:anywhere]">{settings.downloadDir}</span>
+                <span className="mt-1 block">{t('settings.downloadDirMobileHint')}</span>
+              </>
+            ) : (
+              <Tooltip label={settings.downloadDir}>
+                <span>{truncateMiddle(settings.downloadDir, 52)}</span>
+              </Tooltip>
+            )
+          }
+          control={
+            // The Android folder picker hands back a document tree, not a
+            // path the downloader could write to, so the folder is fixed there.
+            IS_MOBILE ? undefined : (
+              <Button size="sm" variant="secondary" onClick={pickFolder}>
+                {t('settings.browse')}
+              </Button>
+            )
+          }
+        />
+      </SettingGroup>
+
+      <ListGroup inset={IS_MOBILE ? 66 : 62}>
+        <NavRow
+          icon={<Film size={IS_MOBILE ? 18 : 16} />}
+          title={t('settings.downloadsFormat')}
+          description={formatSummary}
+          onClick={() => onOpenSubPage('format', 'settings.downloadsFormat')}
+        />
+        <NavRow
+          icon={<Gauge size={IS_MOBILE ? 18 : 16} />}
+          title={t('settings.downloadsTransfer')}
+          description={transferSummary}
+          onClick={() => onOpenSubPage('transfer', 'settings.downloadsTransfer')}
+        />
+        <NavRow
+          icon={<Subtitles size={IS_MOBILE ? 18 : 16} />}
+          title={t('settings.downloadsExtras')}
+          description={extrasSummary}
+          onClick={() => onOpenSubPage('extras', 'settings.downloadsExtras')}
+        />
+        <NavRow
+          icon={<Bell size={IS_MOBILE ? 18 : 16} />}
+          title={t('settings.downloadsSubscriptions')}
+          description={subscriptionsSummary}
+          onClick={() => onOpenSubPage('subscriptions', 'settings.downloadsSubscriptions')}
+        />
+      </ListGroup>
     </>
   );
 }
@@ -1164,10 +1353,14 @@ function ShortcutsSection({ settings, update }: { settings: Settings; update: Up
 function AdvancedSection({
   settings,
   update,
+  subPage,
+  onOpenSubPage,
   onRequestReset,
 }: {
   settings: Settings;
   update: UpdateFn;
+  subPage: AdvancedSubPage | null;
+  onOpenSubPage: (id: AdvancedSubPage, title: TranslationKey) => void;
   onRequestReset: () => void;
 }) {
   const { t } = useTranslation();
@@ -1228,9 +1421,9 @@ function AdvancedSection({
     source: 'missing' as const,
   };
 
-  return (
-    <>
-      <SettingGroup title={t('about.externalTools')}>
+  if (subPage === 'tools') {
+    return (
+      <SettingGroup>
         <ToolCard
           status={engine}
           titleKey="settings.engine"
@@ -1275,8 +1468,12 @@ function AdvancedSection({
           />
         )}
       </SettingGroup>
+    );
+  }
 
-      <SettingGroup title={t('settings.advanced')}>
+  if (subPage === 'network') {
+    return (
+      <SettingGroup>
         <SettingRow
           title={t('settings.networkTimeout')}
           stacked={IS_MOBILE}
@@ -1349,6 +1546,42 @@ function AdvancedSection({
             }
           />
         )}
+      </SettingGroup>
+    );
+  }
+
+  const toolItems = IS_MOBILE ? [engine, ffmpeg] : [engine, ffmpeg, jsRuntime];
+  const readyCount = toolItems.filter((item) => item.available).length;
+  const toolsSummary = t('settings.advancedToolsSummary', {
+    ready: readyCount,
+    total: toolItems.length,
+  });
+  const networkSummary = [
+    t('common.seconds', { n: settings.networkTimeoutSec }),
+    settings.proxyUrl ? t('settings.advancedNetworkProxy') : null,
+    settings.debugLogging ? t('settings.advancedNetworkDebug') : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <>
+      <ListGroup inset={IS_MOBILE ? 66 : 62}>
+        <NavRow
+          icon={<Wrench size={IS_MOBILE ? 18 : 16} />}
+          title={t('settings.advancedTools')}
+          description={toolsSummary}
+          onClick={() => onOpenSubPage('tools', 'settings.advancedTools')}
+        />
+        <NavRow
+          icon={<Globe size={IS_MOBILE ? 18 : 16} />}
+          title={t('settings.advancedNetwork')}
+          description={networkSummary}
+          onClick={() => onOpenSubPage('network', 'settings.advancedNetwork')}
+        />
+      </ListGroup>
+
+      <SettingGroup>
         <SettingRow
           title={t('settings.resetTitle')}
           description={t('settings.resetHint')}
