@@ -2,6 +2,8 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*
 .DS_Store
 Thumbs.db
 
@@ -40,6 +42,9 @@ extension-full.zip
 # LLM files
 settings.local.json
 CLAUDE.md
+CLAUDE.local.md
 GEMINI.md
+AGENTS.md
+AGENTS.override.md
 HANDOFF.md
 .claude
