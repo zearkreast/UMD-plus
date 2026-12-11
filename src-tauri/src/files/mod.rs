@@ -196,6 +196,92 @@ pub async fn share(app: AppHandle, raw: String) -> AppResult<()> {
     }
 }
 
+/// Whether a finished file may be shared.
+pub async fn check_shareable(raw: String) -> AppResult<()> {
+    on_worker(move || handable(&raw).map(drop)).await
+}
+
+/// Put a finished file on the clipboard, as copying it in Explorer would.
+/// Held to the same list as opening: the database or the browser link's
+/// session file must not be one press on the page away from another app.
+pub async fn copy(raw: String) -> AppResult<()> {
+    on_worker(move || put_on_clipboard(&handable(&raw)?)).await
+}
+
+/// Keep in sync with `ShareTarget` in `src/services/ipc.ts`.
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ShareTarget {
+    Whatsapp,
+    Telegram,
+    Discord,
+}
+
+impl ShareTarget {
+    #[cfg(not(target_os = "android"))]
+    fn addresses(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Whatsapp => ("whatsapp", "https://web.whatsapp.com/"),
+            Self::Telegram => ("tg", "https://web.telegram.org/"),
+            Self::Discord => ("discord", "https://discord.com/app"),
+        }
+    }
+}
+
+/// Copy a finished file and bring up the app it is meant for. None of these
+/// takes a file from outside, so the user pastes it into a chat.
+pub async fn share_to(raw: String, target: ShareTarget) -> AppResult<()> {
+    #[cfg(not(target_os = "android"))]
+    {
+        on_worker(move || {
+            put_on_clipboard(&handable(&raw)?)?;
+            let (scheme, web) = target.addresses();
+            let address = if registered(scheme) {
+                format!("{scheme}://")
+            } else {
+                web.to_string()
+            };
+            #[cfg(windows)]
+            let _com = Com::sta();
+            settle(
+                tauri_plugin_opener::open_url(address, None::<&str>),
+                "the app could not be opened",
+            )
+        })
+        .await
+    }
+    #[cfg(target_os = "android")]
+    {
+        let _ = (raw, target);
+        Err(AppError::Other("a phone shares through its own share sheet".into()))
+    }
+}
+
+#[cfg(windows)]
+fn put_on_clipboard(file: &Path) -> AppResult<()> {
+    arboard::Clipboard::new()
+        .and_then(|mut clipboard| clipboard.set().file_list(&[file]))
+        .map_err(|err| AppError::Other(format!("the file could not be copied: {err}")))
+}
+
+#[cfg(not(windows))]
+fn put_on_clipboard(_: &Path) -> AppResult<()> {
+    Err(AppError::Other("copying files is not available on this system".into()))
+}
+
+#[cfg(windows)]
+fn registered(scheme: &str) -> bool {
+    winreg::RegKey::predef(winreg::enums::HKEY_CLASSES_ROOT)
+        .open_subkey(scheme)
+        .and_then(|key| key.get_raw_value("URL Protocol"))
+        .is_ok()
+}
+
+#[cfg(all(not(windows), not(target_os = "android")))]
+fn registered(_: &str) -> bool {
+    false
+}
+
 /// The logs folder, for a support request. It takes no path, so it cannot be
 /// pointed anywhere else. The current log is selected in it when there is one,
 /// which goes the same way as a row's folder button; opening the bare folder

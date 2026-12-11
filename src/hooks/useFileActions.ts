@@ -1,12 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { problemFrom, type FileAction, type FileProblem } from '@/lib/fileProblem';
+import { IS_MOBILE } from '@/lib/platform';
 import * as ipc from '@/services/ipc';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import { useShareStore } from '@/stores/useShareStore';
 
 const RUN: Record<FileAction, (path: string) => Promise<void>> = {
   open: ipc.openFile,
   reveal: ipc.revealFile,
-  share: ipc.shareFile,
+  share: async (path) => {
+    if (IS_MOBILE || useSettingsStore.getState().settings?.useSystemShare) {
+      return ipc.shareFile(path);
+    }
+    await ipc.checkShareable(path);
+    useShareStore.getState().show(path);
+  },
 };
 
 /**
@@ -19,7 +28,7 @@ const RUN: Record<FileAction, (path: string) => Promise<void>> = {
  */
 export function useFileActions(path: string | null) {
   const [last, setLast] = useState<{ path: string; problem: FileProblem | null } | null>(null);
-  // A second press while the sheet is still on its way is ignored rather than
+  // A second press while the first is still on its way is ignored rather than
   // shown as disabled: the call takes a tenth of a second, and a button that
   // flashes dim on every press reads as a glitch.
   const inFlight = useRef(false);

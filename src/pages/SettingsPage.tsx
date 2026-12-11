@@ -480,6 +480,12 @@ function GeneralSection({ settings, update }: { settings: Settings; update: Upda
               checked={settings.closeToTray}
               onChange={(value) => void update({ closeToTray: value })}
             />
+            <ToggleRow
+              title={t('settings.systemShare')}
+              description={t('settings.systemShareHint')}
+              checked={settings.useSystemShare}
+              onChange={(value) => void update({ useSystemShare: value })}
+            />
           </>
         )}
         <ToggleRow
