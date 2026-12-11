@@ -101,6 +101,7 @@ windows = { version = "0.61", features = [
     "Win32_System_Com",              # CoInitializeEx for ShellExecute
 ] }
 windows-collections = "0.2"
+arboard = { version = "3.6", default-features = false }
 
 [profile.release]
 panic = "abort"

@@ -869,6 +869,8 @@ export interface Settings {
   /** New items of a followed list start by themselves; off, they wait paused. */
   subscriptionAutoDownload: boolean;
   subscriptionNotify: boolean;
+  /** Windows' share sheet instead of the app's own dialog. Desktop only. */
+  useSystemShare: boolean;
 
   // Downloads
   downloadDir: string;

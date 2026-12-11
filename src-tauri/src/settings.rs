@@ -212,6 +212,9 @@ pub struct Settings {
     pub subscription_auto_download: bool,
     #[serde(default = "default_true")]
     pub subscription_notify: bool,
+    /// Share through Windows' share sheet instead of the app's own dialog.
+    #[serde(default)]
+    pub use_system_share: bool,
 
     // Downloads
     pub download_dir: String,
@@ -335,6 +338,7 @@ impl Default for Settings {
             subscription_interval_hours: default_subscription_interval(),
             subscription_auto_download: true,
             subscription_notify: true,
+            use_system_share: false,
 
             download_dir: paths::default_download_dir().to_string_lossy().into_owned(),
             default_mode: DownloadMode::Video,
@@ -613,7 +617,7 @@ mod tests {
     fn settings_saved_before_the_schedule_still_load() {
         let mut written = serde_json::to_value(Settings::default()).unwrap();
         let object = written.as_object_mut().unwrap();
-        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "lyrics", "subtitleSearchEnabled", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "uiStyle", "uiStyleBrandAccent", "accentColor", "appIcon", "appIconBlack", "amoledDark", "onboardingVersion"] {
+        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "lyrics", "subtitleSearchEnabled", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "useSystemShare", "uiStyle", "uiStyleBrandAccent", "accentColor", "appIcon", "appIconBlack", "amoledDark", "onboardingVersion"] {
             assert!(object.remove(key).is_some(), "{key}");
         }
         let read: Settings = serde_json::from_value(written).unwrap();
@@ -628,6 +632,7 @@ mod tests {
         assert!(!read.session_first, "an install from before the switch keeps its sessions back");
         assert_eq!(read.subscription_interval_hours, 6);
         assert!(read.subscription_auto_download && read.subscription_notify);
+        assert!(!read.use_system_share);
         assert!(!read.schedule_enabled);
         assert_eq!(read.schedule_start, "02:00");
         assert!(read.embed_metadata);

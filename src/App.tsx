@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
+import { ShareDialog } from '@/components/downloads/ShareDialog';
 import { IntroBoundary } from '@/components/intro/IntroBoundary';
 import { WelcomeScreen } from '@/components/intro/WelcomeScreen';
 import { markTour } from '@/components/tour/steps';
@@ -1129,6 +1130,7 @@ export function App() {
           <QueueEndingDialog />
         </>
       )}
+      {!IS_MOBILE && <ShareDialog />}
 
       <AnimatePresence>
         {introShown && (

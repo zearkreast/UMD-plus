@@ -998,7 +998,7 @@ pub fn preview_filename(template: String) -> String {
 // -- finished files --------------------------------------------------------
 //
 // Opening, showing and sharing a file the app wrote, on every platform; see
-// `files` for why the webview may not open paths itself. All four are async:
+// `files` for why the webview may not open paths itself. All are async:
 // a sync command runs on the main thread, and sharing on Windows waits for it.
 
 #[tauri::command]
@@ -1014,6 +1014,21 @@ pub async fn reveal_file(app: AppHandle, path: String) -> AppResult<()> {
 #[tauri::command]
 pub async fn share_file(app: AppHandle, path: String) -> AppResult<()> {
     crate::files::share(app, path).await
+}
+
+#[tauri::command]
+pub async fn check_shareable(path: String) -> AppResult<()> {
+    crate::files::check_shareable(path).await
+}
+
+#[tauri::command]
+pub async fn copy_file(path: String) -> AppResult<()> {
+    crate::files::copy(path).await
+}
+
+#[tauri::command]
+pub async fn share_to(path: String, target: crate::files::ShareTarget) -> AppResult<()> {
+    crate::files::share_to(path, target).await
 }
 
 #[tauri::command]
