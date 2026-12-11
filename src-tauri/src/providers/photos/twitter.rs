@@ -7,6 +7,7 @@
 //! better than this endpoint describes them; in a post that has both, the
 //! photos read here are put in order around the videos the engine reads.
 
+use reqwest::header::{ACCEPT, AUTHORIZATION, COOKIE};
 use serde_json::Value;
 
 use crate::error::{AppError, AppResult};
@@ -17,6 +18,12 @@ use crate::settings::Settings;
 use super::{title_from_text, MixedPost, Post, Reading};
 
 const ENDPOINT: &str = "https://cdn.syndication.twimg.com/tweet-result";
+const CONVERSATION_API: &str = "https://x.com/i/api/2/timeline/conversation";
+const GRAPHQL_TWEET: &str =
+    "https://x.com/i/api/graphql/zAz9764BcLZOJ0JU2wrd1A/TweetResultByRestId";
+// X's public web-client bearer token, paired with the user's own session cookies + ct0.
+const WEB_BEARER: &str = "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA";
+const GRAPHQL_FEATURES: &str = r#"{"creator_subscriptions_tweet_preview_api_enabled":true,"communities_web_enable_tweet_community_results_fetch":true,"c9s_tweet_anatomy_moderator_badge_enabled":true,"articles_preview_enabled":true,"responsive_web_edit_tweet_api_enabled":true,"graphql_is_translatable_rweb_tweet_is_translatable_enabled":true,"view_counts_everywhere_api_enabled":true,"longform_notetweets_consumption_enabled":true,"responsive_web_twitter_article_tweet_consumption_enabled":true,"tweet_awards_web_tipping_enabled":false,"freedom_of_speech_not_reach_fetch_enabled":true,"standardized_nudges_misinfo":true,"tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled":true,"longform_notetweets_rich_text_read_enabled":true,"longform_notetweets_inline_media_enabled":true,"responsive_web_enhance_cards_enabled":false}"#;
 
 /// The engine's title length for X posts, so photo and video titles read alike.
 const TITLE_CHARS: usize = 72;
@@ -32,24 +39,105 @@ pub async fn analyze(url: &str, settings: &Settings) -> AppResult<Reading> {
     let client = crate::net::client(settings)?;
     let response = client
         .get(format!("{ENDPOINT}?id={}&token={token}&lang=en", address.id))
-        .header(reqwest::header::ACCEPT, "application/json")
+        .header(ACCEPT, "application/json")
         .send()
         .await?;
 
     let status = response.status();
-    // A post the widget cannot show -- removed, protected, age-restricted --
-    // is the engine's to explain in its own words.
-    if status.as_u16() == 404 {
-        return Ok(Reading::Elsewhere);
-    }
-    if !status.is_success() {
-        return Err(AppError::from_status(status.as_u16(), "the post could not be read"));
+    let syndication = if status.as_u16() == 404 {
+        Ok((Reading::Elsewhere, true))
+    } else if !status.is_success() {
+        Err(AppError::from_status(
+            status.as_u16(),
+            "the post could not be read",
+        ))
+    } else {
+        let body = response.text().await?;
+        let post: Value = serde_json::from_str(&body)
+            .map_err(|err| AppError::Parse(format!("the post data was unreadable: {err}")))?;
+        let reading = parse_post(&post, url, address.photo);
+        let retry_signed_in =
+            matches!(reading, Reading::Hidden) || post.get("id_str").is_none();
+        Ok((reading, retry_signed_in))
+    };
+
+    let should_try_auth = match &syndication {
+        Ok((_, retry)) => *retry,
+        Err(_) => true,
+    };
+    if should_try_auth {
+        if let Some(reading) = fetch_authenticated(&client, &address, url, settings).await {
+            return Ok(reading);
+        }
     }
 
-    let body = response.text().await?;
-    let post: Value = serde_json::from_str(&body)
-        .map_err(|err| AppError::Parse(format!("the post data was unreadable: {err}")))?;
-    Ok(parse_post(&post, url, address.photo))
+    syndication.map(|(reading, _)| reading)
+}
+
+fn cookie_value<'a>(header: &'a str, name: &str) -> Option<&'a str> {
+    header.split(';').find_map(|part| {
+        let (key, value) = part.trim().split_once('=')?;
+        (key.trim() == name && !value.trim().is_empty()).then_some(value.trim())
+    })
+}
+
+async fn fetch_authenticated(
+    client: &reqwest::Client,
+    address: &StatusAddress,
+    requested_url: &str,
+    settings: &Settings,
+) -> Option<Reading> {
+    let cookies =
+        crate::bridge::site_cookie_header(settings, crate::bridge::Site::X, "https://x.com/")?;
+    let csrf = cookie_value(&cookies, "ct0")?;
+
+    let authed = |req: reqwest::RequestBuilder| {
+        req.header(ACCEPT, "application/json")
+            .header(AUTHORIZATION, WEB_BEARER)
+            .header(COOKIE, &cookies)
+            .header("x-csrf-token", csrf)
+            .header("x-twitter-auth-type", "OAuth2Session")
+            .header("x-twitter-active-user", "yes")
+    };
+
+    let conv_req = authed(client.get(format!("{CONVERSATION_API}/{}.json", address.id))).query(&[
+        ("tweet_mode", "extended"),
+        ("include_entities", "true"),
+        ("include_ext_media_color", "true"),
+        ("include_ext_sensitive_media_warning", "true"),
+        ("simple_quoted_tweet", "true"),
+        ("count", "20"),
+    ]);
+    if let Some(json) = send_json(conv_req).await {
+        if let Some(reading) =
+            parse_conversation_post(&json, &address.id, requested_url, address.photo)
+        {
+            return Some(reading);
+        }
+    }
+
+    let variables = serde_json::json!({
+        "tweetId": address.id,
+        "withCommunity": false,
+        "includePromotedContent": false,
+        "withVoice": false,
+    })
+    .to_string();
+    let gql_req = authed(client.get(GRAPHQL_TWEET)).query(&[
+        ("variables", variables.as_str()),
+        ("features", GRAPHQL_FEATURES),
+    ]);
+    let json = send_json(gql_req).await?;
+    parse_graphql_post(&json, requested_url, address.photo)
+}
+
+async fn send_json(request: reqwest::RequestBuilder) -> Option<Value> {
+    let response = request.send().await.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let body = response.text().await.ok()?;
+    serde_json::from_str(&body).ok()
 }
 
 struct StatusAddress {
@@ -99,6 +187,97 @@ fn post_path(url: &str) -> Option<(String, Vec<String>)> {
     Some((id.to_string(), rest))
 }
 
+struct TweetFields<'a> {
+    id: &'a str,
+    text: &'a str,
+    name: Option<&'a str>,
+    handle: Option<&'a str>,
+    created_at: Option<&'a str>,
+    like_count: Option<u64>,
+    media: Vec<&'a Value>,
+}
+
+fn parse_created_at(raw: &str) -> Option<String> {
+    chrono::DateTime::parse_from_rfc3339(raw)
+        .or_else(|_| chrono::DateTime::parse_from_str(raw, "%a %b %d %H:%M:%S %z %Y"))
+        .ok()
+        .map(|time| time.format("%Y%m%d").to_string())
+}
+
+fn build_reading(fields: TweetFields<'_>, requested_url: &str, photo: Option<usize>) -> Reading {
+    let is_photo = |item: &Value| item.get("type").and_then(Value::as_str) == Some("photo");
+    if !fields.media.iter().any(|item| is_photo(item)) {
+        return Reading::Elsewhere;
+    }
+
+    let text = strip_trailing_links(fields.text);
+    // The account is the creator, shown beside the title and put in front of
+    // it in file names; repeating it in the title would name it twice.
+    let title = title_from_text(&text, TITLE_CHARS)
+        .or_else(|| fields.name.or(fields.handle).map(|name| format!("Photo by {name}")))
+        .unwrap_or_else(|| format!("X post {}", fields.id));
+
+    let status_url = match fields.handle {
+        Some(handle) => format!("https://x.com/{handle}/status/{}", fields.id),
+        None => format!("https://x.com/i/status/{}", fields.id),
+    };
+
+    // An address naming one photo downloads that photo, and stays pointed at
+    // it. X numbers a post's media together, photos and videos alike.
+    let chosen = photo.filter(|number| fields.media.get(number - 1).is_some_and(|item| is_photo(item)));
+    let canonical_url = match chosen {
+        Some(number) => format!("{status_url}/photo/{number}"),
+        None => status_url,
+    };
+
+    let post_info = Post {
+        platform: PlatformId::Twitter,
+        url: requested_url.to_string(),
+        canonical_url,
+        title,
+        creator: fields.name.or(fields.handle).map(str::to_string),
+        description: (!text.is_empty()).then_some(text),
+        upload_date: fields.created_at.and_then(parse_created_at),
+        view_count: None,
+        like_count: fields.like_count,
+    };
+
+    if let Some(number) = chosen {
+        return post_info
+            .assemble(photo_item(&post_info, number - 1, fields.media[number - 1]).into_iter().collect())
+            .map_or(Reading::Elsewhere, Reading::photos);
+    }
+
+    if fields.media.iter().all(|item| is_photo(item)) {
+        let items = fields
+            .media
+            .iter()
+            .enumerate()
+            .filter_map(|(index, item)| photo_item(&post_info, index, item))
+            .collect();
+        return post_info.assemble(items).map_or(Reading::Elsewhere, Reading::photos);
+    }
+
+    // Photos and videos: the photos are kept, and the engine's videos will
+    // fill the places in between.
+    let mut slots = Vec::with_capacity(fields.media.len());
+    for (index, item) in fields.media.iter().enumerate() {
+        if is_photo(item) {
+            match photo_item(&post_info, index, item) {
+                Some(photo) => slots.push(Some(photo)),
+                None => return Reading::Elsewhere,
+            }
+        } else {
+            slots.push(None);
+        }
+    }
+    Reading::WithVideos(MixedPost {
+        title: post_info.title,
+        canonical_url: post_info.canonical_url,
+        slots,
+    })
+}
+
 /// What the post's photos make of it.
 fn parse_post(post: &Value, requested_url: &str, photo: Option<usize>) -> Reading {
     // What the widget is given, rather than a 404, for a post X shows only to
@@ -118,97 +297,130 @@ fn parse_post(post: &Value, requested_url: &str, photo: Option<usize>) -> Readin
         .filter_map(|tweet| tweet.get("mediaDetails").and_then(Value::as_array))
         .flatten()
         .collect();
-    let is_photo = |item: &Value| item.get("type").and_then(Value::as_str) == Some("photo");
-    if !media.iter().any(|item| is_photo(item)) {
-        return Reading::Elsewhere;
-    }
-
     let user = post.get("user");
-    let name = user.and_then(|user| user.get("name")).and_then(Value::as_str);
-    let handle = user.and_then(|user| user.get("screen_name")).and_then(Value::as_str);
+    build_reading(
+        TweetFields {
+            id,
+            text: post.get("text").and_then(Value::as_str).unwrap_or_default(),
+            name: user.and_then(|user| user.get("name")).and_then(Value::as_str),
+            handle: user.and_then(|user| user.get("screen_name")).and_then(Value::as_str),
+            created_at: post.get("created_at").and_then(Value::as_str),
+            like_count: post.get("favorite_count").and_then(Value::as_u64),
+            media,
+        },
+        requested_url,
+        photo,
+    )
+}
 
-    let text = post
-        .get("text")
+fn parse_conversation_post(
+    body: &Value,
+    id: &str,
+    requested_url: &str,
+    photo: Option<usize>,
+) -> Option<Reading> {
+    let tweets = body.pointer("/globalObjects/tweets")?;
+    let tweet = tweets.get(id)?;
+    let quoted = tweet
+        .get("quoted_status_id_str")
         .and_then(Value::as_str)
-        .map(strip_trailing_links)
-        .unwrap_or_default();
-    // The account is the creator, shown beside the title and put in front of
-    // it in file names; repeating it in the title would name it twice.
-    let title = title_from_text(&text, TITLE_CHARS)
-        .or_else(|| name.or(handle).map(|name| format!("Photo by {name}")))
-        .unwrap_or_else(|| format!("X post {id}"));
+        .and_then(|qid| tweets.get(qid));
+    let media: Vec<&Value> = [Some(tweet), quoted]
+        .into_iter()
+        .flatten()
+        .filter_map(|node| {
+            node.pointer("/extended_entities/media")
+                .or_else(|| node.pointer("/entities/media"))
+                .and_then(Value::as_array)
+        })
+        .flatten()
+        .collect();
+    let user = tweet
+        .get("user_id_str")
+        .and_then(Value::as_str)
+        .and_then(|uid| body.pointer(&format!("/globalObjects/users/{uid}")));
+    Some(build_reading(
+        TweetFields {
+            id: tweet.get("id_str").and_then(Value::as_str).unwrap_or(id),
+            text: tweet
+                .get("full_text")
+                .or_else(|| tweet.get("text"))
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+            name: user.and_then(|u| u.get("name")).and_then(Value::as_str),
+            handle: user.and_then(|u| u.get("screen_name")).and_then(Value::as_str),
+            created_at: tweet.get("created_at").and_then(Value::as_str),
+            like_count: tweet.get("favorite_count").and_then(Value::as_u64),
+            media,
+        },
+        requested_url,
+        photo,
+    ))
+}
 
-    let status_url = match handle {
-        Some(handle) => format!("https://x.com/{handle}/status/{id}"),
-        None => format!("https://x.com/i/status/{id}"),
-    };
+fn unwrap_graphql_tweet(node: &Value) -> Option<&Value> {
+    if node.get("__typename").and_then(Value::as_str) == Some("TweetWithVisibilityResults") {
+        node.get("tweet")
+    } else if node.get("legacy").is_some() {
+        Some(node)
+    } else {
+        None
+    }
+}
 
-    // An address naming one photo downloads that photo, and stays pointed at
-    // it. X numbers a post's media together, photos and videos alike.
-    let chosen = photo.filter(|number| media.get(number - 1).is_some_and(|item| is_photo(item)));
-    let canonical_url = match chosen {
-        Some(number) => format!("{status_url}/photo/{number}"),
-        None => status_url,
-    };
-
-    let post_info = Post {
-        platform: PlatformId::Twitter,
-        url: requested_url.to_string(),
-        canonical_url,
-        title,
-        creator: name.or(handle).map(str::to_string),
-        description: (!text.is_empty()).then_some(text),
-        upload_date: post
-            .get("created_at")
+fn parse_graphql_post(body: &Value, requested_url: &str, photo: Option<usize>) -> Option<Reading> {
+    let tweet = unwrap_graphql_tweet(body.pointer("/data/tweetResult/result")?)?;
+    let legacy = tweet.get("legacy")?;
+    let id = tweet
+        .get("rest_id")
+        .or_else(|| legacy.get("id_str"))
+        .and_then(Value::as_str)?;
+    let quoted_legacy = tweet
+        .pointer("/quoted_status_result/result")
+        .and_then(unwrap_graphql_tweet)
+        .and_then(|node| node.get("legacy"));
+    let media: Vec<&Value> = [Some(legacy), quoted_legacy]
+        .into_iter()
+        .flatten()
+        .filter_map(|node| {
+            node.pointer("/extended_entities/media")
+                .or_else(|| node.pointer("/entities/media"))
+                .and_then(Value::as_array)
+        })
+        .flatten()
+        .collect();
+    let user_result = tweet.pointer("/core/user_results/result");
+    let user_field = |key: &str| {
+        user_result
+            .and_then(|u| u.pointer(&format!("/core/{key}")).or_else(|| u.pointer(&format!("/legacy/{key}"))))
             .and_then(Value::as_str)
-            .and_then(|time| chrono::DateTime::parse_from_rfc3339(time).ok())
-            .map(|time| time.format("%Y%m%d").to_string()),
-        view_count: None,
-        like_count: post.get("favorite_count").and_then(Value::as_u64),
     };
-
-    if let Some(number) = chosen {
-        return post_info
-            .assemble(photo_item(&post_info, number - 1, media[number - 1]).into_iter().collect())
-            .map_or(Reading::Elsewhere, Reading::photos);
-    }
-
-    if media.iter().all(|item| is_photo(item)) {
-        let items = media
-            .iter()
-            .enumerate()
-            .filter_map(|(index, item)| photo_item(&post_info, index, item))
-            .collect();
-        return post_info.assemble(items).map_or(Reading::Elsewhere, Reading::photos);
-    }
-
-    // Photos and videos: the photos are kept, and the engine's videos will
-    // fill the places in between.
-    let mut slots = Vec::with_capacity(media.len());
-    for (index, item) in media.iter().enumerate() {
-        if is_photo(item) {
-            match photo_item(&post_info, index, item) {
-                Some(photo) => slots.push(Some(photo)),
-                None => return Reading::Elsewhere,
-            }
-        } else {
-            slots.push(None);
-        }
-    }
-    Reading::WithVideos(MixedPost {
-        title: post_info.title,
-        canonical_url: post_info.canonical_url,
-        slots,
-    })
+    Some(build_reading(
+        TweetFields {
+            id,
+            text: legacy
+                .get("full_text")
+                .or_else(|| legacy.get("text"))
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+            name: user_field("name"),
+            handle: user_field("screen_name"),
+            created_at: legacy.get("created_at").and_then(Value::as_str),
+            like_count: legacy.get("favorite_count").and_then(Value::as_u64),
+            media,
+        },
+        requested_url,
+        photo,
+    ))
 }
 
 /// One photo of a post, at its original size.
 fn photo_item(post: &Post, index: usize, item: &Value) -> Option<MediaMetadata> {
     let address = item.get("media_url_https").and_then(Value::as_str)?;
     let (stem, extension) = address.rsplit_once('.')?;
-    let dimension = |key: &str| {
-        item.get("original_info")
-            .and_then(|info| info.get(key))
+    let dimension = |orig_key: &str, size_key: &str| {
+        item.pointer(&format!("/original_info/{orig_key}"))
+            .or_else(|| item.pointer(&format!("/sizes/large/{size_key}")))
             .and_then(Value::as_u64)
             .and_then(|value| u32::try_from(value).ok())
     };
@@ -216,8 +428,8 @@ fn photo_item(post: &Post, index: usize, item: &Value) -> Option<MediaMetadata> 
     let mut photo = image_format(
         format!("photo-{}", index + 1),
         format!("{stem}?format={extension}&name=orig"),
-        dimension("width"),
-        dimension("height"),
+        dimension("width", "w"),
+        dimension("height", "h"),
         Vec::new(),
     );
     // The address has no extension of its own; the query names it.
@@ -497,5 +709,58 @@ mod tests {
         assert_eq!(strip_trailing_links("Look at this https://t.co/abc"), "Look at this");
         assert_eq!(strip_trailing_links("https://t.co/abc"), "");
         assert_eq!(strip_trailing_links("keep https://t.co/abc in the middle"), "keep https://t.co/abc in the middle");
+    }
+
+    #[test]
+    fn authenticated_x_responses_read_sensitive_multi_photo_and_mixed_posts() {
+        let graphql = serde_json::json!({
+            "data": {
+                "tweetResult": {
+                    "result": {
+                        "__typename": "TweetWithVisibilityResults",
+                        "tweet": {
+                            "rest_id": "999111",
+                            "core": { "user_results": { "result": { "legacy": { "name": "Alice", "screen_name": "alice" } } } },
+                            "legacy": {
+                                "full_text": "Two photos https://t.co/abc",
+                                "created_at": "Wed Oct 10 20:19:24 +0000 2018",
+                                "favorite_count": 42,
+                                "extended_entities": {
+                                    "media": [photo("P1"), photo("P2")]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let gallery = photos(parse_graphql_post(&graphql, "https://x.com/alice/status/999111", None).unwrap());
+        assert_eq!(gallery.media_kind, MediaKind::Gallery);
+        assert_eq!(gallery.entry_count, Some(2));
+        assert_eq!(gallery.upload_date.as_deref(), Some("20181010"));
+        assert_eq!(gallery.entries[0].formats[0].url.as_deref(), Some("https://pbs.twimg.com/media/P1?format=jpg&name=orig"));
+
+        let conv = serde_json::json!({
+            "globalObjects": {
+                "users": { "7": { "name": "Bob", "screen_name": "bob" } },
+                "tweets": {
+                    "888": {
+                        "id_str": "888",
+                        "user_id_str": "7",
+                        "full_text": "Mixed post",
+                        "created_at": "Wed Oct 10 20:19:24 +0000 2018",
+                        "extended_entities": { "media": [video(), photo("M1")] }
+                    }
+                }
+            }
+        });
+        let Reading::WithVideos(mixed) =
+            parse_conversation_post(&conv, "888", "https://x.com/bob/status/888", None).unwrap()
+        else {
+            panic!("expected mixed post from conversation payload");
+        };
+        let places: Vec<bool> = mixed.slots.iter().map(Option::is_some).collect();
+        assert_eq!(places, [false, true]);
+        assert_eq!(cookie_value("auth_token=abc; ct0=xyz123; twid=u%3D1", "ct0"), Some("xyz123"));
     }
 }

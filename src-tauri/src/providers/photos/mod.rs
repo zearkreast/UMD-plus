@@ -31,6 +31,12 @@ pub enum Reading {
     /// The photos of a post that also has videos, waiting for the engine's
     /// reading of those to be put in order around them.
     WithVideos(MixedPost),
+    /// Resolved address for the engine (e.g. a share link's canonical post or
+    /// external media host), with an optional direct fallback if the engine is refused.
+    Redirect {
+        url: String,
+        fallback: Option<Box<MediaMetadata>>,
+    },
     /// Not a photo post, or not one read here: the engine's.
     Elsewhere,
     /// A post the platform will not show a signed-out visitor. Still the
@@ -83,7 +89,7 @@ pub async fn analyze(url: &str, platform: PlatformId, settings: &Settings) -> Ap
     let whole = |found: Option<MediaMetadata>| found.map_or(Reading::Elsewhere, Reading::photos);
     match platform {
         PlatformId::Twitter => twitter::analyze(url, settings).await,
-        PlatformId::Reddit => reddit::analyze(url, settings).await.map(whole),
+        PlatformId::Reddit => reddit::analyze(url, settings).await,
         PlatformId::Tiktok => tiktok::analyze_photo_link(url, settings).await.map(whole),
         _ => Ok(Reading::Elsewhere),
     }
