@@ -51,20 +51,21 @@ jobs:
 
       - name: Sign with addons.mozilla.org
         run: |
-          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest"
-          node scripts/extension/pack.mjs --firefox --update-url "$base/firefox-updates.json"
+          # The update manifest follows the latest release; the xpi it names is pinned to this version.
+          releases="https://github.com/${GITHUB_REPOSITORY}/releases"
+          node scripts/extension/pack.mjs --firefox --update-url "$releases/latest/download/firefox-updates.json"
           mkdir -p build/firefox signed out
           unzip -q extension-firefox.zip -d build/firefox
           npx --yes web-ext@10.1.0 sign --channel unlisted --source-dir build/firefox --artifacts-dir signed --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
           xpi=$(ls signed/*.xpi | head -n 1)
           cp "$xpi" out/extension-firefox.xpi
-          node scripts/extension/firefox-updates.mjs build/firefox/manifest.json out/extension-firefox.xpi "$base/extension-firefox.xpi" > out/firefox-updates.json
+          node scripts/extension/firefox-updates.mjs build/firefox/manifest.json out/extension-firefox.xpi "$releases/download/v$version/extension-firefox.xpi" > out/firefox-updates.json
           ls -l out
 
       # The xpi before the manifest that points at it.
       - name: Attach to the releases
         run: |
-          for tag in "v$version" latest; do
+          for tag in "v$version"; do
             gh release upload "$tag" out/extension-firefox.xpi --clobber
             gh release upload "$tag" out/firefox-updates.json --clobber
 
@@ -84,5 +85,5 @@ jobs:
           {
             echo "### Signed the Firefox add-on for $version"
             echo
-            echo "Attached to v$version and latest."
+            echo "Attached to v$version."
           } >> "$GITHUB_STEP_SUMMARY"
