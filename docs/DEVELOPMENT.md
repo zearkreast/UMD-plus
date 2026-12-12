@@ -182,13 +182,13 @@ handful of `IS_MOBILE` branches in the front end.
   remove the old one, and the old one, once the new is there, sends the user
   to it and stops offering updates. Settings and history stay with the old
   copy.
-- **Updates.** A build records the commit it came from (`build.rs`). Releases
-  are unversioned, so `src-tauri/src/updater.rs` compares that commit with the
-  one the `latest` tag points at; a difference means a newer build. The APK is
+- **Updates.** A build records the commit it came from (`build.rs`).
+  `src-tauri/src/updater.rs` compares that commit with the one the latest
+  release's `v<version>` tag points at; a difference means a newer build. The APK is
   verified against the SHA-256 digest GitHub publishes for the asset, and
   `BridgePlugin.installApk` asks for the install permission if needed and opens
   the system installer. Always build release APKs from a committed tree, and
-  move the tag only after the new files are uploaded.
+  mark a release latest only after its files are uploaded.
 
 ### Two external tools
 

@@ -5,9 +5,9 @@ Linux and publishes the files as a release of their own, `v<version>`, with
 that version's notes, marked latest. Run it by hand:
 **Actions → Release → Run workflow**, on the default branch.
 
-The same files also go to the rolling `latest` release, which is kept as a
-pre-release for copies from before 3.3.3: those read only that release. From
-3.3.3 the updater reads whichever release GitHub marks as latest.
+The updater reads whichever release GitHub marks as latest. Copies from
+before 3.3.3 read a rolling release on the tag `latest` instead; that release
+is gone, so they have to be updated by hand once.
 
 ## What it publishes
 
@@ -29,20 +29,17 @@ GitHub sends to the release marked latest.
 1. **Check.** The Android signing secrets are present, the interface
    type-checks and builds, and the interface and extension tests pass.
 2. **Build.** Windows, Android and Arch build in parallel from the same commit.
-3. **Publish.** Only if all three built. The files replace the rolling
-   release's old ones and the `latest` tag is moved to the commit they were
-   built from. Then the version is tagged, its release is made as a draft,
-   filled, and published as latest, and the rolling release is marked a
-   pre-release so it never takes that mark.
+3. **Publish.** Only if all three built. The version is tagged, its release
+   is made as a draft, filled, and published as latest.
 
 The order in step 3 matters. Installed apps decide whether there is something
-new by comparing their own commit with the one their tag points at: `latest`
-for copies before 3.3.3, the latest release's `v<version>` after. If the tag
-moved first, an app could download the old file under the new commit's name,
-install it, and find itself out of date again on the next start.
+new by comparing their own commit with the one the latest release's
+`v<version>` tag points at. If the release took the latest mark before its
+files were up, an app could download the old file under the new commit's
+name, install it, and find itself out of date again on the next start.
 
 For the same reason, Windows and Android are never released one without the
-other. A failed build stops the whole run, and the tag stays where it was.
+other. A failed build stops the whole run, and nothing is published.
 
 ## The release page
 
@@ -90,9 +87,11 @@ number. Once Release has published the version, run **Actions → Firefox
 (signed) → Run workflow** (`.github/workflows/firefox.yml`). It sends the
 Firefox build to addons.mozilla.org as an **unlisted** add-on: it is
 checked automatically and signed, but not shown in the store, and updates come
-from `firefox-updates.json` on this repository's release rather than from AMO.
+from `firefox-updates.json` on the latest release rather than from AMO.
 The signed `.xpi` and `firefox-updates.json` are attached to the version's
-release and to `latest`, and `SHA256SUMS.txt` on both is updated.
+release, and its `SHA256SUMS.txt` is updated. Copies signed before 3.4.8 look
+for `firefox-updates.json` on the removed `latest` release and no longer
+update themselves.
 
 1. Sign in at <https://addons.mozilla.org/developers/> with a Firefox account.
 2. Open <https://addons.mozilla.org/developers/addon/api/key/> and generate
@@ -237,7 +236,8 @@ package is refused under a different one.
 
 ## Versions from before releases had their own
 
-Until 3.3.2 every version went only to the rolling release. The one-off
+Until 3.3.2 every version went only to the rolling `latest` release, which
+has since been removed. The one-off
 `.github/workflows/backfill-releases.yml` gives those versions releases of
 their own from the files their Release runs kept as artifacts (kept 90 days),
 with the notes `scripts/release/version-notes.mjs` takes from

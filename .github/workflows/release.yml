@@ -5,19 +5,17 @@
 # and this workflow keeps to it:
 #
 #   * Each version is its own release, marked latest once its files are up: it
-#     is made as a draft, filled, and only then published. From 3.3.3 the
-#     updater asks GitHub for the latest release and installs from its tag.
-#   * Copies from before 3.3.3 read one rolling release on the tag `latest`
-#     instead, whose files are replaced in place under fixed names. It is kept
-#     filled for them as a pre-release, so it never takes the latest mark.
+#     is made as a draft, filled, and only then published. The updater asks
+#     GitHub for the latest release and installs from its tag.
 #   * A build knows the commit it was made from. The Windows and Android apps
-#     compare it with the commit their tag points at, so `latest` is moved only
-#     once every new file is up. Moved earlier, a PC or phone would fetch the
-#     old file believing it to be the new one, and do it again on every start.
+#     compare it with the commit the latest release's tag points at, so that
+#     release takes the latest mark only once every new file is up. Marked
+#     earlier, a PC or phone would fetch the old file believing it to be the
+#     new one, and do it again on every start.
 #   * For the same reason Windows and Android are always built together: a run
-#     that refreshed one of them and moved the tag would leave the other
+#     that refreshed one of them and published would leave the other
 #     offering an update that changes nothing, for ever. If either build
-#     fails, nothing is published and the tag stays where it was.
+#     fails, nothing is published.
 #   * Only the default branch is released. The desktop app installs a build
 #     only when its commit comes after its own (GitHub's compare), and a tag
 #     on a side branch would stop that from ever being true again.
@@ -330,27 +328,6 @@ jobs:
           sha256sum -- * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      # The rolling release, for copies from before 3.3.3.
-      - name: Upload the files
-        run: |
-          if ! gh release view latest > /dev/null 2>&1; then
-            gh release create latest \
-              --title 'UMD+' \
-              --notes 'Kept for copies of UMD+ from before 3.3.3.' \
-              --target "$GITHUB_SHA" \
-              --prerelease \
-              --latest=false
-          fi
-          gh release upload latest release/* --clobber
-
-      # Last, and only once everything above is up: this is what tells the
-      # installed apps that there is something new.
-      - name: Point the tag at this build
-        run: |
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" \
-            -f sha="$GITHUB_SHA" -F force=true > /dev/null
-          echo "latest -> $GITHUB_SHA"
-
       # A fixed name for this version. One already there is left alone: a
       # version is released once.
       - name: Tag the version
@@ -363,8 +340,8 @@ jobs:
             echo "v$version -> $GITHUB_SHA"
           fi
 
-      # Made as a draft and published once every file is on it, because from
-      # 3.3.3 the updater installs from whichever release is marked latest.
+      # Made as a draft and published once every file is on it, because the
+      # updater installs from whichever release is marked latest.
       - name: Publish this version's release
         env:
           CHANGES: ${{ inputs.notes }}
@@ -382,23 +359,10 @@ jobs:
             gh release edit "$tag" --draft=false --latest
           fi
 
-      - name: Keep the rolling release out of the way
-        run: |
-          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          latest_page="https://github.com/$GITHUB_REPOSITORY/releases/latest"
-          {
-            echo "Bu yayın, 3.3.2 ve öncesi kurulu kopyaların kendini güncelleyebilmesi için tutuluyor ve her sürümde yenileniyor; şu an $version dosyalarını taşıyor. İndirmek için [en son sürümü]($latest_page) kullanın."
-            echo
-            echo "Kept so that copies of UMD+ 3.3.2 and older can update themselves; it now carries $version. To download, use [the latest release]($latest_page)."
-          } > "$RUNNER_TEMP/rolling.md"
-          gh release edit latest --prerelease --latest=false \
-            --title "UMD+ otomatik güncelleme (3.3.2 ve öncesi için)" \
-            --notes-file "$RUNNER_TEMP/rolling.md"
-
       - name: Summary
         run: |
           {
-            echo "### Published $(git rev-parse --short HEAD) as a release and to \`latest\`"
+            echo "### Published $(git rev-parse --short HEAD) as a release"
             echo
             echo '```'
             cat release/SHA256SUMS.txt
