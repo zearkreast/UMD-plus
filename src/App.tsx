@@ -1048,20 +1048,31 @@ export function App() {
           >
             {/* A group's switch, held above its screens so it stays put while
                 they change (see TitleTabs); each page keeps an invisible copy
-                that holds its place in the header beside the page's actions. */}
-            {hostedTabs && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-20">
-                <div className="mx-auto w-full max-w-[760px] px-6 pt-10">
-                  <h1 className="pointer-events-auto w-max text-[28px] font-semibold leading-[1.15]">
-                    {hostedTabs === 'downloads' ? (
-                      <DownloadsTitle current={route as DownloadsRoute} onSwitch={setRoute} />
-                    ) : (
-                      <MediaTitle current={route as MediaRoute} onSwitch={setRoute} />
-                    )}
-                  </h1>
-                </div>
-              </div>
-            )}
+                that holds its place in the header beside the page's actions.
+                Entering or leaving the group it moves with the screen; an empty
+                stand-in outside a group keeps the wait in step with the screen's. */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={hostedTabs ?? 'none'}
+                variants={SCREEN}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className="pointer-events-none absolute inset-x-0 top-0 z-20"
+              >
+                {hostedTabs && (
+                  <div className="mx-auto w-full max-w-[760px] px-6 pt-10">
+                    <h1 className="pointer-events-auto w-max text-[28px] font-semibold leading-[1.15]">
+                      {hostedTabs === 'downloads' ? (
+                        <DownloadsTitle current={route as DownloadsRoute} onSwitch={setRoute} />
+                      ) : (
+                        <MediaTitle current={route as MediaRoute} onSwitch={setRoute} />
+                      )}
+                    </h1>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
             <TitleTabsHosted.Provider value={hostedTabs != null}>
               <AnimatePresence mode="wait" custom={screenSide}>
                 <motion.div
