@@ -91,12 +91,11 @@
 | --- | --- |
 | **Windows 10 / 11** | [`UMD-Plus_x64-setup.exe`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_x64-setup.exe) |
 | **Android telefon** (neredeyse hepsi) | [`UMD-Plus_android_arm64.apk`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_android_arm64.apk) |
-| Eski, 32 bit Android telefon | [`UMD-Plus_android_armv7.apk`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_android_armv7.apk) |
 | **Arch Linux, CachyOS, EndeavourOS, Manjaro** | [`UMD-Plus_x86_64.pkg.tar.zst`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_x86_64.pkg.tar.zst) |
 | **Chrome, Edge, Brave, Opera, Vivaldi** eklentisi | [`extension-full.zip`](https://github.com/zearkreast/UMD-plus/releases/latest/download/extension-full.zip) |
 | **Firefox** eklentisi | [`extension-firefox.xpi`](https://github.com/zearkreast/UMD-plus/releases/latest/download/extension-firefox.xpi) (Mozilla imzalı; kendini günceller) veya [Firefox Eklentileri](https://addons.mozilla.org/firefox/addon/connector@umdplus.app/) |
 
-Bağlantılar her zaman en güncel sürüme gider. Yönetilen kurulumlar için MSI, x86_64 Android ve `SHA256SUMS.txt` dosyası [sürümler sayfasındadır](https://github.com/zearkreast/UMD-plus/releases/latest).
+Bağlantılar her zaman en güncel sürüme gider. Yönetilen kurulumlar için MSI ve `SHA256SUMS.txt` dosyası [sürümler sayfasındadır](https://github.com/zearkreast/UMD-plus/releases/latest).
 
 ## Kurulum
 

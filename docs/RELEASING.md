@@ -14,7 +14,7 @@ is gone, so they have to be updated by hand once.
 | File | Built on | Updates itself |
 | --- | --- | --- |
 | `UMD-Plus_x64-setup.exe`, `UMD-Plus_x64.msi` | `windows-latest` | yes |
-| `UMD-Plus_android_arm64.apk`, `_armv7.apk`, `_x86_64.apk` | `ubuntu-latest` | yes, through Android's installer |
+| `UMD-Plus_android_arm64.apk` | `ubuntu-latest` | yes, through Android's installer |
 | `UMD-Plus_x86_64.pkg.tar.zst` | an Arch Linux container | no; pacman replaces it |
 | `extension-full.zip`, `extension-firefox.zip` | `ubuntu-latest` | no |
 | `extension-firefox.xpi`, `firefox-updates.json` | `ubuntu-latest`, signed by addons.mozilla.org; added by the Firefox (signed) workflow | yes; Firefox reads `firefox-updates.json` |

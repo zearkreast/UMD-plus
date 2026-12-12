@@ -125,7 +125,7 @@ jobs:
           if-no-files-found: error
 
   android:
-    name: Android (arm64, armv7, x86_64)
+    name: Android (arm64)
     needs: check
     runs-on: ubuntu-latest
     steps:
@@ -139,6 +139,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
       - uses: nttld/setup-ndk@v1
         id: ndk
         with:
@@ -146,7 +147,7 @@ jobs:
           add-to-path: false
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          targets: aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
@@ -203,14 +204,15 @@ jobs:
           NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           chmod +x src-tauri/gen/android/gradlew
-          npm run android:build
+          # Maven Central sometimes answers 429; a second try usually gets through.
+          npm run android:build || { sleep 60; npm run android:build; }
 
       - name: Name them as the updater looks for them
         run: |
           apk=src-tauri/gen/android/app/build/outputs/apk
           mkdir -p out
           # Gradle flavour, then the name the release gives it.
-          for pair in arm64:arm64 arm:armv7 x86_64:x86_64; do
+          for pair in arm64:arm64; do
             flavour=${pair%%:*}
             file="$apk/$flavour/release/app-$flavour-release.apk"
             if [ ! -f "$file" ]; then

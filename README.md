@@ -91,13 +91,12 @@
 | --- | --- |
 | **Windows 10 / 11** | [`UMD-Plus_x64-setup.exe`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_x64-setup.exe) |
 | **Android phone** (almost every phone) | [`UMD-Plus_android_arm64.apk`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_android_arm64.apk) |
-| Older 32-bit Android phone | [`UMD-Plus_android_armv7.apk`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_android_armv7.apk) |
 | **Arch Linux, CachyOS, EndeavourOS, Manjaro** | [`UMD-Plus_x86_64.pkg.tar.zst`](https://github.com/zearkreast/UMD-plus/releases/latest/download/UMD-Plus_x86_64.pkg.tar.zst) |
 | **Chrome, Edge, Brave, Opera, Vivaldi** extension | [`extension-full.zip`](https://github.com/zearkreast/UMD-plus/releases/latest/download/extension-full.zip) |
 | **Firefox** extension | [`extension-firefox.xpi`](https://github.com/zearkreast/UMD-plus/releases/latest/download/extension-firefox.xpi) (signed by Mozilla; updates itself) or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/connector@umdplus.app/) |
 
 The links always point at the newest build. Everything else, including an MSI
-for managed installs, x86_64 Android and `SHA256SUMS.txt`, is on the
+for managed installs and `SHA256SUMS.txt`, is on the
 [releases page](https://github.com/zearkreast/UMD-plus/releases/latest).
 
 ## Install
