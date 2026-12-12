@@ -41,7 +41,6 @@
 | --- | --- |
 | **Windows 10 / 11** | [`UMD-Plus_x64-setup.exe`]({{download}}/UMD-Plus_x64-setup.exe) |
 | **Android telefon** (neredeyse hepsi) | [`UMD-Plus_android_arm64.apk`]({{download}}/UMD-Plus_android_arm64.apk) |
-| Eski, 32 bit Android telefon | [`UMD-Plus_android_armv7.apk`]({{download}}/UMD-Plus_android_armv7.apk) |
 | **Arch Linux, CachyOS, EndeavourOS, Manjaro** | [`UMD-Plus_x86_64.pkg.tar.zst`]({{download}}/UMD-Plus_x86_64.pkg.tar.zst) |
 | **Chrome, Edge, Brave, Opera, Vivaldi** eklentisi | [`extension-full.zip`]({{download}}/extension-full.zip) |
 | **Firefox** eklentisi | [Firefox Eklentileri'nde](https://addons.mozilla.org/firefox/addon/connector@umdplus.app/) ya da imzalı dosya: [`extension-firefox.xpi`]({{download}}/extension-firefox.xpi) |
@@ -116,7 +115,7 @@ Firefox için eklentiyi [Firefox Eklentileri'nden](https://addons.mozilla.org/fi
 
 **Windows:** run `UMD-Plus_x64-setup.exe`. It is not code-signed, so choose **More info → Run anyway**. An installed copy updates itself from then on.
 
-**Android 7+:** install `UMD-Plus_android_arm64.apk` (`armv7` for old 32-bit phones). Uninstall the upstream Universal Downloader first; its signature differs.
+**Android 7+:** install `UMD-Plus_android_arm64.apk`. Uninstall the upstream Universal Downloader first; its signature differs.
 
 **Arch Linux and derivatives:** `sudo pacman -U ./UMD-Plus_x86_64.pkg.tar.zst`, plus `deno` for YouTube. Unsigned, and it does not update itself.
 

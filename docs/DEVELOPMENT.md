@@ -285,7 +285,7 @@ Other scripts:
 ```bash
 npm run build          # type-check and build the front end
 npm run app:build      # production build + NSIS installer
-npm run android:build  # signed release APKs for arm64, armv7 and x86_64
+npm run android:build  # signed release APK for arm64
 npm run android:dev    # run on a connected phone or emulator
 npm run test:web       # front-end unit tests (Vitest)
 npm run test:extension # the browser extension's tests (node --test)
@@ -303,8 +303,8 @@ Everything under `scripts/` is listed, with what it is for, in
 [scripts/README.md](../scripts/README.md).
 
 The Android build needs JDK 17, the Android SDK with NDK r29, and the Rust
-targets `aarch64-linux-android`, `armv7-linux-androideabi` and
-`x86_64-linux-android`, with `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME` set.
+target `aarch64-linux-android`, with `JAVA_HOME`, `ANDROID_HOME` and
+`NDK_HOME` set.
 Release APKs are signed from `src-tauri/gen/android/keystore.properties`, which
 is not in the repository:
 
