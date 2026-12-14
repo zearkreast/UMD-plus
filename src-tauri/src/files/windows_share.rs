@@ -172,7 +172,7 @@ fn on_data_requested(
 
 /// The file as the sheet takes it. Apart from the handler so a test can run it.
 fn storage_items(path: &Path) -> windows::core::Result<IIterable<IStorageItem>> {
-    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path))?.get()?;
+    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path))?.join()?;
     Ok(vec![Some(file.cast::<IStorageItem>()?)].into())
 }
 

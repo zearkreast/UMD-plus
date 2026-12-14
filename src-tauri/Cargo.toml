@@ -5,7 +5,7 @@ description = "Fast, private and ad-free media downloading."
 authors = ["UMD+"]
 license = "GPL-3.0-only"
 edition = "2021"
-rust-version = "1.82"
+rust-version = "1.92"
 default-run = "universal-downloader"
 
 [lib]
@@ -53,7 +53,7 @@ bytes = "1"
 
 rusqlite = { version = "0.37", features = ["bundled"] }
 dirs = "6"
-zip = { version = "6", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 sha2 = "0.10"
 hex = "0.4"
 base64 = "0.22"
@@ -88,19 +88,19 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_Threading",
 ] }
 # The share sheet (IDataTransferManagerInterop, DataTransferManager and
-# StorageFile) and COM for ShellExecute. The same 0.61 that tauri, wry and tao
+# StorageFile) and COM for ShellExecute. The same 0.62 that tauri, wry and tao
 # already compile -- named here only to switch these features on, not a second
 # copy -- and it has to move with tauri's, whose `WebviewWindow::hwnd` hands
 # back its HWND. windows-collections is where its IIterable lives; it is in the
 # tree already.
-windows = { version = "0.61", features = [
+windows = { version = "0.62", features = [
     "ApplicationModel_DataTransfer", # DataTransferManager, DataPackage, DataRequest
     "Storage_Streams",               # StorageFile is gated on it (+Storage: IStorageItem)
     "Win32_UI_Shell",                # IDataTransferManagerInterop
     "Win32_Foundation",              # HWND
     "Win32_System_Com",              # CoInitializeEx for ShellExecute
 ] }
-windows-collections = "0.2"
+windows-collections = "0.3"
 arboard = { version = "3.6", default-features = false }
 
 [profile.release]
