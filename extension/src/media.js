@@ -105,6 +105,7 @@ export const PAGE_SITES = [
   ['facebook.com', 'Facebook'],
   ['fb.watch', 'Facebook'],
   ['instagram.com', 'Instagram'],
+  ['threads.com', 'Threads'],
   ['threads.net', 'Threads'],
   ['tiktok.com', 'TikTok'],
   ['x.com', 'X'],
@@ -775,11 +776,30 @@ function isVideoPage(url, site) {
     case 'Facebook':
       return onHost(host, 'fb.watch') || (path === '/watch' && url.searchParams.has('v')) || /\/(videos|reel|watch)\/./.test(path);
     case 'Threads':
-      return /\/post\/[\w-]/.test(path);
+      return THREADS_POST.test(path) || /^\/share\/[\w-]/.test(path);
     case 'Reddit':
       return /\/comments\/\w/.test(path);
     default:
       return path !== '/' && path !== '';
+  }
+}
+
+// A Threads post: `/@name/post/<code>`, or `/t/<code>`.
+const THREADS_POST = /^\/(?:@[\w.]+\/post|t)\/[\w-]+/;
+
+// A sign-in wall the site shows instead of its pages. What plays there is the
+// site's own decoration -- Threads loops its logo behind the form -- and never
+// what the visitor came for.
+function isSignInPage(url, site) {
+  if (!url) return false;
+  const path = url.pathname;
+  switch (site) {
+    case 'Threads':
+      return path.startsWith('/login') || path.startsWith('/accounts/login');
+    case 'Instagram':
+      return path.startsWith('/accounts/login');
+    default:
+      return false;
   }
 }
 
@@ -875,6 +895,7 @@ export function rows(state, reported = [], { userAgent = '' } = {}) {
 
   const page = parseHttp(pageUrl);
   const site = siteOf(pageUrl);
+  if (isSignInPage(page, site)) return [];
   const top = frames.find((frame) => frame.isTop) ?? null;
   const items = Array.isArray(state?.items) ? state.items : [];
   const { pageTitle, ogImage } = pageFacts(state, top, site);
@@ -1092,11 +1113,13 @@ const POST_SITES = new Set([
   'Reddit',
 ]);
 
-// X hangs its photo and video viewers and its statistics off the status: all
-// the same post.
+// X hangs its photo and video viewers and its statistics off the status, and
+// Threads its media viewer off the post: all the same post. A Threads post's
+// query only tracks who shared it.
 function postAddress(url, site) {
-  const status = site === 'X' ? /^.*?\/status\/\d+/.exec(url.pathname) : null;
-  if (status) return `${url.origin}${status[0]}`;
+  const own = site === 'X' ? /^.*?\/status\/\d+/ : site === 'Threads' ? THREADS_POST : null;
+  const post = own?.exec(url.pathname);
+  if (post) return `${url.origin}${post[0]}`;
   const copy = new URL(url.href);
   copy.hash = '';
   return copy.href;
@@ -1202,6 +1225,7 @@ export function pickedRow(state, reported = [], pick = null, { userAgent = '' } 
   if (!pick) return entry('unavailable');
   if (protectedService(pageUrl)) return entry('protected');
   if (unlisted(pageUrl) || unlisted(pick.href)) return entry('unlisted');
+  if (isSignInPage(page, site)) return entry('unavailable');
 
   const post = postOf(pick);
   if (post) {

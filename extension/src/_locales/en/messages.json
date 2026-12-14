@@ -165,6 +165,22 @@
     "message": "For posts only your account can see",
     "description": "Under the X switch while it is off: what turning it on is for."
   },
+  "threadsTitle": {
+    "message": "Threads session",
+    "description": "Title of the switch that lends this profile's Threads sign-in to the app. Shown on Threads pages, and on any page while it is on."
+  },
+  "threadsOn": {
+    "message": "Downloads use your Threads sign-in",
+    "description": "Under the Threads switch while it is on and the app holds a current Threads sign-in."
+  },
+  "threadsSignedOut": {
+    "message": "Not signed in to Threads",
+    "description": "Under the Threads switch while it is on but the browser is not signed in to Threads."
+  },
+  "threadsOffHint": {
+    "message": "Where Threads shows posts only after sign-in",
+    "description": "Under the Threads switch while it is off: what turning it on is for. In some countries Threads shows nothing to signed-out visitors."
+  },
   "otherTitle": {
     "message": "Session on other sites",
     "description": "Title of the switch that lends the sign-in of the site Get is pressed on -- any site but YouTube and TikTok -- to the app, for that download. Shown on such sites' pages, and on any page while it is on."

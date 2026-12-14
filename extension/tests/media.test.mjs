@@ -570,6 +570,30 @@ describe('rows', () => {
     assert.deepEqual(rows({ url: 'https://x.com/someone/status/123', sawMedia: true, items }, []).map((row) => row.kind), ['page']);
   });
 
+  test('a Threads post is one row, the post without its viewer or its share query', () => {
+    const items = [item('https://scontent.cdninstagram.example/v/a.mp4', 'video', { size: 4e6 })];
+    for (const url of [
+      'https://www.threads.com/@someone/post/Dg6Li0uCY8o?xmt=AQG07&slof=1',
+      'https://www.threads.com/@someone/post/Dg6Li0uCY8o/media',
+      'https://www.threads.net/t/Dg6Li0uCY8o',
+    ]) {
+      const list = rows({ url, sawMedia: true, items }, []);
+      assert.deepEqual(list.map((row) => row.kind), ['page'], url);
+      assert.deepEqual(list[0].meta, { label: 'site', site: 'Threads', parts: [] });
+    }
+  });
+
+  test("the logo looping behind Threads' login form is nothing to list", () => {
+    const loop = item('https://static.cdninstagram.example/rsrc/threads-logo.mp4', 'video', { size: 2e6 });
+    const player = frame({ href: 'https://www.threads.com/login/', videos: [{ src: loop.url, duration: 15 }] });
+    assert.deepEqual(rows({ url: 'https://www.threads.com/login/', sawMedia: true, items: [loop] }, [player]), []);
+    assert.equal(
+      rows({ url: 'https://www.threads.com/', sawMedia: true, items: [loop] }, [frame({ href: 'https://www.threads.com/' })]).length,
+      1,
+      'a feed still lists what it played',
+    );
+  });
+
   test('one player fetching the same video twice is one row, the better described', () => {
     const items = [
       item('https://cdn.example/a/master.m3u8', 'hls', { info: { master: true, variants: [], height: 720, protected: false } }),
@@ -671,6 +695,26 @@ describe('pickedRow', () => {
     assert.equal(row.payload.kind, 'page');
     assert.equal(row.thumbnail, 'https://pbs.twimg.com/amplify_video_thumb/1/img/a.jpg');
     assert.deepEqual(row.meta, { label: 'site', site: 'X', parts: [] });
+  });
+
+  test('a video in a Threads feed is its post', () => {
+    const state = { url: 'https://www.threads.com/', title: 'Threads', items: [] };
+    const picked = pick({
+      tag: 'video',
+      href: state.url,
+      src: 'https://scontent.cdninstagram.example/o1/v/a.mp4',
+      links: ['https://www.threads.com/@someone', 'https://www.threads.com/@someone/post/Dg6Li0uCY8o/media'],
+    });
+    const { status, row } = pickedRow(state, [frame({ href: state.url })], picked, { userAgent: UA });
+    assert.equal(status, 'ready');
+    assert.equal(row.payload.url, 'https://www.threads.com/@someone/post/Dg6Li0uCY8o');
+    assert.deepEqual(row.meta, { label: 'site', site: 'Threads', parts: [] });
+  });
+
+  test("a pick on Threads' login page is unavailable, not its logo", () => {
+    const state = { url: 'https://www.threads.com/login/', title: 'Threads • Log in', items: [] };
+    const loop = pick({ tag: 'video', href: state.url, src: 'https://static.cdninstagram.example/rsrc/logo.mp4', duration: 15 });
+    assert.equal(pickedRow(state, [frame({ href: state.url })], loop).status, 'unavailable');
   });
 
   test('a picked post carries the file the browser showed, when it has an address', () => {

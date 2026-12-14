@@ -431,7 +431,7 @@ function renderLink(reply) {
 // turning it on here takes that binding over, and the app then deletes every
 // session the other profile lent -- worth knowing before the press, not after.
 //
-// Reddit's and X's are drawn the same way. Each row shows on its own site's
+// Reddit's, X's and Threads' are drawn the same way. Each row shows on its own site's
 // pages, and on any page while its switch is on, so it can be turned off there.
 function renderSite(site, reply) {
   const result = reply?.result;
@@ -532,6 +532,7 @@ const SWITCHES = {
   tiktok: 'tiktokSwitch',
   reddit: 'redditSwitch',
   x: 'xSwitch',
+  threads: 'threadsSwitch',
   other: 'otherSwitch',
 };
 

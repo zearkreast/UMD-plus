@@ -46,6 +46,13 @@ export const SITES = Object.freeze({
     session: new Set(['auth_token']),
     watch: new Set(['auth_token', 'twid']),
   }),
+  // Threads answers on both of its names too, and shows some countries
+  // nothing at all without a sign-in.
+  threads: Object.freeze({
+    domains: Object.freeze(['threads.com', 'threads.net']),
+    session: new Set(['sessionid']),
+    watch: new Set(['sessionid', 'ds_user_id']),
+  }),
 });
 
 /**
@@ -53,7 +60,7 @@ export const SITES = Object.freeze({
  * the first attempt, rather than keeping it for a refusal as YouTube's does.
  * `Site::lent_first` in src-tauri/src/bridge/protocol.rs is the same list.
  */
-export const LENT_FIRST = Object.freeze(['tiktok', 'reddit', 'x']);
+export const LENT_FIRST = Object.freeze(['tiktok', 'reddit', 'x', 'threads']);
 
 /**
  * The site a cookie domain -- or a host -- belongs to, or null for any other.
@@ -183,6 +190,7 @@ const OWN_SWITCH = new Set([
   'x',
   'twitter',
   'twimg',
+  'threads',
 ]);
 
 /**
