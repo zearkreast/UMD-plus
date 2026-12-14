@@ -61,6 +61,9 @@ pub struct LinkState {
     #[serde(default)]
     pub x: SiteRecord,
 
+    #[serde(default)]
+    pub threads: SiteRecord,
+
     /// The sites whose session the user removed in the app, which are not
     /// stored again until their switch is turned on in the popup.
     #[serde(default)]
@@ -129,6 +132,7 @@ impl Default for LinkState {
             tiktok: SiteRecord::default(),
             reddit: SiteRecord::default(),
             x: SiteRecord::default(),
+            threads: SiteRecord::default(),
             forgotten: Vec::new(),
             other: SiteRecord::default(),
             last_error: None,
@@ -218,7 +222,7 @@ fn apply_push(state: &mut LinkState, push: &Push, site: Site, kept: &[Cookie]) {
         }
         // The account hint stays YouTube's: it is the one Settings shows, and a
         // TikTok push carrying none must not wipe it.
-        Site::Tiktok | Site::Reddit | Site::X => {
+        Site::Tiktok | Site::Reddit | Site::X | Site::Threads => {
             *state.record_mut(site) = SiteRecord {
                 last_push_at: Some(push.captured_at),
                 cookie_count: kept.len(),
@@ -419,7 +423,7 @@ impl LinkState {
     pub(super) fn session_state_at(&self, site: Site, now: i64) -> SessionState {
         let last_push_at = match site {
             Site::Youtube => self.last_push_at,
-            Site::Tiktok | Site::Reddit | Site::X => self.record(site).last_push_at,
+            Site::Tiktok | Site::Reddit | Site::X | Site::Threads => self.record(site).last_push_at,
             Site::Other => {
                 return if other_fresh(self.other.last_push_at, now) {
                     SessionState::Fresh
@@ -447,6 +451,7 @@ impl LinkState {
         match site {
             Site::Reddit => &self.reddit,
             Site::X => &self.x,
+            Site::Threads => &self.threads,
             Site::Other => &self.other,
             Site::Tiktok | Site::Youtube => &self.tiktok,
         }
@@ -456,6 +461,7 @@ impl LinkState {
         match site {
             Site::Reddit => &mut self.reddit,
             Site::X => &mut self.x,
+            Site::Threads => &mut self.threads,
             Site::Other => &mut self.other,
             Site::Tiktok | Site::Youtube => &mut self.tiktok,
         }

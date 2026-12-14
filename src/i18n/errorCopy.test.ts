@@ -53,6 +53,14 @@ describe('errorCopy', () => {
     });
   });
 
+  test('the Threads refusals have sentences of their own', () => {
+    expect(errorCopy(failure('threadsSignIn'), true).message).toBe(en['error.threadsSignIn.messageMobile']);
+    expect(errorCopy(failure('threadsSignIn')).message).toBe(en['error.threadsSignIn.message']);
+    setLanguage('tr');
+    expect(errorCopy(failure('threadsSessionRefused')).title).toBe(tr['error.threadsSessionRefused.title']);
+    expect(errorCopy(failure('notAPost')).message).toBe(tr['error.notAPost.message']);
+  });
+
   test('a code no dictionary knows keeps the backend’s own words', () => {
     expect(errorCopy(failure('somethingNew'), true)).toEqual({
       title: 'What the backend called it',

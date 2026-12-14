@@ -50,6 +50,19 @@ pub enum AppError {
     #[error("TikTok shows this post only to a signed-in viewer: {detail}")]
     TiktokSignIn { detail: String, session_tried: bool },
 
+    /// A Threads link that showed the login page instead of the post. Threads
+    /// shows nothing to a signed-out visitor in some countries, so this is the
+    /// usual answer there rather than a private post's. `session_tried` says
+    /// the browser's Threads session was sent and turned away too, which
+    /// takes a fresh sign-in rather than the switch.
+    #[error("Threads shows this only to a signed-in viewer: {detail}")]
+    ThreadsSignIn { detail: String, session_tried: bool },
+
+    /// A link to a page that is not a post -- a feed, a search, a login page --
+    /// on a site whose posts are read one at a time.
+    #[error("not a post: {0}")]
+    NotAPost(String),
+
     #[error("not found ({status})")]
     NotFound { status: u16, detail: String },
 
@@ -147,6 +160,15 @@ impl AppError {
                 session_tried: true,
                 ..
             } => "tiktokNotForAccount",
+            Self::ThreadsSignIn {
+                session_tried: false,
+                ..
+            } => "threadsSignIn",
+            Self::ThreadsSignIn {
+                session_tried: true,
+                ..
+            } => "threadsSessionRefused",
+            Self::NotAPost(_) => "notAPost",
             Self::NotFound { .. } => "notFound",
             Self::RegionBlocked(_) => "regionBlocked",
             Self::StreamLink(_) => "streamLink",
@@ -183,6 +205,8 @@ impl AppError {
             // TikTok will not show it -- and never on a phone, which has no
             // session to lend.
             Self::TiktokSignIn { session_tried, .. } => !*session_tried && cfg!(windows),
+            // The switch, then Try again; never once the session was refused.
+            Self::ThreadsSignIn { session_tried, .. } => !*session_tried,
             other => matches!(
                 other,
                 Self::Network(_)
@@ -251,6 +275,18 @@ impl AppError {
             "tiktokNotForAccount" => (
                 "TikTok won't show this post to the linked account either",
                 "The account may look under 18 to TikTok, or the post may be for followers only.",
+            ),
+            "threadsSignIn" => (
+                "This needs a Threads sign-in",
+                "Threads shows it only to signed-in viewers. Turn on Threads session in the browser extension, in the browser where you're signed in to Threads, then try again.",
+            ),
+            "threadsSessionRefused" => (
+                "Threads turned the linked sign-in away",
+                "The session may have expired. Open Threads in your browser, make sure you're signed in, then try again.",
+            ),
+            "notAPost" => (
+                "This isn't a link to a post",
+                "Copy the link of a single post, from its share button, and paste that.",
             ),
             "notFound" => (
                 "This media no longer exists",

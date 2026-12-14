@@ -24,6 +24,7 @@ pub mod photos;
 pub mod lyrics;
 pub mod spotify;
 pub mod subsearch;
+pub mod threads;
 pub mod words;
 pub mod ytmusic;
 
@@ -116,8 +117,9 @@ impl MediaProvider for GenericProvider {
 
 /// Resolution order, matching the documented provider priority:
 ///   0. a service that encrypts its streams, refused at once, a song shared
-///      from Spotify, whose recording is found elsewhere, and an Instagram
-///      profile, whose engine reader is broken
+///      from Spotify, whose recording is found elsewhere, an Instagram
+///      profile, whose engine reader is broken, and a Threads link, which the
+///      engine has no reader for
 ///   1. a direct media file, which needs no extraction at all
 ///   2. a photo post the engine cannot read (X, Reddit, TikTok photo mode)
 ///   3. the engine, which covers the named platforms and many more
@@ -128,10 +130,13 @@ pub async fn analyze(url: &str, settings: &Settings) -> AppResult<MediaMetadata>
 }
 
 /// [`analyze`] for a subscription check, which only looks for what is new: an
-/// Instagram profile is read to its newest page alone, one request, rather
-/// than paged back through every six hours.
+/// Instagram or Threads account is read to its newest page alone, one request,
+/// rather than paged back through every six hours.
 pub async fn analyze_newest(url: &str, settings: &Settings) -> AppResult<MediaMetadata> {
     if let Some(metadata) = instagram::analyze(url, settings, instagram::Depth::Newest).await? {
+        return Ok(metadata);
+    }
+    if let Some(metadata) = threads::analyze(url, settings, instagram::Depth::Newest).await? {
         return Ok(metadata);
     }
     analyze(url, settings).await
@@ -184,6 +189,9 @@ async fn analyze_link(
         return Ok(metadata);
     }
     if let Some(metadata) = instagram::analyze(url, settings, instagram::Depth::Full).await? {
+        return Ok(metadata);
+    }
+    if let Some(metadata) = threads::analyze(url, settings, instagram::Depth::Full).await? {
         return Ok(metadata);
     }
 

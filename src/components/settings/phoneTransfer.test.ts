@@ -20,6 +20,7 @@ function status(patch: Partial<BridgeStatus> = {}): BridgeStatus {
     tiktokLastPushAt: null,
     redditSession: 'none',
     xSession: 'none',
+    threadsSession: 'none',
     otherSession: 'none',
     otherDomain: null,
     hostPath: null,

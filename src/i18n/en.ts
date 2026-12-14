@@ -93,6 +93,12 @@ export const en = {
     'Instagram is read slowly and only so far, so your account is not restricted; the oldest posts are not listed. You can analyze again in a few hours.',
   'preview.warningInstagramPaused':
     'Instagram is being left alone for a while, so the list stopped early. For your account\'s sake, wait a few hours and try again.',
+  'preview.warningThreadsSignIn':
+    "Only the newest posts are listed. For all of them, turn on Threads session in the extension, in the browser where you're signed in to Threads, then analyze again.",
+  'preview.warningThreadsPartial':
+    'Threads is read slowly and only so far, so your account is not restricted; the oldest posts are not listed. You can analyze again in a few hours.',
+  'preview.warningThreadsPaused':
+    "Threads is being left alone for a while, so the list stopped early. For your account's sake, wait a few hours and try again.",
 
   'options.quality': 'Quality',
   'options.format': 'Format',
@@ -1130,6 +1136,17 @@ export const en = {
   'error.tiktokNotForAccount.title': "TikTok won't show this post to the linked account either",
   'error.tiktokNotForAccount.message':
     'The account may look under 18 to TikTok, or the post may be for followers only.',
+  'error.threadsSignIn.title': 'This needs a Threads sign-in',
+  'error.threadsSignIn.message':
+    "Threads shows it only to signed-in viewers. Turn on Threads session in the browser extension, in the browser where you're signed in to Threads, then try again.",
+  'error.threadsSignIn.messageMobile':
+    'Threads shows it only to signed-in viewers. Take your Threads session from UMD+ on your computer with Scan from computer, under Settings › Connection, then try again.',
+  'error.threadsSignIn.action': 'Show in Settings',
+  'error.threadsSessionRefused.title': 'Threads turned the linked sign-in away',
+  'error.threadsSessionRefused.message':
+    "The session may have expired. Open Threads in your browser, make sure you're signed in, then try again.",
+  'error.notAPost.title': "This isn't a link to a post",
+  'error.notAPost.message': 'Copy the link of a single post, from its share button, and paste that.',
   'error.notFound.title': 'This media no longer exists',
   'error.notFound.message': 'The post may have been deleted or made private.',
   'error.streamLink.title': "This stream link doesn't open on its own",

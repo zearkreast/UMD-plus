@@ -8,11 +8,14 @@ import { cn } from '@/lib/cn';
 import { formatCount, formatDuration, formatUploadDate } from '@/lib/format';
 import type { MediaMetadata } from '@/types';
 
-/** The readers' warnings, as `providers/instagram.rs` and `providers/spotify` name them. */
+/** The readers' warnings, as `providers/instagram.rs`, `providers/threads.rs` and `providers/spotify` name them. */
 const READER_WARNINGS: [string, TranslationKey][] = [
   ['instagramSignIn', 'preview.warningInstagramSignIn'],
   ['instagramPartial', 'preview.warningInstagramPartial'],
   ['instagramPaused', 'preview.warningInstagramPaused'],
+  ['threadsSignIn', 'preview.warningThreadsSignIn'],
+  ['threadsPartial', 'preview.warningThreadsPartial'],
+  ['threadsPaused', 'preview.warningThreadsPaused'],
   ['spotifyLimited', 'preview.warningSpotifyLimited'],
   ['spotifyPartial', 'preview.warningSpotifyPartial'],
 ];

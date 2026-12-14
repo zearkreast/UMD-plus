@@ -95,8 +95,8 @@ const REFRESH_ALARM = 'refresh';
 // and clears these out of a copy updated from an earlier version that had them.
 const OFF_KEY = 'linkOff';
 const TIKTOK_KEY = 'tiktokOn';
-// Reddit's and X's switches, kept the way TikTok's is.
-const SITE_KEYS = Object.freeze({ tiktok: TIKTOK_KEY, reddit: 'redditOn', x: 'xOn' });
+// Reddit's, X's and Threads' switches, kept the way TikTok's is.
+const SITE_KEYS = Object.freeze({ tiktok: TIKTOK_KEY, reddit: 'redditOn', x: 'xOn', threads: 'threadsOn' });
 const OTHER_KEY = 'otherOn';
 const LINK_KEY = 'link';
 const TAB_PREFIX = 'tab:';
@@ -987,6 +987,7 @@ async function status() {
         tiktok: result.status.tiktokSession,
         reddit: result.status.redditSession,
         x: result.status.xSession,
+        threads: result.status.threadsSession,
         [OTHER]: result.status.otherSession,
       };
       for (const site of SWITCHES) {

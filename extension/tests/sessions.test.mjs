@@ -293,7 +293,7 @@ describe('messages', () => {
   });
 });
 
-describe('Reddit and X', () => {
+describe('Reddit, X and Threads', () => {
   test('are known by every name they answer on', () => {
     assert.equal(siteOfUrl('https://www.reddit.com/r/a/comments/1/x/'), 'reddit');
     assert.equal(siteOfUrl('https://redd.it/abc'), 'reddit');
@@ -302,6 +302,11 @@ describe('Reddit and X', () => {
     assert.equal(siteOfUrl('https://twitter.com.example/a'), null);
     assert.equal(siteOfDomain('.twitter.com'), 'x');
     assert.deepEqual([...SITES.x.domains], ['x.com', 'twitter.com']);
+    assert.equal(siteOfUrl('https://www.threads.com/@a/post/B1'), 'threads');
+    assert.equal(siteOfUrl('https://threads.net/t/B1'), 'threads');
+    assert.equal(siteOfDomain('.threads.com'), 'threads');
+    assert.equal(siteOfUrl('https://threads.com.example/a'), null);
+    assert.equal(otherSiteOf('https://www.threads.com/@a'), null, 'Threads has a switch of its own');
   });
 
   test('are signed in only with their sign-in cookie', () => {
@@ -309,12 +314,14 @@ describe('Reddit and X', () => {
     assert.equal(signedIn('reddit', [cookie('reddit_session')]), true);
     assert.equal(signedIn('x', [cookie('guest_id'), cookie('ct0')]), false);
     assert.equal(signedIn('x', [cookie('auth_token')]), true);
+    assert.equal(signedIn('threads', [cookie('csrftoken'), cookie('mid')]), false);
+    assert.equal(signedIn('threads', [cookie('sessionid')]), true);
   });
 
   test('lend their session first, as TikTok does, and YouTube does not', () => {
-    assert.deepEqual([...LENT_FIRST], ['tiktok', 'reddit', 'x']);
+    assert.deepEqual([...LENT_FIRST], ['tiktok', 'reddit', 'x', 'threads']);
     const rust = read('src-tauri', 'src', 'bridge', 'protocol.rs');
-    assert.match(rust, /matches!\(self, Site::Tiktok \| Site::Reddit \| Site::X\)/);
+    assert.match(rust, /matches!\(self, Site::Tiktok \| Site::Reddit \| Site::X \| Site::Threads\)/);
   });
 });
 

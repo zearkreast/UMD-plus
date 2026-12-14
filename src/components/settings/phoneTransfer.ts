@@ -7,6 +7,7 @@ export const SITE_NAMES: Record<Exclude<BridgeSite, 'other'>, string> = {
   tiktok: 'TikTok',
   reddit: 'Reddit',
   x: 'X',
+  threads: 'Threads',
 };
 
 export function siteStates(status: BridgeStatus): [Exclude<BridgeSite, 'other'>, BridgeSessionState][] {
@@ -15,6 +16,7 @@ export function siteStates(status: BridgeStatus): [Exclude<BridgeSite, 'other'>,
     ['tiktok', status.tiktokSession],
     ['reddit', status.redditSession ?? 'none'],
     ['x', status.xSession ?? 'none'],
+    ['threads', status.threadsSession ?? 'none'],
   ];
 }
 

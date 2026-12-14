@@ -320,7 +320,7 @@ fn worth_a_session(err: &AppError, site: bridge::Site) -> bool {
             }
         ),
         // Lent on the first run when there is one (`bridge::first_lease`).
-        bridge::Site::Reddit | bridge::Site::X => false,
+        bridge::Site::Reddit | bridge::Site::X | bridge::Site::Threads => false,
         // Lent on the first run or not at all (`bridge::other_lease`); no
         // refusal is a reason to try it a second time.
         bridge::Site::Other => false,

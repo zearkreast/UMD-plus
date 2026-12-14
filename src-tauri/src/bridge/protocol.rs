@@ -181,16 +181,17 @@ pub enum Site {
     Tiktok,
     Reddit,
     X,
+    Threads,
     Other,
 }
 
 impl Site {
-    pub const ALL: [Site; 5] = [Site::Youtube, Site::Tiktok, Site::Reddit, Site::X, Site::Other];
+    pub const ALL: [Site; 6] = [Site::Youtube, Site::Tiktok, Site::Reddit, Site::X, Site::Threads, Site::Other];
 
     /// The sites whose session, when there is one, is lent to the first
     /// attempt of a link of theirs rather than kept back for a refusal.
     pub fn lent_first(self) -> bool {
-        matches!(self, Site::Tiktok | Site::Reddit | Site::X)
+        matches!(self, Site::Tiktok | Site::Reddit | Site::X | Site::Threads)
     }
 }
 
@@ -246,7 +247,7 @@ pub fn registrable_domain(host: &str) -> Option<String> {
 /// are never an "other" site: YouTube and Google (whose sign-in is the YouTube
 /// switch's), and TikTok. Compared with the name before the suffix, so
 /// `google.com.tr` and `youtube.de` are caught as well as the `.com`s.
-const OWN_SWITCH_NAMES: [&str; 14] = [
+const OWN_SWITCH_NAMES: [&str; 15] = [
     "youtube",
     "youtu",
     "youtube-nocookie",
@@ -261,6 +262,7 @@ const OWN_SWITCH_NAMES: [&str; 14] = [
     "x",
     "twitter",
     "twimg",
+    "threads",
 ];
 
 /// Whether `domain` may name the site of an `other` push: a registrable domain
@@ -616,6 +618,8 @@ pub struct HostStatus {
     pub reddit_session: SessionState,
     #[serde(default)]
     pub x_session: SessionState,
+    #[serde(default)]
+    pub threads_session: SessionState,
     /// The sites whose session was removed in the app. The popup turns their
     /// switches off when it sees one here, and the host stores nothing more
     /// for them until a switch is turned on again.
@@ -750,6 +754,7 @@ mod tests {
             tiktok_session: SessionState::None,
             reddit_session: SessionState::None,
             x_session: SessionState::None,
+            threads_session: SessionState::None,
             forgotten: vec![],
             other_session: SessionState::None,
             other_domain: None,
@@ -869,9 +874,10 @@ mod tests {
             ..status()
         };
         let text = serde_json::to_value(&current).unwrap();
-        assert_eq!(text["sites"], serde_json::json!(["youtube", "tiktok", "reddit", "x", "other"]));
+        assert_eq!(text["sites"], serde_json::json!(["youtube", "tiktok", "reddit", "x", "threads", "other"]));
         assert_eq!(text["redditSession"], "none");
         assert_eq!(text["xSession"], "none");
+        assert_eq!(text["threadsSession"], "none");
         assert!(text.get("forgotten").is_none(), "nothing removed, no field");
         assert_eq!(text["tiktokSession"], "none");
         assert_eq!(text["otherSession"], "none");

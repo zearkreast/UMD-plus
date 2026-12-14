@@ -194,6 +194,7 @@
     instagram: (n) => `https://www.instagram.com/p/C9xYz${n}AbCd/`,
     twitter: (n) => `https://x.com/okulhaber/status/18342218829${n}`,
     reddit: (n) => `https://www.reddit.com/r/Turkey/comments/1f${n}xk2/bu_sirketin_oyunlarina/`,
+    threads: (n) => `https://www.threads.com/@gezgin.ada/post/DG${n}k2xQ`,
     soundcloud: (n) => `https://soundcloud.com/late-night/mix-vol-${n}`,
     vimeo: (n) => `https://vimeo.com/90412${n}`,
   };
@@ -1137,6 +1138,7 @@
           tiktokSession: held('tiktok'),
           redditSession: held('reddit'),
           xSession: held('x'),
+          threadsSession: held('threads'),
           otherSession: 'none',
           otherDomain: null,
         };
@@ -1192,6 +1194,7 @@
       tiktokSession: tiktok,
       redditSession: bridge.forgotten?.has('reddit') ? 'none' : 'fresh',
       xSession: 'none',
+      threadsSession: 'none',
       tiktokLastPushAt:
         tiktok === 'none' ? null : Math.floor(now / 1000) - (tiktok === 'stale' ? 9 * 86_400 : 60),
       otherSession: other,

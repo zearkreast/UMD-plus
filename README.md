@@ -33,7 +33,7 @@
         <li><b>Real qualities only:</b> shows what a link actually offers (title, creator, length and real streams) — never a fake 4K option for a 720p video.</li>
         <li><b>Playlists, channels &amp; subscriptions:</b> open lists in seconds, pick items, sort into <code>{platform}/{creator}/{title}</code> folders, and auto-check channels for new uploads.</li>
         <li><b>Adaptive split downloads:</b> starts on 2 connections and doubles automatically while speed climbs, with pause, resume and dropped-connection recovery.</li>
-        <li><b>Photos &amp; profiles:</b> full-size Instagram posts/carousels, Instagram account videos (paced slowly on purpose), X, TikTok photo posts, Reddit galleries and Pinterest pins.</li>
+        <li><b>Photos &amp; profiles:</b> full-size Instagram posts/carousels, Instagram account videos (paced slowly on purpose), Threads posts, carousels and accounts, X, TikTok photo posts, Reddit galleries and Pinterest pins.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -187,8 +187,8 @@ loaded can be downloaded.
 
 ## Sites
 
-YouTube, Spotify, TikTok, Instagram, X, Reddit, Facebook, Twitch, Pinterest,
-Vimeo, Dailymotion and SoundCloud, plus direct media files and most pages that
+YouTube, Spotify, TikTok, Instagram, Threads, X, Reddit, Facebook, Twitch,
+Pinterest, Vimeo, Dailymotion and SoundCloud, plus direct media files and most pages that
 publish their media. A song shared from Spotify is matched by ISRC to the same
 recording on YouTube Music.
 

@@ -33,7 +33,7 @@
         <li><b>Yalnızca gerçek kaliteler:</b> Bağlantının gerçekten sunduğu çözünürlük, süre ve akışları gösterir — 720p bir videoda sahte 4K seçeneği çıkmaz.</li>
         <li><b>Oynatma listeleri, kanallar ve abonelikler:</b> Listeleri saniyeler içinde açar, istediğin videoları seçip <code>{platform}/{creator}/{title}</code> klasörlerine ayırır ve yeni yüklemeleri otomatik kontrol eder.</li>
         <li><b>Akıllı parçalı indirme:</b> 2 bağlantıyla başlar, hız arttıkça bağlantıları otomatik ikiye katlar; duraklatma, devam ettirme ve kopan bağlantıyı bekleme destekler.</li>
-        <li><b>Fotoğraflar ve profiller:</b> Instagram gönderi/karuselleri, Instagram profil videoları (hesabın kısıtlanmaması için bilinçli olarak yavaş okunur), X, TikTok fotoğraf gönderileri, Reddit galerileri ve Pinterest pinleri tam boyutta iner.</li>
+        <li><b>Fotoğraflar ve profiller:</b> Instagram gönderi/karuselleri, Instagram profil videoları (hesabın kısıtlanmaması için bilinçli olarak yavaş okunur), Threads gönderileri, karuselleri ve profilleri, X, TikTok fotoğraf gönderileri, Reddit galerileri ve Pinterest pinleri tam boyutta iner.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
