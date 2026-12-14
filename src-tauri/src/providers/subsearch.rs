@@ -338,7 +338,7 @@ fn from_archive(bytes: &[u8], episode: Option<u32>) -> AppResult<(String, Vec<u8
     let mut files: Vec<(usize, String, u64)> = (0..archive.len())
         .filter_map(|index| {
             let file = archive.by_index(index).ok()?;
-            let name = file.name().to_string();
+            let name = file.name().ok()?.into_owned();
             extension_of(&name)?;
             Some((index, name, file.size()))
         })
