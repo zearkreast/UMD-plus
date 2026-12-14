@@ -13,6 +13,7 @@ pub enum PlatformId {
     Tiktok,
     Instagram,
     Twitter,
+    Threads,
     Reddit,
     Facebook,
     Twitch,
@@ -33,6 +34,7 @@ impl PlatformId {
             Self::Tiktok => "TikTok",
             Self::Instagram => "Instagram",
             Self::Twitter => "X",
+            Self::Threads => "Threads",
             Self::Reddit => "Reddit",
             Self::Facebook => "Facebook",
             Self::Twitch => "Twitch",
@@ -54,6 +56,7 @@ impl PlatformId {
             Self::Tiktok => "tiktok",
             Self::Instagram => "instagram",
             Self::Twitter => "x",
+            Self::Threads => "threads",
             Self::Reddit => "reddit",
             Self::Facebook => "facebook",
             Self::Twitch => "twitch",
@@ -903,6 +906,7 @@ pub struct BridgeStatus {
     /// Reddit's and X's, lent by switches of their own as TikTok's is.
     pub reddit_session: crate::bridge::SessionState,
     pub x_session: crate::bridge::SessionState,
+    pub threads_session: crate::bridge::SessionState,
     /// The one other site İndir last lent a sign-in for: `fresh` for an hour
     /// after the press, `none` otherwise.
     pub other_session: crate::bridge::SessionState,

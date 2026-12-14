@@ -58,6 +58,7 @@ fn file_name(site: Site) -> &'static str {
         Site::Tiktok => "session-tiktok.bin",
         Site::Reddit => "session-reddit.bin",
         Site::X => "session-x.bin",
+        Site::Threads => "session-threads.bin",
         Site::Other => "session-other.bin",
     }
 }
@@ -103,6 +104,7 @@ pub(super) fn belongs(site: Site, jar_domain: Option<&str>, domain: &str) -> boo
         Site::Reddit => under_domain(domain, "reddit.com"),
         // X answers on both of its names, and keeps a sign-in on each.
         Site::X => under_domain(domain, "x.com") || under_domain(domain, "twitter.com"),
+        Site::Threads => under_domain(domain, "threads.com") || under_domain(domain, "threads.net"),
         Site::Other => jar_domain.is_some_and(|jar| under_domain(domain, jar)),
     }
 }
@@ -923,6 +925,10 @@ mod tests {
         }
         assert_eq!(file_name(Site::Reddit), "session-reddit.bin");
         assert_eq!(file_name(Site::X), "session-x.bin");
+
+        assert!(belongs(Site::Threads, None, ".threads.com") && belongs(Site::Threads, None, "www.threads.net"));
+        assert!(!belongs(Site::Threads, None, ".instagram.com") && !belongs(Site::Threads, None, ".threads.com.example.test"));
+        assert_eq!(file_name(Site::Threads), "session-threads.bin");
     }
 
     fn cookie(domain: &str, name: &str) -> Cookie {

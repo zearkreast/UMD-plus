@@ -149,6 +149,8 @@ impl Site {
             Some(Site::Reddit)
         } else if under("x.com") || under("twitter.com") {
             Some(Site::X)
+        } else if under("threads.com") || under("threads.net") {
+            Some(Site::Threads)
         } else {
             None
         }
@@ -361,6 +363,7 @@ pub fn status(settings: &Settings, app_version: &str) -> BridgeStatus {
         tiktok_last_push_at: link.tiktok.last_push_at,
         reddit_session: link.session_state(Site::Reddit),
         x_session: link.session_state(Site::X),
+        threads_session: link.session_state(Site::Threads),
         // The site is named only while its session is there to be lent.
         other_domain: (other_session == SessionState::Fresh)
             .then(|| link.other.domain.clone())
@@ -524,6 +527,7 @@ pub fn diagnostics(settings: &Settings, app_version: &str) -> String {
     out.push_str(&format!("tiktok session: {:?}\n", status.tiktok_session));
     out.push_str(&format!("reddit session: {:?}\n", status.reddit_session));
     out.push_str(&format!("x session: {:?}\n", status.x_session));
+    out.push_str(&format!("threads session: {:?}\n", status.threads_session));
     if !link.forgotten.is_empty() {
         out.push_str(&format!("removed in the app: {:?}\n", link.forgotten));
     }
@@ -634,7 +638,7 @@ mod tests {
     fn session_first_lends_youtube_s_session_from_the_first_attempt_too() {
         assert!(!own_first(false, Site::Youtube), "off, YouTube waits for a sign-in wall");
         assert!(own_first(true, Site::Youtube));
-        for site in [Site::Tiktok, Site::Reddit, Site::X] {
+        for site in [Site::Tiktok, Site::Reddit, Site::X, Site::Threads] {
             assert!(own_first(false, site) && own_first(true, site), "{site:?}");
         }
     }

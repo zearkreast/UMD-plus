@@ -503,6 +503,7 @@ pub fn platform_from_str(value: &str) -> PlatformId {
         "tiktok" => PlatformId::Tiktok,
         "instagram" => PlatformId::Instagram,
         "x" | "twitter" => PlatformId::Twitter,
+        "threads" => PlatformId::Threads,
         "reddit" => PlatformId::Reddit,
         "facebook" => PlatformId::Facebook,
         "twitch" => PlatformId::Twitch,
