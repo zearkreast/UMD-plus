@@ -84,6 +84,16 @@ Downloads of Instagram posts wait their turn too, 20-30 seconds apart and at
 most 40 an hour and 200 a day. A subscription check reads the newest page
 alone.
 
+Threads has no reader in the engine, and in some countries threads.com shows
+a signed-out visitor nothing but its login page. `providers/threads.rs` reads a
+post from the JSON its own page carries, with the Threads session the browser
+lends: every picture and video of it, and the sharper renditions only the
+video's DASH manifest names. An account is read from its media tab and then
+page by page through the query that tab was loaded with, by Instagram's
+rules: 6-10 seconds between pages, at most 10 pages, 40 requests an hour and
+150 a day, three hours of silence after a refusal, and downloads 5-8 seconds
+apart. A carousel is listed an item per row, each named by `img_index`.
+
 The engine is a video tool, and photo posts are where that shows. It is run
 with `--ignore-no-formats-error`, so a post with pictures and no stream is
 reported rather than refused, and on Instagram and Pinterest the pictures it
