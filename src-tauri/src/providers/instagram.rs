@@ -73,7 +73,8 @@ pub enum Depth {
 }
 
 /// Requests made in the last day, against an hourly and a daily allowance.
-struct Budget {
+/// Threads' reader keeps its own, by the same rules.
+pub(crate) struct Budget {
     sent: VecDeque<i64>,
     paused_until: i64,
     hourly: usize,
@@ -81,7 +82,7 @@ struct Budget {
 }
 
 impl Budget {
-    const fn new(hourly: usize, daily: usize) -> Self {
+    pub(crate) const fn new(hourly: usize, daily: usize) -> Self {
         Self { sent: VecDeque::new(), paused_until: 0, hourly, daily }
     }
 }
@@ -98,7 +99,7 @@ static READING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 impl Budget {
     /// Whether a request may go at `now`; if so it is counted.
-    fn take(&mut self, now: i64) -> bool {
+    pub(crate) fn take(&mut self, now: i64) -> bool {
         while self.sent.front().is_some_and(|at| now - at >= 24 * 60 * 60) {
             self.sent.pop_front();
         }
@@ -110,12 +111,16 @@ impl Budget {
         true
     }
 
-    fn pause(&mut self, now: i64) {
+    pub(crate) fn paused(&self, now: i64) -> bool {
+        now < self.paused_until
+    }
+
+    pub(crate) fn pause(&mut self, now: i64) {
         self.paused_until = self.paused_until.max(now + PAUSE_AFTER_REFUSAL_SECS);
     }
 }
 
-fn now() -> i64 {
+pub(crate) fn now() -> i64 {
     chrono::Utc::now().timestamp()
 }
 
@@ -272,7 +277,7 @@ pub async fn pace_download(url: &str, interrupted: impl Fn() -> bool) -> AppResu
 
 /// `limit_ms` at most, from the clock: no generator is needed for spacing
 /// that only has to be uneven.
-fn jitter(limit_ms: u64) -> Duration {
+pub(crate) fn jitter(limit_ms: u64) -> Duration {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| elapsed.subsec_nanos() as u64)
