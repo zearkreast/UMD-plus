@@ -11,6 +11,7 @@ export type PlatformId =
   | 'tiktok'
   | 'instagram'
   | 'twitter'
+  | 'threads'
   | 'reddit'
   | 'facebook'
   | 'twitch'
@@ -1019,7 +1020,7 @@ export interface DiagnosticsSnapshot {
 export type BridgeSessionState = 'none' | 'fresh' | 'stale';
 
 /** A site whose browser session the app can keep. */
-export type BridgeSite = 'youtube' | 'tiktok' | 'reddit' | 'x' | 'other';
+export type BridgeSite = 'youtube' | 'tiktok' | 'reddit' | 'x' | 'threads' | 'other';
 
 export type TransferPhase = 'waiting' | 'sending' | 'sent' | 'expired' | 'cancelled' | 'failed';
 
@@ -1082,6 +1083,7 @@ export interface BridgeStatus {
   tiktokSession: BridgeSessionState;
   redditSession: BridgeSessionState;
   xSession: BridgeSessionState;
+  threadsSession: BridgeSessionState;
   /** Seconds since the epoch, as `lastPushAt`. */
   tiktokLastPushAt: number | null;
   /**

@@ -42,6 +42,7 @@ const SITE_PLATFORM: Record<Exclude<BridgeSite, 'other'>, PlatformId> = {
   tiktok: 'tiktok',
   reddit: 'reddit',
   x: 'twitter',
+  threads: 'threads',
 };
 
 export function PhoneSessionsCard({ initialStatus = null }: PhoneSessionsCardProps) {

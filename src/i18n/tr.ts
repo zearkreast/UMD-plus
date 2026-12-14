@@ -88,6 +88,12 @@ export const tr: Record<TranslationKey, string> = {
     'Hesabının kısıtlanmaması için Instagram yavaş ve sınırlı okunuyor; en eski gönderiler listelenmedi. Birkaç saat sonra yeniden analiz edebilirsin.',
   'preview.warningInstagramPaused':
     'Instagram bir süre rahat bırakılıyor, bu yüzden liste yarıda kaldı. Hesabın için birkaç saat bekleyip yeniden dene.',
+  'preview.warningThreadsSignIn':
+    "Yalnızca en yeni gönderiler listelendi. Hepsi için Threads'e giriş yaptığın tarayıcıda uzantıdan Threads oturumunu aç, sonra yeniden analiz et.",
+  'preview.warningThreadsPartial':
+    'Hesabının kısıtlanmaması için Threads yavaş ve sınırlı okunuyor; en eski gönderiler listelenmedi. Birkaç saat sonra yeniden analiz edebilirsin.',
+  'preview.warningThreadsPaused':
+    'Threads bir süre rahat bırakılıyor, bu yüzden liste yarıda kaldı. Hesabın için birkaç saat bekleyip yeniden dene.',
 
   'options.quality': 'Kalite',
   'options.format': 'Format',
@@ -1124,6 +1130,17 @@ export const tr: Record<TranslationKey, string> = {
   'error.tiktokNotForAccount.title': 'TikTok bu gönderiyi bağlı hesaba da göstermiyor',
   'error.tiktokNotForAccount.message':
     "Hesap TikTok'a 18 yaşından küçük görünüyor olabilir ya da gönderi yalnızca takipçilere açık.",
+  'error.threadsSignIn.title': "Bunun için Threads'te oturum açmak gerekiyor",
+  'error.threadsSignIn.message':
+    "Threads bunu yalnızca oturum açmış kişilere gösteriyor. Threads'e giriş yaptığın tarayıcıda uzantıdan Threads oturumunu aç, sonra tekrar dene.",
+  'error.threadsSignIn.messageMobile':
+    "Threads bunu yalnızca oturum açmış kişilere gösteriyor. Ayarlar › Bağlantı'da Bilgisayardan al ile Threads oturumunu bilgisayardaki UMD+'dan buraya al, sonra tekrar dene.",
+  'error.threadsSignIn.action': 'Ayarlarda göster',
+  'error.threadsSessionRefused.title': 'Threads bağlı oturumu kabul etmedi',
+  'error.threadsSessionRefused.message':
+    "Oturumun süresi dolmuş olabilir. Tarayıcıda Threads'i aç, giriş yapmış olduğundan emin ol, sonra tekrar dene.",
+  'error.notAPost.title': 'Bu bir gönderi bağlantısı değil',
+  'error.notAPost.message': 'Tek bir gönderinin bağlantısını, paylaş düğmesinden kopyalayıp yapıştır.',
   'error.notFound.title': 'Bu medya artık mevcut değil',
   'error.notFound.message': 'Gönderi silinmiş veya gizli yapılmış olabilir.',
   'error.streamLink.title': 'Bu yayın bağlantısı tek başına açılmıyor',

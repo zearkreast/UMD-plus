@@ -461,7 +461,9 @@ export function HomePage({
         ? { label: t('error.networkBlocked.action'), onClick: () => void ipc.platformOpenAppSettings() }
         : error?.code === 'tiktokSignIn' && !IS_MOBILE
           ? { label: t('error.tiktokSignIn.action'), onClick: () => onOpenSettings('connection') }
-          : undefined;
+          : error?.code === 'threadsSignIn'
+            ? { label: t('error.threadsSignIn.action'), onClick: () => onOpenSettings('connection') }
+            : undefined;
 
   const isCollapsed = phase !== 'idle';
   // Offered only while there is nothing else to do with the field, and only

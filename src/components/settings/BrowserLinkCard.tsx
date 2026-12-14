@@ -127,7 +127,7 @@ export type LinkPhase = 'waiting' | 'signedOut' | 'quiet' | 'connected';
  */
 export function phaseOf(status: BridgeStatus): LinkPhase {
   if (!status.connected) return 'waiting';
-  const sessions = [status.session, status.tiktokSession, status.redditSession, status.xSession];
+  const sessions = [status.session, status.tiktokSession, status.redditSession, status.xSession, status.threadsSession];
   if (sessions.includes('fresh')) return 'connected';
   if (sessions.includes('stale')) return 'quiet';
   return 'signedOut';
@@ -415,6 +415,7 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
                             ['tiktok', 'tiktok', 'TikTok', status.tiktokSession],
                             ['reddit', 'reddit', 'Reddit', status.redditSession ?? 'none'],
                             ['x', 'twitter', 'X', status.xSession ?? 'none'],
+                            ['threads', 'threads', 'Threads', status.threadsSession ?? 'none'],
                           ] as const
                         ).map(([site, badge, name, state]) => (
                           <SiteRow
