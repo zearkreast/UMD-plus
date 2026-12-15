@@ -6,8 +6,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { ROW_LINE } from '@/components/ui/ListGroup';
 import { Progress } from '@/components/ui/Progress';
 import { useFileActions } from '@/hooks/useFileActions';
-import { useTranslation } from '@/i18n';
-import type { TranslationKey } from '@/i18n';
+import { errorCopy, useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { PROBLEM_TEXT } from '@/lib/fileProblem';
 import { clampPercent, formatBytes } from '@/lib/format';
@@ -55,11 +54,7 @@ export const ConvertCard = memo(function ConvertCard({
   const formats = describeFormats(job);
   const Icon = job.kind === 'audio' ? FileAudio : job.kind === 'video' ? FileVideo : FileImage;
 
-  const errorTitle = job.error
-    ? t(`error.${job.error.code}.title` as TranslationKey) === `error.${job.error.code}.title`
-      ? job.error.title
-      : t(`error.${job.error.code}.title` as TranslationKey)
-    : t('convert.status.failed');
+  const errorTitle = job.error ? errorCopy(job.error).title : t('convert.status.failed');
   const technical = status === 'failed' ? job.error?.technical : null;
 
   // A finished row's tile and text sit inside a button, which may only hold

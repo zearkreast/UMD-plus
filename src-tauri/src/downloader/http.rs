@@ -426,12 +426,6 @@ pub(crate) fn finalize(part_path: &Path, target: &Path) -> AppResult<()> {
     Ok(())
 }
 
-/// Drop the partial file for a download the user cancelled outright.
-pub fn discard_partial(target: &Path) {
-    let _ = std::fs::remove_file(part_path(target));
-    let _ = std::fs::remove_file(segmented::state_path(target));
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

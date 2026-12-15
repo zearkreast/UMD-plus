@@ -130,8 +130,3 @@ export const useToolsStore = create<ToolsStoreState>((set, get) => ({
       return { installing: { ...state.installing, [progress.tool]: progress } };
     }),
 }));
-
-/** The engine is what makes analysis possible at all. */
-export function selectEngineReady(state: ToolsStoreState): boolean {
-  return state.tools?.engine.available ?? false;
-}

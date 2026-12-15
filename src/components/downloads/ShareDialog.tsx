@@ -7,6 +7,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { PROBLEM_TEXT, problemFrom, type FileProblem } from '@/lib/fileProblem';
+import { basename } from '@/lib/format';
 import * as ipc from '@/services/ipc';
 import { useShareStore } from '@/stores/useShareStore';
 
@@ -40,7 +41,7 @@ export function ShareDialog() {
     }
   };
 
-  const name = path?.split(/[\\/]/).pop() ?? '';
+  const name = path ? basename(path) : '';
 
   return (
     <Modal

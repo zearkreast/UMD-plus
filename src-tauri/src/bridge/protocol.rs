@@ -59,20 +59,11 @@ pub const MAX_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 pub const EXTENSION_ID_DEV: &str = "bkoicficlaelgjpjhlddhloepoocpfoj";
 pub const EXTENSION_ID_STORE: &str = "oikcjjcihkfmgmmmjagilnfgnfilghic";
 
-/// Whether there is a published listing to point the user at. Settings shows
-/// the Connection section either way; this decides whether it offers "get the
-/// extension" or says the listing is on its way, because a button that opens
-/// a dead store page is worse than no button.
-pub fn store_listed() -> bool {
-    !EXTENSION_ID_STORE.is_empty()
-}
-
 /// `chrome-extension://<id>/` origins, in the form Chrome passes as argv[1] and
 /// the form `allowed_origins` takes in the host manifest.
 pub fn allowed_origins() -> Vec<String> {
     [EXTENSION_ID_DEV, EXTENSION_ID_STORE]
         .iter()
-        .filter(|id| !id.is_empty())
         .map(|id| format!("chrome-extension://{id}/"))
         .collect()
 }
@@ -332,11 +323,6 @@ pub enum Request {
     /// The user turned the connection off from the popup. Deletes the stored
     /// session immediately, whether or not the app is running.
     Forget(Peer),
-    /// Raise the app's window. The 1.0 popup sent this from its "Open
-    /// Universal Downloader" button; 1.0.3 and later no longer do, and it
-    /// stays for the copies that have not updated yet. Carries nothing and
-    /// returns nothing but a status.
-    OpenApp(Peer),
     /// The user pressed Download on something playing in a tab. The host
     /// leaves it in the app's inbox and starts the app, which downloads it.
     Download(Download),

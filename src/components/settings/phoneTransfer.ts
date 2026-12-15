@@ -14,9 +14,9 @@ export function siteStates(status: BridgeStatus): [Exclude<BridgeSite, 'other'>,
   return [
     ['youtube', status.session],
     ['tiktok', status.tiktokSession],
-    ['reddit', status.redditSession ?? 'none'],
-    ['x', status.xSession ?? 'none'],
-    ['threads', status.threadsSession ?? 'none'],
+    ['reddit', status.redditSession],
+    ['x', status.xSession],
+    ['threads', status.threadsSession],
   ];
 }
 

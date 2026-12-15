@@ -104,8 +104,6 @@ interface PreviewStageProps {
   onUnplayable: () => void;
   /** Told whether a level above 100 % can be heard here, or only in the export. */
   onCappedChange?: (capped: boolean) => void;
-  /** A data: URI, for files the window cannot decode. */
-  fallbackFrame?: string | null;
   /** A file of sound alone, named here: there is no picture to show. */
   soundOnly?: string | null;
   className?: string;
@@ -132,7 +130,6 @@ export const PreviewStage = memo(function PreviewStage({
   playable,
   onUnplayable,
   onCappedChange,
-  fallbackFrame = null,
   soundOnly = null,
   className,
 }: PreviewStageProps) {
@@ -315,12 +312,6 @@ export const PreviewStage = memo(function PreviewStage({
                 // paints the frame there.
                 if (IS_MOBILE && video.paused && video.currentTime === 0) video.currentTime = 0;
               }}
-            />
-          ) : fallbackFrame != null ? (
-            <img
-              src={fallbackFrame}
-              alt=""
-              className="no-drag h-full w-full object-contain"
             />
           ) : null}
 

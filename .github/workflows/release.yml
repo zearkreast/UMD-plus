@@ -211,17 +211,13 @@ jobs:
         run: |
           apk=src-tauri/gen/android/app/build/outputs/apk
           mkdir -p out
-          # Gradle flavour, then the name the release gives it.
-          for pair in arm64:arm64; do
-            flavour=${pair%%:*}
-            file="$apk/$flavour/release/app-$flavour-release.apk"
-            if [ ! -f "$file" ]; then
-              echo "::error::$file was not built. An unsigned build is named -unsigned.apk instead."
-              find "$apk" -name '*.apk'
-              exit 1
-            fi
-            cp "$file" "out/UMD-Plus_android_${pair##*:}.apk"
-          done
+          file="$apk/arm64/release/app-arm64-release.apk"
+          if [ ! -f "$file" ]; then
+            echo "::error::$file was not built. An unsigned build is named -unsigned.apk instead."
+            find "$apk" -name '*.apk'
+            exit 1
+          fi
+          cp "$file" "out/UMD-Plus_android_arm64.apk"
           ls -l out
 
       - name: Check the signatures

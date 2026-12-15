@@ -21,7 +21,7 @@ import type { IntroStrings } from './strings';
 
 /** Where the app's content sits on the film's screen, in u. */
 export const CONTENT = { top: 44, bottom: 758 } as const;
-export const TAB_BAR = { top: 758, height: 64 } as const;
+const TAB_BAR = { top: 758, height: 64 } as const;
 /** The system's gesture strip under the app, which the real page is padded clear of. */
 export const GESTURE = { top: 822, height: 22 } as const;
 
@@ -144,14 +144,13 @@ export function AppChrome({ children, tabs }: { children: ReactNode; tabs: React
 /**
  * What stands in for a video's thumbnail: a small flat landscape. A picture,
  * so it reads as something someone filmed; flat, so it sits with the rest.
- * `mirrored` gives a second video its own picture.
  */
-export function Landscape({ style, mirrored = false }: { style?: CSSProperties; mirrored?: boolean }) {
+export function Landscape({ style }: { style?: CSSProperties }) {
   return (
     <svg
       viewBox="0 0 160 90"
       preserveAspectRatio="xMidYMid slice"
-      style={{ display: 'block', transform: mirrored ? 'scaleX(-1)' : undefined, ...style }}
+      style={{ display: 'block', ...style }}
       aria-hidden="true"
     >
       <rect width="160" height="90" fill="#9fc3d8" />

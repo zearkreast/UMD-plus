@@ -121,11 +121,6 @@ export function onYouTube(raw) {
   return siteOfDomain(host) === 'youtube' || host === 'youtu.be';
 }
 
-/** Whether a page is TikTok's own, where the popup offers TikTok's switch. */
-export function onTikTok(raw) {
-  return siteOfUrl(raw) === 'tiktok';
-}
-
 /** Whether a page is `site`'s own, where the popup offers that site's switch. */
 export function onSite(site, raw) {
   return site === 'youtube' ? onYouTube(raw) : siteOfUrl(raw) === site;

@@ -25,7 +25,6 @@
   --fill-active: rgb(70 40 20 / 0.12);
 
   --border: rgb(70 40 20 / 0.09);
-  --border-strong: rgb(70 40 20 / 0.17);
   --card-edge: rgb(70 40 20 / 0.08);
   --card-shadow: 0 1px 2px rgb(70 40 20 / 0.04), 0 6px 20px -12px rgb(70 40 20 / 0.12);
 
@@ -46,12 +45,10 @@
 
   --success: #0e7046;
   --success-soft: rgb(14 112 70 / 0.11);
-  --warning: #8a5707;
   --error: #b4271c;
   --error-soft: rgb(180 39 28 / 0.1);
 
   --radius-control: 10px;
-  --radius-thumb: 9px;
   --radius-card: 16px;
 
   --font: "InterVariable", -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -78,7 +75,6 @@
     --fill-active: rgb(255 240 228 / 0.15);
 
     --border: rgb(255 240 228 / 0.08);
-    --border-strong: rgb(255 240 228 / 0.15);
     /* Light catching the top edge of a dark card, rather than a shadow. */
     --card-edge: rgb(255 240 228 / 0.06);
     --card-shadow: inset 0 1px 0 rgb(255 240 228 / 0.035);
@@ -99,7 +95,6 @@
 
     --success: #58cd8e;
     --success-soft: rgb(88 205 142 / 0.14);
-    --warning: #efc059;
     --error: #ff857a;
     --error-soft: rgb(255 133 122 / 0.14);
   }

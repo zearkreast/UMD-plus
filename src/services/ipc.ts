@@ -62,7 +62,7 @@ import type {
  */
 
 /** Rust returns a structured error object; anything else is a real crash. */
-export function isAppError(value: unknown): value is AppErrorInfo {
+function isAppError(value: unknown): value is AppErrorInfo {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -147,7 +147,7 @@ export const getThumbnail = (url: string) => invoke<string>('get_thumbnail', { u
 export const songChoices = (url: string, entry: number | null = null) =>
   invoke<SongInfo>('song_choices', { url, entry });
 
-export interface SongChoice {
+interface SongChoice {
   /** The song's link, or its album's or playlist's with `entry`. */
   url: string;
   entry: number | null;
@@ -211,8 +211,6 @@ export const runOutsideSchedule = () => invoke<void>('run_outside_schedule');
 export const setAfterQueue = (after: AfterQueue) => invoke<void>('set_after_queue', { after });
 export const resumeAllDownloads = () => invoke<void>('resume_all_downloads');
 export const clearFinishedDownloads = () => invoke<void>('clear_finished_downloads');
-export const reorderDownload = (id: string, delta: number) =>
-  invoke<void>('reorder_download', { id, delta });
 export const setDownloadOrder = (ids: string[]) => invoke<void>('set_download_order', { ids });
 
 // -- conversion ------------------------------------------------------------
@@ -234,7 +232,6 @@ export const clearFinishedConversions = () => invoke<void>('clear_finished_conve
 // timeline redraw happens constantly while both of them are idle. One shared
 // state would have had cancelling either one clear the other.
 
-export const exportState = () => invoke<ExportState>('export_state');
 export const startExport = (request: ExportRequest) => invoke<void>('start_export', { request });
 export const cancelExport = () => invoke<void>('cancel_export');
 /**
@@ -254,15 +251,12 @@ export const exportDefaultDir = (path: string) =>
  */
 export const mediaKeyframes = (path: string) => invoke<number[]>('media_keyframes', { path });
 
-export const fetchState = () => invoke<FetchState>('fetch_state');
 export const startRangeFetch = (request: RangeFetchRequest) =>
   invoke<void>('start_range_fetch', { request });
 export const cancelRangeFetch = () => invoke<void>('cancel_range_fetch');
 
-export const timelineState = () => invoke<TimelineState>('timeline_state');
 export const requestTimeline = (request: TimelineRequest) =>
   invoke<void>('request_timeline', { request });
-export const cancelTimeline = () => invoke<void>('cancel_timeline');
 
 /**
  * One frame, as a data URI. For the files the window cannot decode: the strip
@@ -308,14 +302,12 @@ export const clearHistory = (range?: HistoryRange) => invoke<number>('clear_hist
 
 // -- misc ------------------------------------------------------------------
 
-export const pathExists = (path: string) => invoke<boolean>('path_exists', { path });
 export const previewFilename = (template: string) =>
   invoke<string>('preview_filename', { template });
 export const cacheStats = () => invoke<CacheStats>('cache_stats');
 export const clearCache = () => invoke<void>('clear_cache');
 export const getDiagnostics = () => invoke<DiagnosticsSnapshot>('get_diagnostics');
 export const getLicenses = () => invoke<{ packages: LicenseEntry[] }>('get_licenses');
-export const sweepTempFiles = () => invoke<number>('sweep_temp_files');
 
 // -- finished files --------------------------------------------------------
 //
@@ -334,7 +326,7 @@ export const shareFile = (path: string) => invoke<void>('share_file', { path });
 export const checkShareable = (path: string) => invoke<void>('check_shareable', { path });
 /** Puts the file itself on the clipboard. */
 export const copyFile = (path: string) => invoke<void>('copy_file', { path });
-export type ShareTarget = 'whatsapp' | 'telegram' | 'discord';
+type ShareTarget = 'whatsapp' | 'telegram' | 'discord';
 /** Copies the file and opens the app, or its web page, to paste it into. */
 export const shareTo = (path: string, target: ShareTarget) =>
   invoke<void>('share_to', { path, target });
@@ -388,7 +380,7 @@ export const getBuildCommit = () => invoke<string>('get_build_commit');
 
 // -- events ----------------------------------------------------------------
 
-export const EVENTS = {
+const EVENTS = {
   progress: 'download://progress',
   queueChanged: 'download://changed',
   queueOutlook: 'download://outlook',

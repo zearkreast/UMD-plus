@@ -17,7 +17,7 @@ use tokio::sync::Notify;
 
 use crate::db::Database;
 use crate::downloader::control::{ControlState, TaskControl};
-use crate::error::{AppError, AppResult};
+use crate::error::AppError;
 use crate::model::{
     DownloadProgress, DownloadRequest, DownloadStage, DownloadStatus, DownloadTask, HistoryEntry,
     ProgressEvent,
@@ -319,7 +319,6 @@ impl QueueManager {
         });
         self.persist();
         self.emit_changed();
-        self.wake.notify_waiters();
         self.wake.notify_one();
     }
 
@@ -342,39 +341,6 @@ impl QueueManager {
         }
         self.persist();
         self.emit_changed();
-    }
-
-    /// Move a waiting task one place up or down among the other waiting tasks.
-    ///
-    /// The swap deliberately skips over running and finished tasks. The UI
-    /// groups the queue by status, so swapping with a raw neighbour that sits in
-    /// a different group would reorder the underlying list while appearing to do
-    /// nothing at all.
-    pub fn reorder(self: &Arc<Self>, id: &str, delta: i32) {
-        let moved = self.with_tasks(|tasks| {
-            let Some(index) = tasks.iter().position(|task| task.id == id) else {
-                return false;
-            };
-            if !is_waiting(&tasks[index]) {
-                return false;
-            }
-
-            let step: i32 = if delta < 0 { -1 } else { 1 };
-            let mut cursor = index as i32 + step;
-            while cursor >= 0 && (cursor as usize) < tasks.len() {
-                if is_waiting(&tasks[cursor as usize]) {
-                    tasks.swap(index, cursor as usize);
-                    return true;
-                }
-                cursor += step;
-            }
-            false
-        });
-
-        if moved {
-            self.persist();
-            self.emit_changed();
-        }
     }
 
     /// Apply an explicit order, used by drag and drop.
@@ -966,24 +932,9 @@ fn interrupted_status(paused: bool, held: bool) -> DownloadStatus {
     }
 }
 
-/// Tasks the user can still reorder: everything not running and not finished.
-fn is_waiting(task: &DownloadTask) -> bool {
-    matches!(task.status, DownloadStatus::Queued | DownloadStatus::Paused)
-}
-
-pub fn require_task(manager: &QueueManager, id: &str) -> AppResult<DownloadTask> {
-    manager
-        .list()
-        .into_iter()
-        .find(|task| task.id == id)
-        .ok_or_else(|| AppError::Other(format!("no queued download with id {id}")))
-}
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{DownloadMode, QualityPreference, WatermarkPreference};
 
     #[test]
     fn a_line_that_stays_down_is_tried_once_a_minute() {
@@ -1001,134 +952,11 @@ mod tests {
         assert!(!may_be_the_line(&AppError::EngineMissing));
     }
 
-    fn task(id: &str, status: DownloadStatus) -> DownloadTask {
-        DownloadTask {
-            id: id.to_string(),
-            url: "https://example.test/x".into(),
-            title: id.to_string(),
-            platform: crate::model::PlatformId::Generic,
-            thumbnail_url: None,
-            status,
-            progress: DownloadProgress::default(),
-            format_label: "Best".into(),
-            output_path: None,
-            error: None,
-            created_at: 0,
-            started_at: None,
-            completed_at: None,
-            attempt: 0,
-            request: DownloadRequest {
-                url: "https://example.test/x".into(),
-                mode: DownloadMode::Video,
-                quality: QualityPreference::Best,
-                video_format_id: None,
-                audio_format_id: None,
-                container: None,
-                watermark: WatermarkPreference::Any,
-                output_dir: None,
-                title: None,
-                thumbnail_url: None,
-                platform: None,
-                entry: None,
-                audio_language: None,
-                collection: None,
-                subtitle_language: None,
-                external_subtitle: None,
-                embed_subtitles: false,
-                subtitles_only: false,
-                split_chapters: false,
-                connections: None,
-                source: None,
-            },
-        }
-    }
-
     #[test]
     fn what_the_schedule_stopped_goes_back_to_waiting() {
         assert_eq!(interrupted_status(true, true), DownloadStatus::Queued);
         assert_eq!(interrupted_status(true, false), DownloadStatus::Paused);
         assert_eq!(interrupted_status(false, true), DownloadStatus::Canceled);
         assert_eq!(interrupted_status(false, false), DownloadStatus::Canceled);
-    }
-
-    /// Mirrors `QueueManager::reorder`'s inner logic on a plain vector, so the
-    /// ordering rules can be checked without an `AppHandle`.
-    fn reorder(tasks: &mut [DownloadTask], id: &str, delta: i32) -> bool {
-        let Some(index) = tasks.iter().position(|task| task.id == id) else {
-            return false;
-        };
-        if !is_waiting(&tasks[index]) {
-            return false;
-        }
-        let step: i32 = if delta < 0 { -1 } else { 1 };
-        let mut cursor = index as i32 + step;
-        while cursor >= 0 && (cursor as usize) < tasks.len() {
-            if is_waiting(&tasks[cursor as usize]) {
-                tasks.swap(index, cursor as usize);
-                return true;
-            }
-            cursor += step;
-        }
-        false
-    }
-
-    fn ids(tasks: &[DownloadTask]) -> Vec<&str> {
-        tasks.iter().map(|task| task.id.as_str()).collect()
-    }
-
-    #[test]
-    fn moving_up_swaps_with_the_previous_waiting_task() {
-        let mut tasks = vec![
-            task("a", DownloadStatus::Queued),
-            task("b", DownloadStatus::Queued),
-        ];
-        assert!(reorder(&mut tasks, "b", -1));
-        assert_eq!(ids(&tasks), vec!["b", "a"]);
-    }
-
-    #[test]
-    fn reordering_skips_over_running_and_finished_tasks() {
-        // Without the skip this would swap "c" with the running task and the
-        // grouped list would look unchanged.
-        let mut tasks = vec![
-            task("a", DownloadStatus::Queued),
-            task("running", DownloadStatus::Downloading),
-            task("done", DownloadStatus::Completed),
-            task("c", DownloadStatus::Queued),
-        ];
-        assert!(reorder(&mut tasks, "c", -1));
-        assert_eq!(ids(&tasks), vec!["c", "running", "done", "a"]);
-    }
-
-    #[test]
-    fn a_task_at_the_edge_of_the_queue_does_not_move() {
-        let mut tasks = vec![
-            task("a", DownloadStatus::Queued),
-            task("running", DownloadStatus::Downloading),
-        ];
-        assert!(!reorder(&mut tasks, "a", -1));
-        assert!(!reorder(&mut tasks, "a", 1));
-        assert_eq!(ids(&tasks), vec!["a", "running"]);
-    }
-
-    #[test]
-    fn a_running_task_cannot_be_reordered() {
-        let mut tasks = vec![
-            task("a", DownloadStatus::Queued),
-            task("running", DownloadStatus::Downloading),
-            task("b", DownloadStatus::Queued),
-        ];
-        assert!(!reorder(&mut tasks, "running", -1));
-        assert_eq!(ids(&tasks), vec!["a", "running", "b"]);
-    }
-
-    #[test]
-    fn paused_tasks_are_reorderable_alongside_queued_ones() {
-        let mut tasks = vec![
-            task("a", DownloadStatus::Queued),
-            task("b", DownloadStatus::Paused),
-        ];
-        assert!(reorder(&mut tasks, "b", -1));
-        assert_eq!(ids(&tasks), vec!["b", "a"]);
     }
 }

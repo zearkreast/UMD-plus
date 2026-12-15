@@ -116,7 +116,7 @@ export function useBridgeStatus(
  * extension handing over videos as much as the sign-in, whether or not the
  * sign-in is on, so the extension's own row reports it (see `ExtensionRow`).
  */
-export type LinkPhase = 'waiting' | 'signedOut' | 'quiet' | 'connected';
+type LinkPhase = 'waiting' | 'signedOut' | 'quiet' | 'connected';
 
 /**
  * Taken across YouTube's and TikTok's sign-ins alone. The other-site one is
@@ -310,7 +310,7 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
     <>
       <SettingGroup>
         <ExtensionRow status={status} />
-        {!IS_MOBILE && <ExtensionFolderRow />}
+        <ExtensionFolderRow />
       </SettingGroup>
 
       <SettingGroup>
@@ -333,7 +333,7 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
               {/* Nothing at all until the first read answers: an empty frame
                   that fills in a moment later is a flicker, not information. */}
               {status && look && StateIcon && (
-                <div className={cn('px-4', IS_MOBILE ? 'py-4' : 'py-3.5')}>
+                <div className="px-4 py-3.5">
                   <div
                     className={cn(
                       'flex items-start gap-3 rounded-[var(--radius-control)] p-3',
@@ -413,9 +413,9 @@ export function BrowserLinkCard({ settings, update, initialStatus = null }: Brow
                           [
                             ['youtube', 'youtube', 'YouTube', status.session],
                             ['tiktok', 'tiktok', 'TikTok', status.tiktokSession],
-                            ['reddit', 'reddit', 'Reddit', status.redditSession ?? 'none'],
-                            ['x', 'twitter', 'X', status.xSession ?? 'none'],
-                            ['threads', 'threads', 'Threads', status.threadsSession ?? 'none'],
+                            ['reddit', 'reddit', 'Reddit', status.redditSession],
+                            ['x', 'twitter', 'X', status.xSession],
+                            ['threads', 'threads', 'Threads', status.threadsSession],
                           ] as const
                         ).map(([site, badge, name, state]) => (
                           <SiteRow
@@ -657,11 +657,11 @@ export function Disclosure({ title, children }: { title: React.ReactNode; childr
  * a binding the extension may well be there, since it hands videos over
  * without one, but the app cannot tell, so the way to it stays.
  */
-export type ExtensionOffer = 'store' | 'storePending' | null;
+type ExtensionOffer = 'store' | null;
 
 export function extensionOffer(status: BridgeStatus | null): ExtensionOffer {
   if (!status || status.connected) return null;
-  return status.storeListed ? 'store' : 'storePending';
+  return 'store';
 }
 
 /**
@@ -696,7 +696,7 @@ function ExtensionRow({ status }: { status: BridgeStatus | null }) {
 
   if (status && !status.registered) {
     return (
-      <div className={cn('px-4', IS_MOBILE ? 'py-4' : 'py-3.5')}>
+      <div className="px-4 py-3.5">
         <div className="flex items-start gap-3 rounded-[var(--radius-control)] bg-error-soft p-3 ring-1 ring-inset ring-[var(--border)]">
           <span
             aria-hidden="true"
@@ -746,16 +746,7 @@ function ExtensionRow({ status }: { status: BridgeStatus | null }) {
           <span className="font-medium">{t('settings.browserExtension')}</span>
         </span>
       }
-      description={
-        offer === 'storePending' ? (
-          <>
-            {t('settings.browserExtensionHint')}
-            <span className="mt-1 block">{t('settings.linkStorePending')}</span>
-          </>
-        ) : (
-          t('settings.browserExtensionHint')
-        )
-      }
+      description={t('settings.browserExtensionHint')}
       control={
         connectedBadge ??
         (offer === 'store' && status ? (
@@ -865,7 +856,7 @@ function ExtensionFolderRow() {
         )}
         {failed && <InlineNotice tone="error">{t('settings.extensionFolderFailed')}</InlineNotice>}
       </SettingRow>
-      {folder && <FirefoxAddonRow file={folder.firefoxPath ?? null} />}
+      {folder && <FirefoxAddonRow file={folder.firefoxPath} />}
     </>
   );
 }

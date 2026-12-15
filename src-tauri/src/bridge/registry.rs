@@ -253,22 +253,6 @@ pub fn describe() -> Vec<(String, String)> {
         .collect()
 }
 
-/// Remove the values, and the manifest with them, so a browser cannot start the
-/// helper at all.
-pub fn unregister() -> AppResult<()> {
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    for (_, subkey) in VENDORS.iter().chain(std::iter::once(&FIREFOX)) {
-        let key = format!(r"{subkey}\{}", protocol::HOST_NAME);
-        let _ = hkcu.delete_subkey(&key);
-    }
-
-    for path in [manifest_path(), firefox_manifest_path()].into_iter().flatten() {
-        let _ = std::fs::remove_file(path);
-    }
-
-    Ok(())
-}
-
 /// Windows paths differ in case and in stray quoting without differing in
 /// meaning, and a value written by an older build of this app may well be
 /// spelled differently from one written today.

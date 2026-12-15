@@ -76,11 +76,6 @@ p {
   box-shadow: var(--card-shadow);
 }
 
-/* The tour shows one step at a time; `hidden` must win over the grid. */
-.step[hidden] {
-  display: none;
-}
-
 .touring .step {
   animation: arrive var(--t-component) var(--ease-out) both;
 }
@@ -109,10 +104,6 @@ p {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.controls[hidden] {
-  display: none;
 }
 
 .progress {
@@ -155,10 +146,6 @@ p {
 
 .controls button:active {
   transform: scale(0.98);
-}
-
-.controls button[hidden] {
-  display: none;
 }
 
 .controls .ghost {

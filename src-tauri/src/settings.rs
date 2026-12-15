@@ -253,8 +253,6 @@ pub struct Settings {
     #[serde(default)]
     pub ui_style: UiStyle,
     #[serde(default)]
-    pub ui_style_brand_accent: bool,
-    #[serde(default)]
     pub accent_color: AccentColor,
     #[serde(default)]
     pub app_icon: AppIcon,
@@ -303,6 +301,7 @@ pub struct Settings {
 
 pub const DEFAULT_FILENAME_TEMPLATE: &str = "{creator} - {title} [{quality}]";
 /// Keep in sync with `ONBOARDING_VERSION` in `src/types/index.ts`.
+#[cfg(test)]
 pub const CURRENT_ONBOARDING_VERSION: u32 = 2;
 
 impl Default for Settings {
@@ -365,7 +364,6 @@ impl Default for Settings {
             reduce_motion: false,
             show_animated_background: true,
             ui_style: UiStyle::Standard,
-            ui_style_brand_accent: false,
             accent_color: AccentColor::Orange,
             app_icon: AppIcon::Default,
             app_icon_black: false,
@@ -617,12 +615,11 @@ mod tests {
     fn settings_saved_before_the_schedule_still_load() {
         let mut written = serde_json::to_value(Settings::default()).unwrap();
         let object = written.as_object_mut().unwrap();
-        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "lyrics", "subtitleSearchEnabled", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "useSystemShare", "uiStyle", "uiStyleBrandAccent", "accentColor", "appIcon", "appIconBlack", "amoledDark", "onboardingVersion"] {
+        for key in ["scheduleEnabled", "scheduleStart", "scheduleEnd", "speedLimitKb", "embedMetadata", "autoUpdate", "resumeOnLaunch", "quickDownload", "sessionFirst", "saveCover", "lyrics", "subtitleSearchEnabled", "wifiOnly", "skipSponsors", "subscriptionIntervalHours", "subscriptionAutoDownload", "subscriptionNotify", "useSystemShare", "uiStyle", "accentColor", "appIcon", "appIconBlack", "amoledDark", "onboardingVersion"] {
             assert!(object.remove(key).is_some(), "{key}");
         }
         let read: Settings = serde_json::from_value(written).unwrap();
         assert_eq!(read.ui_style, UiStyle::Standard);
-        assert!(!read.ui_style_brand_accent);
         assert_eq!(read.accent_color, AccentColor::Orange);
         assert_eq!(read.app_icon, AppIcon::Default);
         assert!(!read.app_icon_black);

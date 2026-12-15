@@ -64,12 +64,6 @@ pub fn thumbnail_cache_dir() -> AppResult<PathBuf> {
     Ok(dir)
 }
 
-pub fn metadata_cache_dir() -> AppResult<PathBuf> {
-    let dir = cache_dir()?.join("metadata");
-    std::fs::create_dir_all(&dir)?;
-    Ok(dir)
-}
-
 /// What the editor's timeline is drawn from: tiled sprites of frames and the
 /// audio peaks beside them.
 ///

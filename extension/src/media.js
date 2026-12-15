@@ -14,7 +14,7 @@
 import { STORE } from './edition.js';
 
 export const MAX_ITEMS = 60;
-export const MAX_ROWS = 30;
+const MAX_ROWS = 30;
 
 // A video file under this size is a thumbnail preview, a hover loop or a
 // player's silent probe, never the thing the user came for.
@@ -28,7 +28,7 @@ const URL_LIMIT = 8192;
 const TITLE_LIMIT = 300;
 const AGENT_LIMIT = 512;
 
-export const PAYLOAD_KINDS = new Set(['page', 'stream', 'video', 'audio', 'image']);
+const PAYLOAD_KINDS = new Set(['page', 'stream', 'video', 'audio', 'image']);
 export const PAYLOAD_FIELDS = [
   'url',
   'kind',
@@ -644,7 +644,7 @@ export function refererFor(initiator, pageUrl) {
 }
 
 /** The Origin header a script's request carried, or null for any other. */
-export function originFor(initiator, isXhr) {
+function originFor(initiator, isXhr) {
   if (!isXhr) return null;
   const from = parseHttp(initiator);
   return from && from.origin === initiator ? from.origin : null;
@@ -1148,7 +1148,7 @@ function postOf(pick) {
 // plays when that is an address of its own (a `blob:` one means nothing to
 // the app). Sent beside a post as its fallback, for when the app cannot read
 // the post or fetch what the post names -- the browser had this file already.
-export function shownFile(pick, postUrl) {
+function shownFile(pick, postUrl) {
   const src = typeof pick?.src === 'string' ? pick.src : '';
   if (!isHttpUrl(src) || src === postUrl) return undefined;
   if (pick.tag === 'image') return src;

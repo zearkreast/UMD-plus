@@ -155,11 +155,16 @@ fn serve(
     Ok(())
 }
 
+fn discard_partial(target: &std::path::Path) {
+    let _ = std::fs::remove_file(http::part_path(target));
+    let _ = std::fs::remove_file(segmented::state_path(target));
+}
+
 fn scratch(name: &str) -> std::path::PathBuf {
     let dir = universal_downloader_lib::paths::temp_dir().expect("temp dir");
     let path = dir.join(name);
     let _ = std::fs::remove_file(&path);
-    http::discard_partial(&path);
+    discard_partial(&path);
     path
 }
 
@@ -399,7 +404,7 @@ async fn a_pause_gets_through_a_limit() {
 
     assert!(result.is_err());
     assert!(started.elapsed() < Duration::from_secs(5), "took {:?}", started.elapsed());
-    http::discard_partial(&target);
+    discard_partial(&target);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

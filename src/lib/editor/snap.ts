@@ -9,7 +9,7 @@
  */
 
 /** How close is close enough, on screen. */
-export const SNAP_PX = 6;
+const SNAP_PX = 6;
 
 export interface SnapTarget {
   seconds: number;

@@ -11,7 +11,6 @@
   const next = document.getElementById('next');
   if (steps.length < 2 || !controls || !next) return;
 
-  const say = (key, fallback) => chrome.i18n.getMessage(key) || fallback;
   let index = 0;
 
   for (let dot = 0; dot < steps.length; dot += 1) dots.append(document.createElement('span'));
@@ -37,11 +36,9 @@
     const last = index === steps.length - 1;
     back.hidden = index === 0;
     skip.hidden = last;
-    next.textContent = index === 0
-      ? say('tourStart', 'Start')
-      : last
-        ? say('tourFinish', 'Done')
-        : say('tourNext', 'Next');
+    next.textContent = chrome.i18n.getMessage(
+      index === 0 ? 'tourStart' : last ? 'tourFinish' : 'tourNext',
+    );
     next.focus({ preventScroll: true });
   }
 

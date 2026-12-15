@@ -5,7 +5,6 @@ import { flushSync } from 'react-dom';
 import { ShareDialog } from '@/components/downloads/ShareDialog';
 import { IntroBoundary } from '@/components/intro/IntroBoundary';
 import { WelcomeScreen } from '@/components/intro/WelcomeScreen';
-import { markTour } from '@/components/tour/steps';
 import { Background } from '@/components/layout/Background';
 import { BottomNav, PHONE_TABS } from '@/components/layout/BottomNav';
 import { MediaTitle, type MediaRoute } from '@/components/layout/MediaSwitch';
@@ -827,7 +826,7 @@ export function App() {
     !(settings?.lowResourceMode ?? false);
   const needsSetup =
     settings != null &&
-    (!settings.onboardingComplete || (settings.onboardingVersion ?? 0) < ONBOARDING_VERSION);
+    (!settings.onboardingComplete || settings.onboardingVersion < ONBOARDING_VERSION);
   const introShown =
     IS_MOBILE &&
     settings != null &&
@@ -864,7 +863,6 @@ export function App() {
     setSetupReplay(false);
     setSetupDone(true);
     if (needsSetup) {
-      markTour('done');
       void updateSettings({
         onboardingComplete: true,
         onboardingVersion: ONBOARDING_VERSION,

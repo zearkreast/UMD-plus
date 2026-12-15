@@ -16,7 +16,7 @@ describe('effectiveUiStyle', () => {
   test('returns selected style on mobile and defaults to standard', () => {
     platform.IS_MOBILE = true;
     expect(effectiveUiStyle(undefined)).toBe('standard');
-    expect(effectiveUiStyle({})).toBe('standard');
+    expect(effectiveUiStyle(null)).toBe('standard');
     expect(effectiveUiStyle({ uiStyle: 'hyperOs' })).toBe('hyperOs');
     expect(effectiveUiStyle({ uiStyle: 'oneUi' })).toBe('oneUi');
   });
