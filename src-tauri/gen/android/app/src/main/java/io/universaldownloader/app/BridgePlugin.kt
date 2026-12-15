@@ -667,7 +667,7 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun pickMediaFiles(invoke: Invoke) {
         val args = invoke.parseArgs(PickArgs::class.java)
-        val types = if (args.images) arrayOf("video/*", "audio/*", "image/*") else arrayOf("video/*", "audio/*")
+        val types = if (args.images) arrayOf("video/*", "audio/*", "image/*") else arrayOf("video/*", "audio/*", "image/gif")
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType("*/*")

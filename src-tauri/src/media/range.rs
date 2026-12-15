@@ -156,9 +156,6 @@ impl RangeFetchManager {
         if url.is_empty() {
             return Err(AppError::InvalidUrl("no link was given".into()));
         }
-        // Nothing below works without it, and this is a far clearer way to
-        // learn that than a failure to spawn a process.
-        tools::require_engine()?;
 
         // A press while a fetch is running means "this one instead", so the old
         // one is interrupted before the new state is published over it.
@@ -293,33 +290,69 @@ impl RangeFetchManager {
             }
         };
 
-        let outcome = engine_dl::run(
-            EngineDownload {
-                url: &engine.url,
-                format_selector: &engine.selector,
-                target: &staged,
-                merge_container: engine.merge_container.as_deref(),
-                section: job.section,
-                force_keyframes: job.exact,
-                headers: &engine.headers,
-                // The editor reads a link typed or pasted into it, with no
-                // page behind it; the address alone decides what is lent.
-                page_url: None,
-                sound_from_second: engine.sound_from_second,
-                info_file: None,
-            },
-            &settings,
-            control,
-            &mut sink,
-        )
-        .await;
+        // Direct image/GIF links are fetched straight over HTTP instead of
+        // handing a synthetic selector like `"direct"` to the external engine.
+        let direct_image = job
+            .section
+            .is_none()
+            .then_some(job.plan.image.as_ref())
+            .flatten()
+            .filter(|format| !format.needs_engine_download && format.url.is_some());
 
-        if let Err(err) = outcome {
-            discard_staged(&staged);
-            return Err(explain_refusal(err, ranged));
-        }
+        let produced = if let Some(image) = direct_image {
+            let direct_url = image.url.as_deref().unwrap_or(url);
+            let client = crate::net::client(&settings)?;
+            let outcome = crate::downloader::http::fetch(
+                &client,
+                crate::downloader::http::FetchOptions {
+                    url: direct_url,
+                    headers: &image.http_headers,
+                    target: &staged,
+                    low_resource: settings.low_resource_mode,
+                    connections: 1,
+                    adaptive: false,
+                    throttle: Some(crate::downloader::throttle::shared()),
+                    host_accepts: None,
+                },
+                control,
+                &mut sink,
+            )
+            .await;
+            if let Err(err) = outcome {
+                discard_staged(&staged);
+                return Err(err);
+            }
+            staged
+        } else {
+            tools::require_engine()?;
+            let outcome = engine_dl::run(
+                EngineDownload {
+                    url: &engine.url,
+                    format_selector: &engine.selector,
+                    target: &staged,
+                    merge_container: engine.merge_container.as_deref(),
+                    section: job.section,
+                    force_keyframes: job.exact,
+                    headers: &engine.headers,
+                    // The editor reads a link typed or pasted into it, with no
+                    // page behind it; the address alone decides what is lent.
+                    page_url: None,
+                    sound_from_second: engine.sound_from_second,
+                    info_file: None,
+                },
+                &settings,
+                control,
+                &mut sink,
+            )
+            .await;
 
-        let produced = engine_dl::resolve_output(&staged)?;
+            if let Err(err) = outcome {
+                discard_staged(&staged);
+                return Err(explain_refusal(err, ranged));
+            }
+
+            engine_dl::resolve_output(&staged)?
+        };
         let destination = destination_dir(request.output_dir.as_deref())?;
         let target = destination.join(fetched_name(&job, &produced));
         let landed = move_into_place(&produced, &target)?;

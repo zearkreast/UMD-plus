@@ -71,7 +71,7 @@ import {
   useEditorStore,
 } from '@/stores/useEditorStore';
 import { useToolsStore } from '@/stores/useToolsStore';
-import { isAudioContainer, type Settings } from '@/types';
+import { isAudioContainer, isGifContainer, type Settings } from '@/types';
 
 /** How many buckets and cells the timeline asks for. */
 const WAVEFORM_BUCKETS = 4000;
@@ -815,6 +815,13 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
       }
       return parts.join(' · ');
     }
+    if (isGifContainer(options.container)) {
+      const height = options.maxHeight ?? clip.probe.height;
+      if (height) parts.push(`${height}p`);
+      if (options.fps) parts.push(`${options.fps} fps`);
+      parts.push('GIF');
+      return parts.join(' · ');
+    }
     const height = options.maxHeight ?? clip.probe.height;
     if (height) parts.push(`${height}p`);
     if (options.mode === 'lossless') {
@@ -894,7 +901,7 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
     <LinkImportModal open={linkOpen} onClose={closeLink} onFetched={openFetched} />
   );
 
-  const soundPreview = clip && sound && (
+  const soundPreview = clip && sound && !isGifContainer(options?.container ?? '') && (
     <SoundPreview
       src={sound.previewSrc}
       videoRef={videoRef}

@@ -72,6 +72,15 @@ impl DirectProvider {
             .unwrap_or("")
             .to_ascii_lowercase();
 
+        // A `.gif` or `.mp4` URL that answers with HTML is a viewer page, not
+        // the file itself; refusing it here lets the engine or page reader
+        // extract the real media from the page instead of saving HTML as `.gif`.
+        if detect::is_non_media_mime(&content_type) {
+            return Err(AppError::Unsupported(
+                "the address returned a web page, not a media file".into(),
+            ));
+        }
+
         // With a ranged request the length arrives in Content-Range, not
         // Content-Length (which describes the single returned byte).
         let total = headers
@@ -92,11 +101,22 @@ impl DirectProvider {
                 .and_then(|value| value.to_str().ok())
                 .is_some_and(|value| value.contains("bytes"));
 
-        let (kind, media_kind) = if content_type.starts_with("image/")
-            || detect::is_image_extension(&extension)
-        {
+        // Prefer what the server actually sent over what the URL happened to
+        // end with: e.g. `preview.redd.it/x.gif?format=mp4` serves `video/mp4`,
+        // and saving MP4 bytes under `.gif` confuses players and converters.
+        let container = detect::extension_for_mime(&content_type)
+            .map(str::to_string)
+            .unwrap_or(extension);
+
+        let (kind, media_kind) = if content_type.starts_with("image/") {
             (FormatKind::Image, MediaKind::Image)
-        } else if content_type.starts_with("audio/") || detect::is_audio_extension(&extension) {
+        } else if content_type.starts_with("audio/") {
+            (FormatKind::Audio, MediaKind::Audio)
+        } else if content_type.starts_with("video/") {
+            (FormatKind::Muxed, MediaKind::Video)
+        } else if detect::is_image_extension(&container) {
+            (FormatKind::Image, MediaKind::Image)
+        } else if detect::is_audio_extension(&container) {
             (FormatKind::Audio, MediaKind::Audio)
         } else {
             (FormatKind::Muxed, MediaKind::Video)
@@ -127,7 +147,7 @@ impl DirectProvider {
         let format = MediaFormat {
             id: "direct".to_string(),
             kind,
-            container: extension,
+            container,
             protocol: "https".to_string(),
             has_video: matches!(kind, FormatKind::Muxed),
             has_audio: matches!(kind, FormatKind::Muxed | FormatKind::Audio),

@@ -21,6 +21,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 vi.mock('@/services/ipc', () => ({
   probeMedia: async () => backend.probe,
   allowMediaPreview: async () => {},
+  prepareGifPreview: async (path: string) => `${path}.preview.mp4`,
   mediaKeyframes: async () => backend.keyframes,
   requestTimeline: async () => {},
   startExport: async () => {},
@@ -121,6 +122,18 @@ describe('what rules a lossless copy out', () => {
     await openLossless();
     const base = options();
     expect(losslessBlocker({ ...base, volume: 1.5, soundPath: 'C:/tmp/song.mp3' }, probeOf())).toBeNull();
+  });
+
+  test('gif source or gif output always rules lossless out', async () => {
+    await openLossless();
+    const base = options();
+    expect(losslessBlocker({ ...base, container: 'gif' }, probeOf())).toBe('container');
+    expect(
+      losslessBlocker(
+        { ...base, container: 'gif' },
+        probeOf({ container: 'gif', videoCodec: 'gif', hasAudio: false, audioCodec: null }),
+      ),
+    ).toBe('container');
   });
 });
 

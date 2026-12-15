@@ -181,17 +181,34 @@ pub async fn convert(
         return run_with_progress(&args, None, control, on_progress).await;
     }
 
+    // Animated GIF uses a two-stage palette filter graph and carries no sound.
+    if is_gif_container(&target) {
+        let args = gif_conversion_args(input, output);
+        return run_with_progress(&args, duration_sec, control, on_progress).await;
+    }
+
+    let source_ext = input
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let from_animated_image = matches!(source_ext.as_str(), "gif" | "webp" | "apng");
+
     // Try a stream copy first: if the codecs already fit the container this is
-    // a fast repackage rather than a re-encode.
-    let copy_args = conversion_args(input, output, &target, source_audio_bitrate, true, false);
-    match run_with_progress(&copy_args, duration_sec, Arc::clone(&control), on_progress).await {
-        Ok(()) => return Ok(()),
-        Err(AppError::Canceled) => return Err(AppError::Canceled),
-        Err(err) => {
-            log_info!(
-                "ffmpeg",
-                "stream copy into .{target} was rejected, re-encoding instead: {err}"
-            );
+    // a fast repackage rather than a re-encode. Animated image formats cannot
+    // be copied into video containers and always need an even-sized yuv420p
+    // encode.
+    if !from_animated_image {
+        let copy_args = conversion_args(input, output, &target, source_audio_bitrate, true, false, false);
+        match run_with_progress(&copy_args, duration_sec, Arc::clone(&control), on_progress).await {
+            Ok(()) => return Ok(()),
+            Err(AppError::Canceled) => return Err(AppError::Canceled),
+            Err(err) => {
+                log_info!(
+                    "ffmpeg",
+                    "stream copy into .{target} was rejected, re-encoding instead: {err}"
+                );
+            }
         }
     }
 
@@ -201,7 +218,8 @@ pub async fn convert(
         &target,
         source_audio_bitrate,
         false,
-        hardware_acceleration,
+        hardware_acceleration && !from_animated_image,
+        from_animated_image,
     );
     run_with_progress(&encode_args, duration_sec, control, on_progress).await
 }
@@ -213,6 +231,7 @@ fn conversion_args(
     source_audio_bitrate: Option<f64>,
     copy_only: bool,
     hardware_acceleration: bool,
+    from_animated_image: bool,
 ) -> Vec<String> {
     let mut args = base_args();
     args.push("-i".into());
@@ -249,17 +268,29 @@ fn conversion_args(
             _ => args.extend(["-c:a".into(), "aac".into(), "-b:a".into(), bitrate.into()]),
         }
     } else {
+        if from_animated_image {
+            args.extend([
+                "-an".into(),
+                "-vf".into(),
+                "scale='trunc(iw/2)*2':'trunc(ih/2)*2'".into(),
+                "-pix_fmt".into(),
+                "yuv420p".into(),
+            ]);
+        }
         match target {
-            "webm" => args.extend([
-                "-c:v".into(),
-                "libvpx-vp9".into(),
-                "-crf".into(),
-                "31".into(),
-                "-b:v".into(),
-                "0".into(),
-                "-c:a".into(),
-                "libopus".into(),
-            ]),
+            "webm" => {
+                args.extend([
+                    "-c:v".into(),
+                    "libvpx-vp9".into(),
+                    "-crf".into(),
+                    "31".into(),
+                    "-b:v".into(),
+                    "0".into(),
+                ]);
+                if !from_animated_image {
+                    args.extend(["-c:a".into(), "libopus".into()]);
+                }
+            }
             _ => {
                 // The hardware encoder is tried first when enabled; it is an
                 // order of magnitude cheaper than libx264 on the CPU.
@@ -275,7 +306,9 @@ fn conversion_args(
                         "veryfast".into(),
                     ]);
                 }
-                args.extend(["-c:a".into(), "aac".into(), "-b:a".into(), "192k".into()]);
+                if !from_animated_image {
+                    args.extend(["-c:a".into(), "aac".into(), "-b:a".into(), "192k".into()]);
+                }
             }
         }
     }
@@ -559,8 +592,36 @@ pub fn chapter_file(chapters: &[crate::model::Chapter]) -> String {
     text
 }
 
+pub const GIF_MAX_FPS: f64 = 50.0;
+
+pub fn is_gif_container(container: &str) -> bool {
+    container == "gif"
+}
+
 fn is_image_target(target: &str) -> bool {
     matches!(target, "jpg" | "jpeg" | "png" | "webp")
+}
+
+/// Convert a video download into a looping animated GIF with an adaptive
+/// palette. Caps dimensions at 720px and rate at 15 fps so downloaded clips
+/// stay crisp without ballooning to tens of megabytes.
+fn gif_conversion_args(input: &Path, output: &Path) -> Vec<String> {
+    let mut args = base_args();
+    args.extend([
+        "-i".into(),
+        input.to_string_lossy().into_owned(),
+        "-an".into(),
+        "-sn".into(),
+        "-dn".into(),
+        "-filter_complex".into(),
+        "[0:v]fps=15,scale='min(720,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=256:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle[v]".into(),
+        "-map".into(),
+        "[v]".into(),
+        "-loop".into(),
+        "0".into(),
+        output.to_string_lossy().into_owned(),
+    ]);
+    args
 }
 
 /// Write the first frame of `input` as a single picture. Animated sources
@@ -1200,6 +1261,127 @@ fn audio_filter(plan: &AudioPlan<'_>, seek: f64) -> String {
     graph
 }
 
+/// Everything an animated GIF export needs.
+pub struct GifPlan<'a> {
+    pub input: &'a Path,
+    pub output: &'a Path,
+    /// In order, non-overlapping, and already clamped to the source.
+    pub segments: &'a [EditSegment],
+    pub options: &'a ExportOptions,
+    /// The source frame once its pixels are square, used to pick an aspect canvas.
+    pub source_frame: Option<(u32, u32)>,
+    /// Source frame rate, so a 60 fps clip exported at "original" stays under
+    /// the 50 fps ceiling browsers honour in GIFs.
+    pub source_fps: Option<f64>,
+    /// Input `-ss` seeking on delta-encoded GIFs can skip frames later deltas
+    /// depend on, so GIF inputs are decoded from the start.
+    pub source_is_gif: bool,
+}
+
+/// Every kept range, cut, joined, reshaped and palette-encoded as a looping
+/// animated GIF in one process.
+pub fn gif_args(plan: &GifPlan<'_>) -> AppResult<Vec<String>> {
+    if plan.segments.is_empty() {
+        return Err(AppError::Other("there is nothing marked to export".into()));
+    }
+
+    let canvas = canvas_frame(plan.options.aspect, plan.source_frame, plan.options.max_height);
+    let seek = if plan.source_is_gif {
+        0.0
+    } else {
+        (plan.segments[0].start_sec - 1.0).max(0.0)
+    };
+
+    let mut args = base_args();
+    if seek > 0.0 {
+        args.extend(["-ss".into(), seek_value(seek)]);
+    }
+    args.extend(["-i".into(), plan.input.to_string_lossy().into_owned()]);
+
+    let mut graph = String::new();
+    for (index, segment) in plan.segments.iter().enumerate() {
+        let (start, end) = (segment.start_sec - seek, segment.end_sec - seek);
+        graph.push_str(&format!(
+            "[0:v]trim=start={start:.3}:end={end:.3},setpts=PTS-STARTPTS[v{index}];"
+        ));
+    }
+    for index in 0..plan.segments.len() {
+        graph.push_str(&format!("[v{index}]"));
+    }
+    graph.push_str(&format!("concat=n={}:v=1:a=0[vc];", plan.segments.len()));
+
+    let mut stages: Vec<String> = vec![
+        "scale=w='trunc(iw*max(1,sar)/2)*2':h='trunc(ih/min(1,sar)/2)*2'".into(),
+        "setsar=1".into(),
+    ];
+
+    // Drop frames before scaling so discarded frames cost nothing.
+    let rate = match plan
+        .options
+        .fps
+        .filter(|value| value.is_finite() && *value > 0.0)
+    {
+        Some(asked) => Some(asked.min(GIF_MAX_FPS)),
+        None => plan
+            .source_fps
+            .filter(|fps| fps.is_finite() && *fps > GIF_MAX_FPS)
+            .map(|_| GIF_MAX_FPS),
+    };
+    if let Some(fps) = rate {
+        stages.push(format!("fps={fps}"));
+    }
+
+    match canvas {
+        Some((width, height)) => match plan.options.fit {
+            FrameFit::Fill => {
+                stages.push(format!(
+                    "scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos"
+                ));
+                stages.push(format!("crop={width}:{height}"));
+            }
+            FrameFit::Fit => {
+                stages.push(format!(
+                    "scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos"
+                ));
+                stages.push(format!("pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black"));
+            }
+        },
+        None => {
+            if let Some(height) = plan.options.max_height {
+                stages.push(format!("scale=-2:'min({height},ih)':flags=lanczos"));
+            }
+        }
+    }
+    stages.push("setsar=1".into());
+
+    let (colours, stats, dither) = match plan.options.quality {
+        ExportQuality::Maximum => (256, "full", "sierra2_4a"),
+        ExportQuality::High => (256, "full", "bayer:bayer_scale=3"),
+        ExportQuality::Balanced => (256, "diff", "bayer:bayer_scale=3:diff_mode=rectangle"),
+        ExportQuality::Small => (128, "diff", "bayer:bayer_scale=2:diff_mode=rectangle"),
+    };
+    graph.push_str(&format!(
+        "[vc]{},split[frames][measure];\
+         [measure]palettegen=max_colors={colours}:stats_mode={stats}[palette];\
+         [frames][palette]paletteuse=dither={dither}[vout]",
+        stages.join(",")
+    ));
+
+    args.extend([
+        "-filter_complex".into(),
+        graph,
+        "-map".into(),
+        "[vout]".into(),
+        "-an".into(),
+        "-sn".into(),
+        "-dn".into(),
+        "-loop".into(),
+        "0".into(),
+        plan.output.to_string_lossy().into_owned(),
+    ]);
+    Ok(args)
+}
+
 /// Everything a re-encode needs that [`ExportOptions`] does not carry.
 pub struct ExportPlan<'a> {
     pub input: &'a Path,
@@ -1261,7 +1443,18 @@ pub fn reencode_args(plan: &ExportPlan<'_>) -> AppResult<Vec<String>> {
     // source skipped. Seeking a second short of the first kept frame skips that
     // decode; the second of padding is what leaves the accurate seek room to
     // land, and the graph's times move with it so the output is unchanged.
-    let seek = (plan.segments[0].start_sec - 1.0).max(0.0);
+    // Delta-encoded GIFs depend on earlier frames, so decode them from 0
+    // rather than issuing an input seek before `-i`.
+    let source_is_gif = plan
+        .input
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("gif"));
+    let seek = if source_is_gif {
+        0.0
+    } else {
+        (plan.segments[0].start_sec - 1.0).max(0.0)
+    };
     if seek > 0.0 {
         args.extend(["-ss".into(), seek_value(seek)]);
     }
@@ -2096,6 +2289,7 @@ mod tests {
             Some(192.0),
             copy_only,
             hw,
+            false,
         )
     }
 
@@ -2140,6 +2334,7 @@ mod tests {
             Path::new("out.mp3"),
             "mp3",
             Some(128.0),
+            false,
             false,
             false,
         );
@@ -3506,5 +3701,78 @@ mod tests {
         assert_eq!(progress_micros("N/A"), None);
         assert_eq!(progress_micros(""), None);
         assert_eq!(progress_micros("inf"), None);
+    }
+
+    #[test]
+    fn gif_export_builds_palette_filter_with_cuts_aspect_and_fps_cap() {
+        let options = ExportOptions {
+            mode: crate::model::ExportMode::Reencode,
+            container: "gif".into(),
+            quality: ExportQuality::High,
+            aspect: AspectRatio::Square,
+            fit: FrameFit::Fill,
+            max_height: Some(360),
+            fps: Some(60.0),
+            ..ExportOptions::default()
+        };
+        let segments = [segment(2.0, 4.0), segment(6.0, 8.0)];
+        let args = gif_args(&GifPlan {
+            input: Path::new("in.mp4"),
+            output: Path::new("out.gif"),
+            segments: &segments,
+            options: &options,
+            source_frame: Some((1280, 720)),
+            source_fps: Some(60.0),
+            source_is_gif: false,
+        })
+        .unwrap();
+
+        let filter = value_after(&args, "-filter_complex").expect("filter_complex");
+        assert!(filter.contains("concat=n=2:v=1:a=0[vc]"), "{filter}");
+        assert!(filter.contains("fps=50"), "{filter}");
+        assert!(filter.contains("crop=360:360"), "{filter}");
+        assert!(filter.contains("palettegen=max_colors=256:stats_mode=full"), "{filter}");
+        assert!(filter.contains("paletteuse="), "{filter}");
+        assert_eq!(value_after(&args, "-loop").as_deref(), Some("0"));
+        assert!(args.iter().any(|a| a == "-an"));
+        // Non-GIF input starting at 2s seeks to 1s before `-i`.
+        assert!(args.iter().any(|a| a == "-ss"));
+
+        // Delta-encoded GIF input decodes from 0 without input `-ss`.
+        let gif_input_args = gif_args(&GifPlan {
+            input: Path::new("in.gif"),
+            output: Path::new("out.gif"),
+            segments: &segments,
+            options: &options,
+            source_frame: Some((480, 270)),
+            source_fps: Some(15.0),
+            source_is_gif: true,
+        })
+        .unwrap();
+        assert!(!gif_input_args.iter().any(|a| a == "-ss"));
+    }
+
+    #[test]
+    fn download_conversion_supports_gif_target_and_gif_to_mp4() {
+        let to_gif = gif_conversion_args(Path::new("clip.mp4"), Path::new("clip.gif"));
+        assert_eq!(value_after(&to_gif, "-loop").as_deref(), Some("0"));
+        assert!(value_after(&to_gif, "-filter_complex")
+            .unwrap()
+            .contains("palettegen"));
+
+        let from_gif = conversion_args(
+            Path::new("anim.gif"),
+            Path::new("anim.mp4"),
+            "mp4",
+            None,
+            false,
+            false,
+            true,
+        );
+        assert!(from_gif.iter().any(|a| a == "-an"));
+        assert_eq!(value_after(&from_gif, "-pix_fmt").as_deref(), Some("yuv420p"));
+        assert!(value_after(&from_gif, "-vf")
+            .unwrap()
+            .contains("trunc(iw/2)*2"));
     }
 }

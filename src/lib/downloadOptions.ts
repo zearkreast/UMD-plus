@@ -114,13 +114,24 @@ export function qualityOptions(
   return options;
 }
 
-const VIDEO_CONTAINERS = ['mp4', 'webm', 'mkv'];
+const VIDEO_CONTAINERS = ['mp4', 'webm', 'mkv', 'gif'];
 const AUDIO_CONTAINERS = ['mp3', 'm4a', 'wav', 'opus'];
 const IMAGE_CONTAINERS = ['jpg', 'png', 'webp'];
+const GIF_IMAGE_CONTAINERS = ['mp4', 'webm', 'webp', 'png', 'jpg'];
+
+function hasGifImage(metadata?: MediaMetadata | null): boolean {
+  return (
+    metadata?.formats.some(
+      (format) => format.kind === 'image' && format.container.toLowerCase() === 'gif',
+    ) ?? false
+  );
+}
 
 /** The containers a download of this kind can be written as. */
-export function containersFor(mode: DownloadMode): readonly string[] {
-  return mode === 'audio' ? AUDIO_CONTAINERS : mode === 'image' ? IMAGE_CONTAINERS : VIDEO_CONTAINERS;
+export function containersFor(mode: DownloadMode, metadata?: MediaMetadata | null): readonly string[] {
+  if (mode === 'audio') return AUDIO_CONTAINERS;
+  if (mode === 'image') return hasGifImage(metadata) ? GIF_IMAGE_CONTAINERS : IMAGE_CONTAINERS;
+  return VIDEO_CONTAINERS;
 }
 
 /**
@@ -129,8 +140,12 @@ export function containersFor(mode: DownloadMode): readonly string[] {
  * video, carried into an audio download, wrapped the sound in a video file
  * and left the Format menu showing nothing it offered.
  */
-export function fitContainer(container: string | null, mode: DownloadMode): string | null {
-  return container && containersFor(mode).includes(container) ? container : null;
+export function fitContainer(
+  container: string | null,
+  mode: DownloadMode,
+  metadata?: MediaMetadata | null,
+): string | null {
+  return container && containersFor(mode, metadata).includes(container) ? container : null;
 }
 
 /** The heights a medium's pictures come in, tallest first. */
@@ -199,8 +214,9 @@ export function fitQuality(
 export function containerOptions(
   mode: DownloadMode,
   ffmpegAvailable: boolean,
+  metadata?: MediaMetadata | null,
 ): DropdownOption<string>[] {
-  const list = containersFor(mode);
+  const list = containersFor(mode, metadata);
 
   return [
     { value: '', label: translate('settings.containerKeep') },

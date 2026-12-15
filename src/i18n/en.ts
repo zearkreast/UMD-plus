@@ -1041,6 +1041,7 @@ export const en = {
   'editor.soundOnlyFormat': 'Sound only',
   'editor.soundHint': 'The sound is written afresh, with the cuts, the level and the fades.',
   'editor.soundOnlyHint': 'The picture is left out and only the sound is written.',
+  'editor.gifHint': 'Drawn anew as a looping animated GIF, with no sound.',
   'editor.soundFinish': 'Fades and level',
   'editor.fadeIn': 'Fade in',
   'editor.fadeOut': 'Fade out',

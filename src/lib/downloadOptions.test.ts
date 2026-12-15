@@ -5,6 +5,7 @@ import type { MediaFormat, MediaMetadata } from '@/types';
 import {
   audioStreamOptions,
   availableModes,
+  containersFor,
   fitContainer,
   fitQuality,
   qualityOptions,
@@ -266,5 +267,24 @@ describe('subtitleOptions', () => {
     const options = subtitleOptions({ listing: true, formats: [] } as unknown as MediaMetadata);
     expect(options[0]?.value).toBe('');
     expect(options.map((option) => option.value)).toContain('tr');
+  });
+});
+
+describe('gif container options', () => {
+  it('offers gif as a video download target and video containers for downloaded gifs', () => {
+    expect(containersFor('video')).toContain('gif');
+
+    const gifMeta = media([
+      stream('direct', { kind: 'image', container: 'gif', hasVideo: false, hasAudio: false }),
+    ]);
+    const photoMeta = media([
+      stream('direct', { kind: 'image', container: 'jpg', hasVideo: false, hasAudio: false }),
+    ]);
+
+    expect(containersFor('image', gifMeta)).toContain('mp4');
+    expect(containersFor('image', gifMeta)).toContain('webm');
+    expect(containersFor('image', photoMeta)).not.toContain('mp4');
+    expect(fitContainer('mp4', 'image', gifMeta)).toBe('mp4');
+    expect(fitContainer('mp4', 'image', photoMeta)).toBeNull();
   });
 });

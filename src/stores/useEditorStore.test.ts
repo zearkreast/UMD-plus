@@ -32,6 +32,7 @@ vi.mock('@/services/ipc', () => ({
     return backend.probe;
   },
   allowMediaPreview: async () => {},
+  prepareGifPreview: async (path: string) => `${path}.preview.mp4`,
   mediaKeyframes: async () => [],
   requestTimeline: async () => {},
   startExport: async () => {},
@@ -685,5 +686,25 @@ describe('opening', () => {
     const options = selectOptions(useEditorStore.getState())!;
     expect(options.container).toBe('mkv');
     expect(options.mode).toBe('lossless');
+  });
+
+  test('an animated gif opens with a preview proxy and defaults to gif re-encode', async () => {
+    await openClip('C:/tmp/dance.gif', {
+      container: 'gif',
+      videoCodec: 'gif',
+      hasAudio: false,
+      audioCodec: null,
+      audioBitrateKbps: null,
+      durationSec: 4.5,
+      videoDurationSec: 4.5,
+      fps: 15,
+    });
+
+    const state = useEditorStore.getState();
+    const clip = state.pool[0]!;
+    expect(clip.previewSrc).toBe('asset://C:/tmp/dance.gif.preview.mp4');
+    const options = selectOptions(state)!;
+    expect(options.container).toBe('gif');
+    expect(options.mode).toBe('reencode');
   });
 });

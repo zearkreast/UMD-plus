@@ -165,7 +165,13 @@ impl DownloadPlan {
 /// an unrecognised container is left to FFmpeg to accept or refuse -- claiming
 /// to know better would only block a merge that would have worked.
 pub fn container_holds_video(container: &str, codec: &str) -> bool {
+    if container == "gif" {
+        return false;
+    }
     let codec = codec.trim().to_ascii_lowercase();
+    if codec == "gif" {
+        return false;
+    }
     if codec.is_empty() {
         return true;
     }
@@ -180,6 +186,9 @@ pub fn container_holds_video(container: &str, codec: &str) -> bool {
 }
 
 pub fn container_holds_audio(container: &str, codec: &str) -> bool {
+    if container == "gif" {
+        return false;
+    }
     let codec = codec.trim().to_ascii_lowercase();
     if codec.is_empty() {
         return true;
@@ -655,6 +664,9 @@ fn assemble(
     audio: Option<&MediaFormat>,
     requested_container: Option<&str>,
 ) -> DownloadPlan {
+    // GIF has no sound track, so requesting a video as GIF drops any separate
+    // audio stream instead of downloading and merging sound only to throw it away.
+    let audio = audio.filter(|_| requested_container != Some("gif"));
     let needs_merge = audio.is_some();
     let source_container = default_container(Some(video), audio);
     let container = requested_container.unwrap_or(&source_container).to_string();
@@ -1875,5 +1887,31 @@ mod tests {
         )
         .unwrap();
         assert_eq!(alone.quality_label, "160 kbps");
+    }
+
+    #[test]
+    fn requesting_gif_for_a_split_video_drops_separate_audio_and_converts() {
+        let meta = metadata(vec![
+            format("137", FormatKind::Video, Some(1080), None, "mp4"),
+            format("140", FormatKind::Audio, None, Some(128.0), "m4a"),
+        ]);
+        let result = build(
+            &meta,
+            DownloadMode::Video,
+            QualityPreference::Best,
+            None,
+            None,
+            Some("gif"),
+            WatermarkPreference::Any,
+        )
+        .unwrap();
+
+        assert_eq!(result.container, "gif");
+        assert_eq!(result.convert_to.as_deref(), Some("gif"));
+        assert!(result.audio.is_none());
+        assert!(!result.needs_merge);
+        assert!(!container_holds_video("gif", "h264"));
+        assert!(!container_holds_video("mp4", "gif"));
+        assert!(!container_holds_audio("gif", "aac"));
     }
 }

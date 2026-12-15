@@ -519,7 +519,7 @@ async fn download_analyzed(
     // move with what is left, for the file and for a split by chapters.
     let mut metadata = metadata;
     let produced = match (settings.skip_sponsors, metadata.duration_sec, cuts::youtube_id(&metadata.canonical_url).or_else(|| cuts::youtube_id(&metadata.url))) {
-        (true, Some(length), Some(id)) if plan.image.is_none() && metadata.music.is_none() => {
+        (true, Some(length), Some(id)) if plan.image.is_none() && metadata.music.is_none() && plan.container != "gif" => {
             on_update(aggregate.processing(DownloadStage::Finalizing, Some(95.0)));
             let (file, kept) = cuts::take_out_sponsors(task_id, produced, &id, length, settings, &control, temp_dir).await?;
             if !kept.is_empty() {
@@ -531,7 +531,7 @@ async fn download_analyzed(
     };
 
     let subtitle = match (request.external_subtitle.as_ref(), request.subtitle_language.as_deref()) {
-        _ if plan.video.is_none() => None,
+        _ if plan.video.is_none() || plan.container == "gif" => None,
         (Some(picked), _) => {
             on_update(aggregate.processing(DownloadStage::Finalizing, Some(96.0)));
             let stem = temp_dir.join(format!("{task_id}.subtitle"));
@@ -553,8 +553,9 @@ async fn download_analyzed(
         (None, None) => None,
     };
     on_update(aggregate.processing(DownloadStage::Finalizing, Some(97.0)));
-    // A song was written with its own tags above, and a picture is its own file.
-    let describe = settings.embed_metadata && metadata.music.is_none() && plan.image.is_none();
+    // A song was written with its own tags above, and a picture or GIF is its own file.
+    let describe =
+        settings.embed_metadata && metadata.music.is_none() && plan.image.is_none() && plan.container != "gif";
     let mut writing = |percent: Option<f64>| on_update(aggregate.processing(DownloadStage::Finalizing, percent));
     let (produced, subtitle) = embed_extras(
         task_id,
@@ -584,13 +585,13 @@ async fn download_analyzed(
             }
         }
     }
-    if request.split_chapters && plan.image.is_none() {
+    if request.split_chapters && plan.image.is_none() && plan.container != "gif" {
         let written = cuts::split_into_chapters(task_id, &final_path, &metadata.file_tags.chapters, &control).await?;
         log_info!("downloader", "task {task_id}: wrote {written} chapters beside the file");
     }
     // The cover as a picture of its own, beside the file and named after it.
-    // Not for a picture, which is its own cover. Losing it loses no download.
-    if settings.save_cover && plan.image.is_none() {
+    // Not for a picture or GIF, which is its own cover. Losing it loses no download.
+    if settings.save_cover && plan.image.is_none() && plan.container != "gif" {
         let url = metadata.music.as_ref().and_then(|song| song.cover_url.as_deref()).or(metadata.thumbnail_url.as_deref());
         if let Some(url) = url {
             match fetch_cover(url, &temp_dir.join(format!("{task_id}.keep")), settings).await {

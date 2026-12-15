@@ -280,6 +280,13 @@ export const frameAt = (path: string, seconds: number, height: number) =>
 export const allowMediaPreview = (path: string) =>
   invoke<void>('allow_media_preview', { path });
 
+/**
+ * Build (or reuse) a cached MP4 preview proxy for an animated GIF so the
+ * editor's `<video>` player can play and scrub it natively.
+ */
+export const prepareGifPreview = (path: string) =>
+  invoke<string>('prepare_gif_preview', { path });
+
 // -- history ---------------------------------------------------------------
 
 /** Which of the history to list, and in what order; everything, newest first, when left out. */

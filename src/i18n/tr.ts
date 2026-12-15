@@ -1035,6 +1035,7 @@ export const tr: Record<TranslationKey, string> = {
   'editor.soundOnlyFormat': 'Yalnızca ses',
   'editor.soundHint': 'Ses yeniden yazılır; kesilen yerler, ses düzeyi ve geçişler uygulanır.',
   'editor.soundOnlyHint': 'Görüntü atılır, yalnızca ses yazılır.',
+  'editor.gifHint': 'Hareketli ve döngülü GIF olarak yeniden çizilir; ses içermez.',
   'editor.soundFinish': 'Yumuşak geçiş ve düzey',
   'editor.fadeIn': 'Girişte',
   'editor.fadeOut': 'Çıkışta',

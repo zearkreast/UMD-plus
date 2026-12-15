@@ -103,8 +103,8 @@ export function DownloadOptionsPanel({
     [metadata, options.mode],
   );
   const containers = useMemo(
-    () => containerOptions(options.mode, ffmpegAvailable),
-    [options.mode, ffmpegAvailable],
+    () => containerOptions(options.mode, ffmpegAvailable, metadata),
+    [options.mode, ffmpegAvailable, metadata],
   );
   const watermark = watermarkState(metadata);
   const languages = useMemo(() => audioLanguageOptions(metadata), [metadata]);

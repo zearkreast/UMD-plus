@@ -400,8 +400,10 @@ impl TimelineManager {
             .clamp(MIN_CELL_HEIGHT, MAX_CELL_HEIGHT);
         let (chunk_frames, chunks) = chunk_plan(cells);
         // Only when there is genuinely a keyframe to spare per cell. See
-        // [`KEYFRAME_STEP_SEC`].
-        let keyframes_only = length_sec / f64::from(cells) >= KEYFRAME_STEP_SEC;
+        // [`KEYFRAME_STEP_SEC`]. GIF frames are decoded sequentially rather than
+        // through keyframe seeks.
+        let keyframes_only = length_sec / f64::from(cells) >= KEYFRAME_STEP_SEC
+            && probe.video_codec.as_deref() != Some("gif");
 
         let mut data = FilmstripData {
             // The total the strip will have, settled now and never changed.
@@ -611,6 +613,82 @@ pub async fn frame_at(path: &str, seconds: f64, height: u32) -> AppResult<String
     }
     outcome?;
     Ok(cache::encode_data_url("image/jpeg", &jpeg))
+}
+
+/// Build (or reuse from cache) a fast H.264 preview MP4 for an animated GIF so
+/// the editor's `<video>` element can play, scrub and step frame-by-frame
+/// smoothly while exports still read the original `.gif`.
+pub async fn preview_proxy(path: &str, cache_limit_mb: u64) -> AppResult<String> {
+    tools::require_ffmpeg()?;
+    let file = Path::new(path);
+    if !file.is_file() {
+        return Err(AppError::Io(format!("{path} is not a file")));
+    }
+
+    let stored = artifact_path(file, "preview", "v1", "mp4");
+    if let Some(cached) = &stored {
+        if std::fs::metadata(cached).is_ok_and(|meta| meta.is_file() && meta.len() > 0) {
+            cache::touch(cached);
+            return Ok(cached.to_string_lossy().into_owned());
+        }
+    }
+
+    let scratch = paths::temp_dir()?;
+    let tmp = scratch.join(format!("{}.mp4", util::new_id("gifprev")));
+    let args = preview_proxy_args(file, &tmp);
+    let control = TaskControl::new();
+    let mut noop = || {};
+    let outcome = run_for_files(&args, &control, &mut noop).await;
+    if let Err(err) = outcome {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(err);
+    }
+
+    if let Some(cached) = stored {
+        if std::fs::rename(&tmp, &cached).is_err() {
+            std::fs::copy(&tmp, &cached).map_err(|err| {
+                let _ = std::fs::remove_file(&tmp);
+                AppError::Io(format!("preview could not be cached: {err}"))
+            })?;
+            let _ = std::fs::remove_file(&tmp);
+        }
+        cache::enforce_limit(cache_limit_mb);
+        return Ok(cached.to_string_lossy().into_owned());
+    }
+
+    Ok(tmp.to_string_lossy().into_owned())
+}
+
+fn preview_proxy_args(input: &Path, output: &Path) -> Vec<String> {
+    vec![
+        "-nostdin".into(),
+        "-hide_banner".into(),
+        "-loglevel".into(),
+        "error".into(),
+        "-y".into(),
+        "-i".into(),
+        input.to_string_lossy().into_owned(),
+        "-an".into(),
+        "-sn".into(),
+        "-dn".into(),
+        "-vf".into(),
+        SQUARE_PIXELS.into(),
+        "-c:v".into(),
+        "libx264".into(),
+        "-preset".into(),
+        "ultrafast".into(),
+        "-tune".into(),
+        "fastdecode".into(),
+        "-crf".into(),
+        "20".into(),
+        "-pix_fmt".into(),
+        "yuv420p".into(),
+        "-g".into(),
+        "15".into(),
+        "-movflags".into(),
+        "+faststart".into(),
+        output.to_string_lossy().into_owned(),
+    ]
 }
 
 // -- what gets run ----------------------------------------------------------

@@ -31,7 +31,7 @@ use tauri::{AppHandle, Emitter};
 use crate::downloader::control::TaskControl;
 use crate::downloader::plan;
 use crate::error::{AppError, AppResult};
-use crate::media::ffmpeg::{self, AddedSound, AudioPlan, ExportPlan, PassSlice, ToneMap};
+use crate::media::ffmpeg::{self, AddedSound, AudioPlan, ExportPlan, GifPlan, PassSlice, ToneMap};
 use crate::model::{
     AspectRatio, EditSegment, ExportMode, ExportOptions, ExportRequest, ExportState, ExportStatus,
     MediaProbe,
@@ -56,8 +56,8 @@ const CUT_SHARE: f64 = 50.0;
 /// Containers an export may be written into. An extension that reached the
 /// command line unchecked would be an output path nobody chose. The last five
 /// hold sound alone; see [`ffmpeg::AUDIO_CONTAINERS`].
-pub(crate) const CONTAINERS: [&str; 9] =
-    ["mp4", "mkv", "mov", "webm", "mp3", "m4a", "opus", "flac", "wav"];
+pub(crate) const CONTAINERS: [&str; 10] =
+    ["mp4", "mkv", "mov", "webm", "gif", "mp3", "m4a", "opus", "flac", "wav"];
 
 /// The range a chosen video bitrate is held to, in kilobits a second. Why these
 /// two is said where they are applied, in [`checked_options`].
@@ -219,6 +219,12 @@ impl ExportManager {
         if ffmpeg::is_audio_container(&options.container) && !probe.has_audio && sound.is_none() {
             return Err(AppError::Other(format!("{} has no sound to export", probe.file_name)));
         }
+        if ffmpeg::is_gif_container(&options.container) && !probe.has_video {
+            return Err(AppError::Other(format!(
+                "{} has no picture to export as a .gif",
+                probe.file_name
+            )));
+        }
 
         let mut seeks: Vec<f64> = Vec::new();
         if options.mode == ExportMode::Lossless {
@@ -338,6 +344,9 @@ impl ExportManager {
     async fn execute(self: &Arc<Self>, job: &Job, control: Arc<TaskControl>) -> AppResult<()> {
         if ffmpeg::is_audio_container(&job.options.container) {
             return self.run_audio(job, control).await;
+        }
+        if ffmpeg::is_gif_container(&job.options.container) {
+            return self.run_gif(job, control).await;
         }
         match job.options.mode {
             ExportMode::Lossless => self.run_lossless(job, control).await,
@@ -460,6 +469,24 @@ impl ExportManager {
             options: &job.options,
             original: job.keeps_original(),
             sound: job.added_sound(),
+        })?;
+        self.pass(&args, Some(job.kept_sec()), PassSlice::whole(), control)
+            .await
+    }
+
+    /// Every range, cut, joined and palette-encoded as an animated GIF.
+    async fn run_gif(self: &Arc<Self>, job: &Job, control: Arc<TaskControl>) -> AppResult<()> {
+        let args = ffmpeg::gif_args(&GifPlan {
+            input: &job.input,
+            output: &job.output,
+            segments: &job.segments,
+            options: &job.options,
+            source_frame: job.probe.width.zip(job.probe.height).map(|(width, height)| {
+                square_pixels(width, height, job.probe.pixel_aspect.unwrap_or(1.0))
+            }),
+            source_fps: job.probe.fps,
+            source_is_gif: job.probe.container == "gif"
+                || job.probe.video_codec.as_deref() == Some("gif"),
         })?;
         self.pass(&args, Some(job.kept_sec()), PassSlice::whole(), control)
             .await
@@ -694,9 +721,11 @@ fn checked_options(mut options: ExportOptions) -> AppResult<ExportOptions> {
     };
     options.fade_in_sec = fade(options.fade_in_sec);
     options.fade_out_sec = fade(options.fade_out_sec);
-    // Sound on its own is always written afresh: there is no picture to keep
-    // untouched, and the fades and the levelling are new sound.
-    if ffmpeg::is_audio_container(&options.container) {
+    // Sound on its own and animated GIFs are always written afresh: neither
+    // has a stream that can be copied through untouched.
+    if ffmpeg::is_audio_container(&options.container)
+        || ffmpeg::is_gif_container(&options.container)
+    {
         options.mode = ExportMode::Reencode;
     }
     Ok(options)
@@ -1880,5 +1909,17 @@ mod tests {
         ] {
             assert!(!status.is_active(), "{status:?}");
         }
+    }
+
+    #[test]
+    fn gif_container_is_accepted_and_always_reencoded() {
+        let options = ExportOptions {
+            mode: ExportMode::Lossless,
+            container: "GIF".into(),
+            ..ExportOptions::default()
+        };
+        let checked = checked_options(options).unwrap();
+        assert_eq!(checked.container, "gif");
+        assert_eq!(checked.mode, ExportMode::Reencode);
     }
 }
