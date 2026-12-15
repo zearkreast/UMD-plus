@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { FileAudio, FileImage, FileVideo, FolderOpen, RotateCw, X } from 'lucide-react';
 import { memo, useState } from 'react';
 
+import { FileAudio, FileImage, FileVideo, FolderOpen, Retry, X } from '@/components/ui/icons';
 import { IconButton } from '@/components/ui/IconButton';
 import { ROW_LINE } from '@/components/ui/ListGroup';
 import { Progress } from '@/components/ui/Progress';
@@ -196,7 +196,7 @@ export const ConvertCard = memo(function ConvertCard({
         >
           {isAbandoned && (
             <IconButton
-              icon={<RotateCw size={15} />}
+              icon={<Retry size={17} />}
               label={t('downloads.retry')}
               size={ACTION_SIZE}
               onClick={() => onRetry(job.id)}
@@ -206,7 +206,7 @@ export const ConvertCard = memo(function ConvertCard({
               conversion row has no Share to stand in for it. */}
           {outputPath && file.problem !== 'missing' && (
             <IconButton
-              icon={<FolderOpen size={15} />}
+              icon={<FolderOpen size={17} />}
               label={t('downloads.showInFolder')}
               size={ACTION_SIZE}
               onClick={file.reveal}
@@ -214,14 +214,14 @@ export const ConvertCard = memo(function ConvertCard({
           )}
           {isDone || isAbandoned ? (
             <IconButton
-              icon={<X size={15} />}
+              icon={<X size={17} />}
               label={t('convert.remove')}
               size={ACTION_SIZE}
               onClick={() => onRemove(job.id)}
             />
           ) : (
             <IconButton
-              icon={<X size={15} />}
+              icon={<X size={17} />}
               label={t('downloads.cancel')}
               size={ACTION_SIZE}
               onClick={() => onCancel(job.id)}

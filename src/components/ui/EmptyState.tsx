@@ -1,11 +1,10 @@
-import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import type { IconComponent } from './icons';
 import { cn } from '@/lib/cn';
 
 interface EmptyStateProps {
-  /** A lucide icon, passed as the component: `icon={Download}`. */
-  icon: LucideIcon;
+  icon: IconComponent;
   title: string;
   body?: string;
   action?: ReactNode;
@@ -25,7 +24,7 @@ export function EmptyState({ icon: Icon, title, body, action, className }: Empty
       <span aria-hidden="true" className="relative mb-5 flex size-16 items-center justify-center">
         <span className="absolute inset-0 rounded-[20px] bg-[image:var(--brand-gradient)] opacity-[0.16] blur-xl" />
         <span className="surface-card relative flex size-16 items-center justify-center rounded-[20px]">
-          <Icon size={28} strokeWidth={1.6} className="text-accent" />
+          <Icon size={28} className="text-accent" />
         </span>
       </span>
       <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-fg">{title}</h3>

@@ -1,6 +1,6 @@
-import { Check, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { Check, Search } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { InlineNotice } from '@/components/ui/InlineNotice';
@@ -106,7 +106,7 @@ export function SubtitleSearchDialog({ open, onClose, title, onPick }: SubtitleS
           void search(query);
         }}
       >
-        <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
           <TextInput
             label={t('subsearch.name')}
             value={query.query}
@@ -219,7 +219,7 @@ function HitRow({ hit, on, onSelect }: { hit: SubtitleHit; on: boolean; onSelect
           on ? 'bg-accent text-white' : 'border-[1.5px] border-fg-faint',
         )}
       >
-        {on && <Check size={12} strokeWidth={3} />}
+        {on && <Check size={12} />}
       </span>
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate text-[13px] font-medium', on ? 'text-accent' : 'text-fg')}>

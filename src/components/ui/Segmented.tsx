@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 
+import type { IconComponent } from './icons';
 import { cn } from '@/lib/cn';
 import { SPRING } from '@/lib/motion';
 import { IS_MOBILE } from '@/lib/platform';
@@ -9,7 +10,7 @@ import { triggerHaptic } from '@/lib/uiStyle';
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
-  icon?: ReactNode;
+  icon?: IconComponent;
   disabled?: boolean;
 }
 
@@ -45,6 +46,8 @@ export function Segmented<T extends string>({
   const ownId = useId();
   const layoutId = thumbId ?? ownId;
 
+  const stacked = IS_MOBILE && options.length >= 3 && options.every((option) => option.icon);
+
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {label && <span className="text-[12.5px] font-medium text-fg-muted">{label}</span>}
@@ -57,6 +60,7 @@ export function Segmented<T extends string>({
       >
         {options.map((option) => {
           const selected = option.value === value;
+          const Icon = option.icon;
           return (
             <button
               key={option.value}
@@ -69,7 +73,7 @@ export function Segmented<T extends string>({
                 onChange(option.value);
               }}
               className={cn(
-                'segmented-option relative flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] font-medium',
+                'segmented-option relative flex min-w-0 flex-auto cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] font-medium',
                 'transition-colors duration-150 ease-out-quint',
                 'disabled:pointer-events-none disabled:opacity-40',
                 IS_MOBILE
@@ -96,10 +100,13 @@ export function Segmented<T extends string>({
                   )}
                 />
               )}
-              <span className="relative z-10 flex min-w-0 items-center justify-center gap-1.5">
-                {option.icon && (
-                  <span className="flex shrink-0">{option.icon}</span>
+              <span
+                className={cn(
+                  'relative z-10 flex min-w-0 items-center justify-center',
+                  stacked ? 'flex-col gap-1 min-[440px]:flex-row min-[440px]:gap-1.5' : 'gap-1.5',
                 )}
+              >
+                {Icon && <Icon size={IS_MOBILE ? 17 : 15} className="shrink-0" />}
                 <span className={IS_MOBILE ? 'min-w-0 break-words' : 'truncate'}>
                   {option.label}
                 </span>

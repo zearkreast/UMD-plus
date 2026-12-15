@@ -1,6 +1,6 @@
-import { Check } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 
+import { Check, Trash } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { InlineNotice } from '@/components/ui/InlineNotice';
 import { ListGroup } from '@/components/ui/ListGroup';
@@ -110,7 +110,13 @@ export function ClearHistoryModal({ open, onClose, onCleared }: ClearHistoryModa
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button variant="danger" loading={clearing} disabled={!canClear} onClick={() => void clear()}>
+          <Button
+            variant="danger"
+            icon={IS_MOBILE ? undefined : <Trash size={16} />}
+            loading={clearing}
+            disabled={!canClear}
+            onClick={() => void clear()}
+          >
             {t('history.clear')}
           </Button>
         </>
@@ -147,7 +153,6 @@ export function ClearHistoryModal({ open, onClose, onCleared }: ClearHistoryModa
                   {selected && (
                     <Check
                       size={IS_MOBILE ? 18 : 16}
-                      strokeWidth={2.25}
                       aria-hidden="true"
                       className="shrink-0 text-accent"
                     />

@@ -1,6 +1,6 @@
-import { Check, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Check, Sparkles, X } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';

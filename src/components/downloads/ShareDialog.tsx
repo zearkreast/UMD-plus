@@ -1,7 +1,7 @@
-import { Check, Copy, FolderOpen } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { siDiscord, siTelegram, siWhatsapp } from 'simple-icons';
 
+import { Check, Copy, FolderOpen } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useTranslation } from '@/i18n';

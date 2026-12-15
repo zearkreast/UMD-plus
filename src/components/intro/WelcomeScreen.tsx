@@ -1,19 +1,23 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useEffect, useState } from 'react';
+
 import {
   Check,
   ChevronLeft,
   ChevronRight,
   Download,
+  Folder,
   FolderOpen,
-  Link2,
+  Link,
+  Moon,
   Palette,
-  SlidersHorizontal,
+  Sliders,
   Sparkles,
+  Sun,
+  SystemTheme,
   Wrench,
-} from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
-
+} from '@/components/ui/icons';
 import { Logo } from '@/components/layout/Logo';
 import { AccentColorPicker } from '@/components/settings/AccentColorPicker';
 import { BrowserLinkCard, useBridgeStatus } from '@/components/settings/BrowserLinkCard';
@@ -42,8 +46,8 @@ type StepId = 'welcome' | 'tools' | 'connector' | 'features' | 'ready';
 const STEPS: readonly { id: StepId; label: TranslationKey; icon: typeof Sparkles }[] = [
   { id: 'welcome', label: 'onboarding.stepLook', icon: Palette },
   { id: 'tools', label: 'onboarding.stepTools', icon: Wrench },
-  { id: 'connector', label: 'onboarding.stepConnector', icon: Link2 },
-  { id: 'features', label: 'onboarding.stepFeatures', icon: SlidersHorizontal },
+  { id: 'connector', label: 'onboarding.stepConnector', icon: Link },
+  { id: 'features', label: 'onboarding.stepFeatures', icon: Sliders },
   { id: 'ready', label: 'onboarding.stepReady', icon: Sparkles },
 ];
 
@@ -296,14 +300,14 @@ export function WelcomeScreen({
                       title={t('settings.theme')}
                       stacked={IS_MOBILE}
                       control={
-                        <div className={IS_MOBILE ? 'w-full' : 'w-[240px]'}>
+                        <div className={IS_MOBILE ? 'w-full' : 'w-[272px]'}>
                           <Segmented
                             size="sm"
                             value={settings.theme}
                             options={[
-                              { value: 'system', label: t('settings.themeSystem') },
-                              { value: 'light', label: t('settings.themeLight') },
-                              { value: 'dark', label: t('settings.themeDark') },
+                              { value: 'system', label: t('settings.themeSystem'), icon: SystemTheme },
+                              { value: 'light', label: t('settings.themeLight'), icon: Sun },
+                              { value: 'dark', label: t('settings.themeDark'), icon: Moon },
                             ]}
                             onChange={(theme) => void update({ theme: theme as ThemePreference })}
                           />
@@ -416,14 +420,14 @@ export function WelcomeScreen({
                       <SettingRow
                         title={
                           <span className="flex items-center gap-2">
-                            <FolderOpen size={15} aria-hidden="true" className="shrink-0 text-fg-muted" />
+                            <Folder size={15} aria-hidden="true" className="shrink-0 text-fg-muted" />
                             <Tooltip label={settings.downloadDir}>
                               <span className="truncate">{truncateMiddle(settings.downloadDir, 46)}</span>
                             </Tooltip>
                           </span>
                         }
                         control={
-                          <Button size="sm" variant="secondary" onClick={() => void pickFolder()}>
+                          <Button size="sm" variant="secondary" icon={<FolderOpen size={16} />} onClick={() => void pickFolder()}>
                             {t('settings.browse')}
                           </Button>
                         }
@@ -436,7 +440,7 @@ export function WelcomeScreen({
               {step.id === 'connector' && (
                 <>
                   <StepHeading
-                    icon={<Link2 size={18} />}
+                    icon={<Link size={18} />}
                     title={t(IS_MOBILE ? 'onboarding.connectorTitleMobile' : 'onboarding.connectorTitle')}
                     body={t(IS_MOBILE ? 'onboarding.connectorBodyMobile' : 'onboarding.connectorBody')}
                   />
@@ -484,7 +488,7 @@ export function WelcomeScreen({
               {step.id === 'features' && (
                 <>
                   <StepHeading
-                    icon={<SlidersHorizontal size={18} />}
+                    icon={<Sliders size={18} />}
                     title={t('onboarding.featuresTitle')}
                     body={t('onboarding.featuresBody')}
                   />

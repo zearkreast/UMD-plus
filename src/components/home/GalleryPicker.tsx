@@ -1,6 +1,6 @@
-import { Check, ImageOff, Music, Play } from 'lucide-react';
 import { useRef, type Dispatch, type RefObject, type SetStateAction } from 'react';
 
+import { Check, ImageOff, Music, Play } from '@/components/ui/icons';
 import { CHIP } from '@/components/home/MediaPreviewCard';
 import { useNearViewport } from '@/hooks/useNearViewport';
 import { useThumbnail } from '@/hooks/useThumbnail';
@@ -180,7 +180,7 @@ function GalleryTile({
           ) : item.kind === 'audio' ? (
             <Music size={11} />
           ) : (
-            <Play size={11} fill="currentColor" />
+            <Play size={11} />
           )}
         </span>
       )}
@@ -196,7 +196,7 @@ function GalleryTile({
             : 'border-[1.5px] border-white/90 bg-black/10 shadow-[0_1px_2px_rgb(0_0_0/0.3)]',
         )}
       >
-        {on && <Check size={13} strokeWidth={3} />}
+        {on && <Check size={13} />}
       </span>
     </button>
   );

@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { readText } from '@tauri-apps/plugin-clipboard-manager';
-import { Bell, CircleCheck, Clock, Link2, ListVideo, RotateCcw, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { Bell, CircleCheck, Clock, Link, ListVideo, Reset, type IconComponent } from '@/components/ui/icons';
 import { AnalyzingCard } from '@/components/home/AnalyzingCard';
 import { BatchLinks } from '@/components/home/BatchLinks';
 import { ClipboardSuggestion } from '@/components/home/ClipboardSuggestion';
@@ -773,7 +773,7 @@ export function HomePage({
                 onClick={clearAll}
                 className="pressable mx-auto flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] font-medium text-fg-muted hover:text-fg"
               >
-                <RotateCcw size={13} />
+                <Reset size={13} />
                 {t('preview.startOver')}
               </button>
             </motion.div>
@@ -802,7 +802,7 @@ export function HomePage({
               className="surface-card flex flex-col items-center gap-3 rounded-[var(--radius-panel)] px-10 py-7 text-[14px] font-medium text-fg shadow-floating"
             >
               <span className="brand-fill flex size-12 items-center justify-center rounded-2xl">
-                <Link2 size={22} />
+                <Link size={22} />
               </span>
               {t('input.dropHint')}
             </motion.div>
@@ -823,7 +823,7 @@ function NoteRow({
   action,
   children,
 }: {
-  icon: LucideIcon;
+  icon: IconComponent;
   tone?: 'accent' | 'success';
   action?: ReactNode;
   children: ReactNode;
@@ -837,7 +837,7 @@ function NoteRow({
           tone === 'success' ? 'bg-success-soft text-success' : 'bg-accent-soft text-accent',
         )}
       >
-        <Icon size={15} strokeWidth={2.2} />
+        <Icon size={15} />
       </span>
       <span className="min-w-0 flex-1 text-[13px] leading-snug text-fg-muted">{children}</span>
       {action}

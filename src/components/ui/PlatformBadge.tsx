@@ -1,5 +1,4 @@
-import { File, Globe, Link, type LucideIcon } from 'lucide-react';
-
+import { File, Globe, Link, type IconComponent } from './icons';
 import { cn } from '@/lib/cn';
 import { platformPresentation } from '@/lib/platforms';
 import type { PlatformId } from '@/types';
@@ -19,7 +18,7 @@ const SIZES = {
 } as const;
 
 /** What stands in for a logo where there is no platform to have one. */
-const NEUTRAL_ICON: Partial<Record<PlatformId, LucideIcon>> = {
+const NEUTRAL_ICON: Partial<Record<PlatformId, IconComponent>> = {
   direct: File,
   generic: Globe,
   unknown: Link,
@@ -68,7 +67,7 @@ export function PlatformBadge({ platform, size = 'md', className }: PlatformBadg
           <path d={icon} />
         </svg>
       ) : (
-        <Neutral size={glyphSize} strokeWidth={2} aria-hidden="true" />
+        <Neutral size={glyphSize} aria-hidden="true" />
       )}
     </span>
   );

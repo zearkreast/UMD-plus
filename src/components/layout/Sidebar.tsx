@@ -1,14 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  Download,
-  House,
-  Info,
-  Film,
-  Settings as SettingsIcon,
-  type LucideIcon,
-} from 'lucide-react';
 import { memo, useMemo } from 'react';
 
+import {
+  Download,
+  Film,
+  House,
+  Info,
+  Settings as SettingsIcon,
+  type IconComponent,
+} from '@/components/ui/icons';
 import { Progress } from '@/components/ui/Progress';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useTranslation } from '@/i18n';
@@ -33,7 +33,7 @@ export type Route =
 interface NavEntry {
   route: Route;
   label: TranslationKey;
-  icon: LucideIcon;
+  icon: IconComponent;
 }
 
 /**
@@ -79,10 +79,10 @@ const RAIL = 'w-[64px]';
 /**
  * Where an icon stands from the left of its row, so it is centred in the rail
  * and stays exactly there when the sidebar opens: 12px of padding beside the
- * rows, and 11px inside a 40px row for an 18px icon. Nothing moves sideways
+ * rows, and 10px inside a 40px row for a 20px icon. Nothing moves sideways
  * while the width changes; the labels only fade in beside the icons.
  */
-const ROW_PAD = 'pl-[11px] pr-2.5';
+const ROW_PAD = 'px-2.5';
 
 interface SidebarProps {
   route: Route;
@@ -237,8 +237,8 @@ function NavButton({
         </motion.span>
       )}
       <Icon
-        size={18}
-        strokeWidth={active ? 2.2 : 1.9}
+        size={20}
+        active={active}
         className={cn('relative z-10 shrink-0 transition-colors duration-150', active && 'text-accent')}
       />
       <span
@@ -266,7 +266,7 @@ function NavButton({
           <span
             aria-hidden="true"
             className={cn(
-              'brand-track absolute left-[25px] top-[8px] z-10 size-[7px] rounded-full ring-2 ring-[var(--surface-sunken)]',
+              'brand-track absolute left-[27px] top-[6px] z-10 size-[7px] rounded-full ring-2 ring-[var(--surface-sunken)]',
               'transition-opacity duration-200 ease-out-quint',
               collapsed ? 'opacity-100' : 'opacity-0',
             )}

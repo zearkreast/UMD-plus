@@ -1,6 +1,6 @@
-import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { ChevronRight } from './icons';
 import { cn } from '@/lib/cn';
 import { IS_MOBILE } from '@/lib/platform';
 import { ListGroup, ListGroupLabel } from './ListGroup';

@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { useEffect, useState } from 'react';
+
 import {
   Check,
   ChevronRight,
@@ -13,11 +15,9 @@ import {
   Puzzle,
   Smartphone,
   TriangleAlert,
+  type IconComponent,
   Unplug,
-  type LucideIcon,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
-
+} from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { InlineNotice } from '@/components/ui/InlineNotice';
 import { PlatformBadge } from '@/components/ui/PlatformBadge';
@@ -162,7 +162,7 @@ export function lastRefreshed(status: BridgeStatus): number | null {
 }
 
 interface Presentation {
-  icon: LucideIcon;
+  icon: IconComponent;
   iconClass: string;
   badgeClass: string;
   bannerClass: string;

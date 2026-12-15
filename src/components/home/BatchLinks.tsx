@@ -1,6 +1,6 @@
-import { Download, X } from 'lucide-react';
 import { useState } from 'react';
 
+import { Download, X } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { InlineNotice } from '@/components/ui/InlineNotice';

@@ -1,6 +1,6 @@
-import { CircleAlert, CircleCheck, Square, SquareCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { CircleAlert, CircleCheck, Square, SquareCheck } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { InlineNotice } from '@/components/ui/InlineNotice';
 import { ListGroup } from '@/components/ui/ListGroup';

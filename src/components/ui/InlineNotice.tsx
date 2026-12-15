@@ -1,6 +1,6 @@
-import { CircleAlert, CircleCheck, Info, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { CircleAlert, CircleCheck, Info, type IconComponent } from './icons';
 import { cn } from '@/lib/cn';
 
 /*
@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn';
 
 type NoticeTone = 'error' | 'success' | 'info';
 
-const TONES: Record<NoticeTone, { icon: LucideIcon; className: string }> = {
+const TONES: Record<NoticeTone, { icon: IconComponent; className: string }> = {
   error: { icon: CircleAlert, className: 'text-error' },
   success: { icon: CircleCheck, className: 'text-success' },
   info: { icon: Info, className: 'text-fg-muted' },

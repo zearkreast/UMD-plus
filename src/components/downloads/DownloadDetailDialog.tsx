@@ -1,7 +1,7 @@
-import { Pause, Play, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 
+import { Pause, Play, X } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useTranslation } from '@/i18n';

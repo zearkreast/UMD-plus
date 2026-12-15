@@ -1,5 +1,4 @@
-import { Clipboard, X } from 'lucide-react';
-
+import { Clipboard, X } from '@/components/ui/icons';
 import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { IS_MOBILE } from '@/lib/platform';

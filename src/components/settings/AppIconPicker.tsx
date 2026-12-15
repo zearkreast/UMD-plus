@@ -1,5 +1,4 @@
-import { Check } from 'lucide-react';
-
+import { Check } from '@/components/ui/icons';
 import { Logo } from '@/components/layout/Logo';
 import { Toggle } from '@/components/ui/Toggle';
 import { useTranslation } from '@/i18n';
@@ -69,7 +68,7 @@ export function AppIconPicker({ value, black, onChange, onBlackChange }: AppIcon
                 <Logo size={30} variant={option.id} />
                 {selected && (
                   <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-accent text-accent-fg shadow-soft">
-                    <Check size={12} strokeWidth={2.8} aria-hidden="true" />
+                    <Check size={12} aria-hidden="true" />
                   </span>
                 )}
               </span>

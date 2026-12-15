@@ -1,7 +1,7 @@
-import { Pause, Share, X } from 'lucide-react';
 import { memo } from 'react';
 import { interpolate } from 'remotion';
 
+import { Download, History, Pause, Share, X } from '@/components/ui/icons';
 import { ROW_LINE } from '@/components/ui/ListGroup';
 import { cn } from '@/lib/cn';
 import { formatBytes, formatEta, formatSpeed } from '@/lib/format';
@@ -149,7 +149,16 @@ const DownloadsPage = memo(function DownloadsPage({ f, strings }: { f: number; s
 
 /** Sürüyor | Geçmiş, on Sürüyor: the half a download that was just started opens. */
 const Halves = memo(function Halves({ active, history }: { active: string; history: string }) {
-  return <Segmented options={[{ label: active }, { label: history }]} thumb={0} width={358} />;
+  return (
+    <Segmented
+      options={[
+        { label: active, icon: <Download size={17} /> },
+        { label: history, icon: <History size={17} /> },
+      ]}
+      thumb={0}
+      width={358}
+    />
+  );
 });
 
 const Thumbnail = memo(function Thumbnail() {

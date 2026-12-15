@@ -1,5 +1,4 @@
-import { Eye, Heart, ImageOff, Images, ListVideo, Music, Radio } from 'lucide-react';
-
+import { Eye, Heart, ImageOff, Images, ListVideo, Music, Radio } from '@/components/ui/icons';
 import { InlineNotice } from '@/components/ui/InlineNotice';
 import { PlatformBadge } from '@/components/ui/PlatformBadge';
 import { useThumbnail } from '@/hooks/useThumbnail';

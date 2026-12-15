@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
-import { Check, ChevronDown, CircleAlert, Copy, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 
+import { Check, ChevronDown, CircleAlert, Copy, Retry } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { InlineNotice } from '@/components/ui/InlineNotice';
 import { useMomentary } from '@/hooks/useMomentary';
@@ -60,7 +60,7 @@ export function ErrorCard({ error, onRetry, extraAction, actionError }: ErrorCar
 
           <div className="mt-3.5 flex flex-wrap items-center gap-2">
             {onRetry && error.retryable && (
-              <Button size="sm" variant="secondary" icon={<RotateCw size={13} />} onClick={onRetry}>
+              <Button size="sm" variant="secondary" icon={<Retry size={13} />} onClick={onRetry}>
                 {t('analyze.retry')}
               </Button>
             )}

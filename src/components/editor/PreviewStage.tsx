@@ -1,6 +1,6 @@
-import { AudioLines } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type RefObject } from 'react';
 
+import { AudioLines } from '@/components/ui/icons';
 import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { IS_MOBILE } from '@/lib/platform';

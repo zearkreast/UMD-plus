@@ -1,9 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { CircleAlert, FileAudio, FileImage, FilePlus2, FileVideo, Repeat, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import {
+  CircleAlert,
+  Convert,
+  FileAudio,
+  FileImage,
+  FilePlus,
+  FileVideo,
+  FolderOpen,
+  MEDIA_ICONS,
+  X,
+} from '@/components/ui/icons';
 import { ConvertCard } from '@/components/convert/ConvertCard';
 import { RecentDownloads } from '@/components/history/RecentDownloads';
 import { Button } from '@/components/ui/Button';
@@ -338,14 +348,14 @@ export function ConvertPage({
               dragging ? 'bg-accent-soft ring-2 ring-accent' : 'bg-surface',
             )}
           >
-            <FilePlus2 size={28} strokeWidth={1.5} aria-hidden="true" className="text-fg-faint" />
+            <Convert size={30} className="text-fg-muted" />
             <p className="mt-3 text-[14px] font-medium text-fg">
               {t(IS_MOBILE ? 'convert.pickTitle' : 'convert.dropTitle')}
             </p>
             <p className="mt-0.5 text-[12.5px] text-fg-muted">
               {t(IS_MOBILE ? 'convert.pickBody' : 'convert.dropBody')}
             </p>
-            <Button size="sm" variant="secondary" className="mt-4" onClick={() => void pickFiles()}>
+            <Button size="sm" variant="secondary" className="mt-4" icon={<FilePlus size={16} />} onClick={() => void pickFiles()}>
               {t('convert.chooseFiles')}
             </Button>
           </div>
@@ -355,7 +365,7 @@ export function ConvertPage({
               <ListGroupLabel className="min-w-0 flex-1 truncate">
                 {t('convert.fileCount', { n: files.length })}
               </ListGroupLabel>
-              <Button size="sm" variant="ghost" onClick={() => void pickFiles()}>
+              <Button size="sm" variant="ghost" icon={<FilePlus size={16} />} onClick={() => void pickFiles()}>
                 {t('convert.addMore')}
               </Button>
               <Button
@@ -402,7 +412,7 @@ export function ConvertPage({
           className="mb-3"
           value={kind}
           onChange={setKind}
-          options={CONVERT_KINDS.map((value) => ({ value, label: t(KIND_LABELS[value]) }))}
+          options={CONVERT_KINDS.map((value) => ({ value, label: t(KIND_LABELS[value]), icon: MEDIA_ICONS[value] }))}
         />
         <ListGroup>
           {/* A GIF is one format, so there is nothing to pick. */}
@@ -545,7 +555,7 @@ export function ConvertPage({
                       {t('convert.resetFolder')}
                     </Button>
                   )}
-                  <Button size="sm" variant="secondary" onClick={() => void pickFolder()}>
+                  <Button size="sm" variant="secondary" icon={<FolderOpen size={16} />} onClick={() => void pickFolder()}>
                     {t('options.change')}
                   </Button>
                 </div>
@@ -567,7 +577,7 @@ export function ConvertPage({
           variant="cta"
           size="lg"
           fullWidth
-          icon={<Repeat size={17} />}
+          icon={<Convert size={17} />}
           loading={submitting}
           disabled={ready.length === 0 || !ffmpegReady}
           onClick={() => void startConversion()}

@@ -1,5 +1,4 @@
-import { ChevronLeft, Info } from 'lucide-react';
-
+import { ChevronLeft, Info } from '@/components/ui/icons';
 import { IconButton } from '@/components/ui/IconButton';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';

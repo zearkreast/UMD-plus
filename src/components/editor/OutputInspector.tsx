@@ -1,6 +1,5 @@
 import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { ChevronDown, Music, RotateCcw, Sliders, X } from 'lucide-react';
 import {
   memo,
   useEffect,
@@ -11,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { ChevronDown, Export, FolderOpen, Music, Reset, Scissors, Sliders, X } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { IconButton } from '@/components/ui/IconButton';
@@ -948,12 +948,12 @@ export const OutputInspector = memo(function OutputInspector({
             {outputDir != null && (
               <IconButton
                 size="sm"
-                icon={<RotateCcw size={14} />}
+                icon={<Reset size={14} />}
                 label={t('convert.resetFolder')}
                 onClick={() => setOutputDir(null)}
               />
             )}
-            <Button size="sm" variant="secondary" onClick={() => void pickFolder()}>
+            <Button size="sm" variant="secondary" icon={<FolderOpen size={16} />} onClick={() => void pickFolder()}>
               {t('options.change')}
             </Button>
           </div>
@@ -970,6 +970,7 @@ export const OutputInspector = memo(function OutputInspector({
       options={TABS.map((value) => ({
         value,
         label: t(value === 'clip' ? 'editor.clipTab' : 'editor.outputTab'),
+        icon: value === 'clip' ? Scissors : Export,
       }))}
     />
   );

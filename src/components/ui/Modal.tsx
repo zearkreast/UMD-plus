@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { X } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { X } from './icons';
 import { useBackLayer } from '@/hooks/useBackLayer';
 import { cn } from '@/lib/cn';
 import { DIALOG, T } from '@/lib/motion';

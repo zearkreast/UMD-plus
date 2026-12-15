@@ -1,17 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { open } from '@tauri-apps/plugin-dialog';
+import { useEffect, useMemo, useState, type Ref } from 'react';
+
 import {
   ChevronDown,
   Download,
+  Folder,
   FolderOpen,
-  Image as ImageIcon,
-  Music,
+  MEDIA_ICONS,
+  Search,
   Sliders,
   TriangleAlert,
-  Video,
-} from 'lucide-react';
-import { useEffect, useMemo, useState, type Ref } from 'react';
-
+} from '@/components/ui/icons';
 import { SubtitleSearchDialog } from '@/components/home/SubtitleSearchDialog';
 import { useToolInstall } from '@/components/home/useToolInstall';
 import { InstallProgress } from '@/components/settings/ToolCard';
@@ -65,8 +65,6 @@ interface DownloadOptionsPanelProps {
   /** The link in the field is no longer the one these options are for. */
   stale?: boolean;
 }
-
-const MODE_ICONS = { video: Video, audio: Music, image: ImageIcon } as const;
 
 /** What a file may be split over: automatic, one connection, or a number. */
 const CONNECTION_CHOICES = ['auto', '1', '2', '4', '8', '16'] as const;
@@ -183,14 +181,11 @@ export function DownloadOptionsPanel({
     // moment ago becomes possible, and the summary has to say so.
   }, [metadata, request, ffmpegAvailable]);
 
-  const modeOptions: SegmentedOption<DownloadMode>[] = modes.map((mode) => {
-    const Icon = MODE_ICONS[mode];
-    return {
-      value: mode,
-      label: t(`options.mode${mode[0]!.toUpperCase()}${mode.slice(1)}` as never),
-      icon: <Icon size={14} />,
-    };
-  });
+  const modeOptions: SegmentedOption<DownloadMode>[] = modes.map((mode) => ({
+    value: mode,
+    label: t(`options.mode${mode[0]!.toUpperCase()}${mode.slice(1)}` as never),
+    icon: MEDIA_ICONS[mode],
+  }));
 
   const pickFolder = async () => {
     const selected = await open({
@@ -216,7 +211,7 @@ export function DownloadOptionsPanel({
         />
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[350px]:grid-cols-2">
         <Dropdown
           label={t('options.quality')}
           value={encodeQuality(options.quality)}
@@ -246,7 +241,7 @@ export function DownloadOptionsPanel({
       )}
 
       {subtitles.length > 1 && options.mode === 'video' && (
-        <div className="mt-3 grid min-w-0 gap-3">
+        <div className="mt-3 grid min-w-0 grid-cols-1 gap-3">
           <Dropdown
             label={t('options.subtitles')}
             value={options.subtitleLanguage ?? ''}
@@ -269,7 +264,7 @@ export function DownloadOptionsPanel({
         options.mode === 'video' &&
         !metadata.listing &&
         !metadata.song && (
-        <div className="mt-3 grid min-w-0 gap-3">
+        <div className="mt-3 grid min-w-0 grid-cols-1 gap-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-control)] bg-fill px-3 py-2.5">
             <span className="min-w-0 flex-1 basis-[160px]">
               <span className="block text-[13px] font-medium text-fg">{t('subsearch.row')}</span>
@@ -279,13 +274,13 @@ export function DownloadOptionsPanel({
                   : t('subsearch.rowHint')}
               </span>
             </span>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex max-w-full flex-wrap items-center gap-2">
               {options.externalSubtitle && (
                 <Button variant="ghost" size="sm" onClick={() => onChange({ externalSubtitle: null })}>
                   {t('subsearch.remove')}
                 </Button>
               )}
-              <Button variant="secondary" size="sm" onClick={() => setFindingSubtitles(true)}>
+              <Button variant="secondary" size="sm" icon={<Search size={15} />} onClick={() => setFindingSubtitles(true)}>
                 {options.externalSubtitle ? t('subsearch.change') : t('subsearch.find')}
               </Button>
             </div>
@@ -356,7 +351,7 @@ export function DownloadOptionsPanel({
             IS_MOBILE ? 'h-12' : 'h-9',
           )}
         >
-          <FolderOpen size={15} className="shrink-0 text-fg-muted" />
+          <Folder size={15} className="shrink-0 text-fg-muted" />
           <Tooltip label={outputDir}>
             <span
               className={cn(
@@ -372,8 +367,9 @@ export function DownloadOptionsPanel({
             <button
               type="button"
               onClick={pickFolder}
-              className="pressable h-7 shrink-0 rounded-[7px] px-2 text-[12.5px] font-medium text-accent hover:bg-accent-soft"
+              className="pressable inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[7px] px-2 text-[12.5px] font-medium text-accent hover:bg-accent-soft"
             >
+              <FolderOpen size={15} />
               {t('options.change')}
             </button>
           )}

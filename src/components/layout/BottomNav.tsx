@@ -1,7 +1,7 @@
 import { motion, type Variants } from 'motion/react';
-import { Download, Film, House, Settings as SettingsIcon, type LucideIcon } from 'lucide-react';
 import { memo } from 'react';
 
+import { Download, Film, House, Settings as SettingsIcon, type IconComponent } from '@/components/ui/icons';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
@@ -10,7 +10,7 @@ import { triggerHaptic } from '@/lib/uiStyle';
 import type { UiStyle } from '@/types';
 import { badgeFor, type Route } from './Sidebar';
 
-const ENTRIES: { route: Route; label: TranslationKey; icon: LucideIcon }[] = [
+const ENTRIES: { route: Route; label: TranslationKey; icon: IconComponent }[] = [
   { route: 'home', label: 'nav.home', icon: House },
   { route: 'downloads', label: 'nav.downloads', icon: Download },
   { route: 'editor', label: 'nav.editor', icon: Film },
@@ -132,8 +132,8 @@ export const BottomNav = memo(function BottomNav({
                 className="flex"
               >
                 <Icon
-                  size={isOneUi ? 22 : 21}
-                  strokeWidth={isOneUi && active ? 2.3 : 2}
+                  size={isOneUi ? 24 : 23}
+                  active={active}
                   className={cn(
                     'transition-colors duration-150 ease-out-quint',
                     active ? 'text-accent' : 'text-fg-muted',
@@ -141,7 +141,7 @@ export const BottomNav = memo(function BottomNav({
                 />
               </motion.span>
               {badge > 0 && (
-                <span className="brand-track tabular absolute -right-3.5 top-0 min-w-[17px] rounded-full px-[5px] text-center text-[12px] font-semibold leading-[17px] text-accent-fg">
+                <span className="brand-track tabular absolute left-[calc(100%-1px)] -top-0.5 min-w-[17px] rounded-full px-[5px] text-center text-[12px] font-semibold leading-[17px] text-accent-fg">
                   {badge > 99 ? '99+' : badge}
                 </span>
               )}

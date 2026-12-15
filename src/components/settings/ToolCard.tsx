@@ -1,7 +1,7 @@
 import { open } from '@tauri-apps/plugin-dialog';
-import { Check } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
+import { Check } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { InlineNotice } from '@/components/ui/InlineNotice';
 import { Progress } from '@/components/ui/Progress';
