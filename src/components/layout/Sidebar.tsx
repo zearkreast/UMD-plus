@@ -53,7 +53,7 @@ const SECONDARY: NavEntry[] = [
 ];
 
 /** The entry a screen is shown under: History and Subscriptions under Downloads, Convert under Edit. */
-export function navEntryOf(route: Route): Route {
+function navEntryOf(route: Route): Route {
   if (route === 'history' || route === 'subscriptions') return 'downloads';
   if (route === 'convert') return 'editor';
   return route;
@@ -184,8 +184,8 @@ export function Sidebar({
 
 /** Only the entries over screens that do background work carry a count. */
 export function badgeFor(route: Route, downloading: number, converting: number): number {
-  if (route === 'downloads' || route === 'history') return downloading;
-  if (route === 'convert' || route === 'editor') return converting;
+  if (route === 'downloads') return downloading;
+  if (route === 'editor') return converting;
   return 0;
 }
 

@@ -81,8 +81,7 @@ const status = (fields) => ({
     ...fields,
   },
 });
-const LINK_OFF = { result: status({}), signedIn: true, linkOff: false };
-const LINK_ON = { result: status({ bound: true, session: 'fresh' }), signedIn: true, linkOff: false };
+const LINK_READY = { result: status({}) };
 
 // The made-up pages the screenshots show. Titles are the page's, so they are
 // given per language; the addresses are reserved example domains.
@@ -277,8 +276,8 @@ for (const locale of ['en', 'tr']) {
   const series = seriesRows(titles.series);
   const concert = concertRows(titles.concert);
   const states = {
-    videos: { url: 'https://tv.example/series/the-long-road/5', scan: series, link: LINK_OFF, previews: previewsFor(series, SERIES_DETAILS) },
-    sites: { url: CONCERT_PAGE, scan: concert, link: LINK_ON, previews: previewsFor(concert, CONCERT_DETAILS) },
+    videos: { url: 'https://tv.example/series/the-long-road/5', scan: series, link: LINK_READY, previews: previewsFor(series, SERIES_DETAILS) },
+    sites: { url: CONCERT_PAGE, scan: concert, link: LINK_READY, previews: previewsFor(concert, CONCERT_DETAILS) },
   };
 
   for (const [state, setup] of Object.entries(states)) {

@@ -327,7 +327,7 @@ function displayNames(): Intl.DisplayNames | null {
 }
 
 /** "H.264 · 30 fps · 4.2 Mbps" for the advanced stream pickers. */
-export function describeStream(format: MediaFormat | undefined): string | undefined {
+function describeStream(format: MediaFormat | undefined): string | undefined {
   if (!format) return undefined;
 
   const parts: string[] = [];

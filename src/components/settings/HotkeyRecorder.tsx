@@ -1,5 +1,5 @@
 import { RotateCcw } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { IconButton } from '@/components/ui/IconButton';
 import { InlineNotice } from '@/components/ui/InlineNotice';
@@ -24,7 +24,6 @@ export function HotkeyRecorder({
   const { t } = useTranslation();
   const [recording, setRecording] = useState(false);
   const [conflict, setConflict] = useState<string | null>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!recording) return;
@@ -79,7 +78,6 @@ export function HotkeyRecorder({
         )}
 
         <button
-          ref={buttonRef}
           type="button"
           onClick={() => {
             setRecording((value) => !value);

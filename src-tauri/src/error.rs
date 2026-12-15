@@ -375,7 +375,6 @@ impl From<std::io::Error> for AppError {
         use std::io::ErrorKind;
         match value.kind() {
             ErrorKind::PermissionDenied => Self::Permission(value.to_string()),
-            ErrorKind::NotFound => Self::Io(value.to_string()),
             // `StorageFull` is nightly-only; the raw OS codes are the portable
             // way to detect a full volume on Windows (ERROR_DISK_FULL = 112,
             // ERROR_HANDLE_DISK_FULL = 39).

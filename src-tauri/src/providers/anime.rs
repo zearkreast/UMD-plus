@@ -10,11 +10,10 @@ use regex::Regex;
 
 use crate::model::MediaMetadata;
 
-/// The channels whose episodes are filed as a series, by id, with the name
-/// they upload under.
-const CHANNELS: &[(&str, &str)] = &[
-    ("UC6pGDc4bFGD1_36IKv3FnYg", "Crunchyroll"),
-    ("UCsj_CYajUSQ2ca8bYCMan9g", "It's Anime powered by REMOW"),
+/// Channels whose episodes are filed as a series.
+const CHANNELS: &[&str] = &[
+    "Crunchyroll",
+    "It's Anime powered by REMOW",
 ];
 
 /// Where an episode sits in its series, read from its title.
@@ -68,8 +67,7 @@ pub fn parse_episode(title: &str) -> Option<Episode> {
 pub fn episode_of(metadata: &MediaMetadata) -> Option<Episode> {
     let creator = metadata.creator.as_deref()?;
     CHANNELS
-        .iter()
-        .any(|(_, name)| *name == creator)
+        .contains(&creator)
         .then(|| parse_episode(&metadata.title))
         .flatten()
 }

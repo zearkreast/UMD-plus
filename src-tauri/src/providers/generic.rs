@@ -48,10 +48,6 @@ static TITLE_TAG: Lazy<Regex> =
 pub struct GenericProvider;
 
 impl GenericProvider {
-    pub fn id(&self) -> &'static str {
-        PROVIDER_ID
-    }
-
     pub fn can_handle(&self, url: &str) -> bool {
         detect::classify(url).is_some()
     }

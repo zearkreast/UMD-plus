@@ -61,6 +61,9 @@ function systemSpeaks(...languages: string[]) {
 const DEFAULTS = {
   language: 'en',
   theme: 'dark',
+  uiStyle: 'standard',
+  accentColor: 'orange',
+  amoledDark: false,
   reduceMotion: false,
   lowResourceMode: false,
   onboardingComplete: false,

@@ -17,10 +17,6 @@ pub const PROVIDER_ID: &str = "direct";
 pub struct DirectProvider;
 
 impl DirectProvider {
-    pub fn id(&self) -> &'static str {
-        PROVIDER_ID
-    }
-
     /// Only claims URLs that end in a media extension on a host with no
     /// dedicated platform, so a Reddit page ending in `.mp4` still goes to the
     /// engine, which knows how to read the post around it.
@@ -139,7 +135,6 @@ impl DirectProvider {
             .unwrap_or(file_name);
 
         let quality_label = match kind {
-            FormatKind::Image => "Original".to_string(),
             FormatKind::Audio => "Original audio".to_string(),
             _ => "Original".to_string(),
         };

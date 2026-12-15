@@ -19,7 +19,7 @@ export const MAX_PPS = 400;
  * than this is one where a single pixel already covers a minute, and below that
  * the track stops being a picture of anything.
  */
-export const MIN_PPS = 0.05;
+const MIN_PPS = 0.05;
 
 /** One notch of the wheel, or of the + and - keys. */
 export const ZOOM_STEP = 1.15;
@@ -63,26 +63,6 @@ export function zoomAbout(
   return {
     pps: next,
     scrollLeft: Math.min(Math.max(seconds * next - anchorX, 0), maxScroll),
-  };
-}
-
-/**
- * Zoom about a position in the file rather than a position on screen, for the
- * keyboard, which has no pointer to lean on. The playhead is what the user is
- * looking at, so the playhead is what stays put.
- */
-export function zoomAboutTime(
-  pps: number,
-  seconds: number,
-  factor: number,
-  durationSec: number,
-  viewportWidth: number,
-): ZoomResult {
-  const next = clampPps(Math.max(pps * factor, fitPps(durationSec, viewportWidth)));
-  const maxScroll = Math.max(0, durationSec * next - viewportWidth);
-  return {
-    pps: next,
-    scrollLeft: Math.min(Math.max(seconds * next - viewportWidth / 2, 0), maxScroll),
   };
 }
 

@@ -25,7 +25,7 @@ export interface Cut extends EditSegment {
  * a split the interface allows is never one the export refuses -- and below it
  * the two edges are the same edge the user has not finished dragging.
  */
-export const MIN_CUT_SEC = 0.05;
+const MIN_CUT_SEC = 0.05;
 
 let counter = 0;
 
@@ -111,25 +111,6 @@ export function moveEdge(
 }
 
 /**
- * The pieces that are being thrown away, for the dimming over the track.
- *
- * Drawn as what is left rather than as what is kept, because a file with
- * nothing cut out of it should look like a plain track and not like a filled
- * one.
- */
-export function droppedRanges(cuts: Cut[], durationSec: number): EditSegment[] {
-  if (durationSec <= 0) return [];
-  const gaps: EditSegment[] = [];
-  let cursor = 0;
-  for (const cut of cuts) {
-    if (cut.startSec > cursor) gaps.push({ startSec: cursor, endSec: cut.startSec });
-    cursor = Math.max(cursor, cut.endSec);
-  }
-  if (cursor < durationSec) gaps.push({ startSec: cursor, endSec: durationSec });
-  return gaps;
-}
-
-/**
  * Where the playhead should go when it walks off the end of a kept piece.
  *
  * Playback skips the dropped pieces, because what the user is watching is the
@@ -174,16 +155,6 @@ export function soundSpans(cuts: Cut[], lengthSec: number | null): EditSegment[]
     left -= covered;
   }
   return spans;
-}
-
-/** Every edge the playhead or a handle can land on, sorted, without duplicates. */
-export function edgesOf(cuts: Cut[]): number[] {
-  const edges = new Set<number>();
-  for (const cut of cuts) {
-    edges.add(cut.startSec);
-    edges.add(cut.endSec);
-  }
-  return [...edges].sort((a, b) => a - b);
 }
 
 /** The export's own shape: identity is ours, not the backend's. */

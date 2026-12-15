@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { basename } from '@/lib/format';
 import * as ipc from '@/services/ipc';
 import type { ConvertJob, ConvertOptions, MediaProbe } from '@/types';
 
@@ -139,12 +140,7 @@ export const useConvertStore = create<ConvertState>((set, get) => ({
   },
 }));
 
-function basename(path: string): string {
-  const parts = path.split(/[\\/]/);
-  return parts[parts.length - 1] || path;
-}
-
-export function selectActiveJobs(jobs: ConvertJob[]): ConvertJob[] {
+function selectActiveJobs(jobs: ConvertJob[]): ConvertJob[] {
   return jobs.filter((job) => job.status === 'queued' || job.status === 'running');
 }
 

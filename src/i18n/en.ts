@@ -464,7 +464,6 @@ export const en = {
     'Every video sent from the browser extension goes into the queue with the default quality and format, without opening on Home. Links pasted on Home are not affected.',
   'settings.quickDownloadHintMobile':
     'A link sent from another app with Share goes into the queue with the default quality and format, without opening on Home. Links pasted on Home are not affected.',
-  'settings.subscriptions': 'Subscriptions',
   'settings.subscriptionInterval': 'How often to check',
   'settings.subscriptionIntervalHint': 'Checked while the app is open or in the tray. A check missed while it was closed is made when it opens.',
   'settings.subscriptionIntervalHintMobile': 'Checked while the app is open. A check missed meanwhile is made when it opens.',
@@ -618,8 +617,6 @@ export const en = {
   'settings.linkRepair': 'Repair',
   'settings.linkRepairFailed': 'Could not repair the connection',
   'settings.linkGetExtension': 'Get the extension',
-  'settings.linkStorePending':
-    'The extension is not published yet. Until it is, load it in your browser from the app’s extension folder.',
   'settings.linkDisconnect': 'Disconnect',
   'settings.linkForget': 'Remove',
   'settings.extensionFolder': 'Extension folder',
@@ -716,8 +713,6 @@ export const en = {
   'settings.uiStyleHyperOsHint': 'Frosted glass bars, floating dock, spring motion, haptic taps and HyperIsland live progress.',
   'settings.uiStyleOneUi': 'One UI',
   'settings.uiStyleOneUiHint': 'Expanded top headers for one-handed reach, rounded card groups and clean bottom navigation.',
-  'settings.uiStyleBrandAccent': 'Keep UMD+ accent colour',
-  'settings.uiStyleBrandAccentHint': 'Use UMD+’s amber accent instead of the style’s own blue.',
   'settings.accentColor': 'Accent colour',
   'settings.accentColorHint': 'Changes the accent colour across the app and notifications.',
   'settings.accentOrange': 'Amber',
@@ -833,13 +828,6 @@ export const en = {
   'welcome.title': 'Welcome to Universal Media Downloader+',
   'welcome.subtitle': 'Fast. Private. Ad-free.',
   'welcome.getStarted': 'Get started',
-  'welcome.pointPrivacy': 'Nothing leaves your machine',
-  'welcome.pointPrivacyMobile': 'Nothing leaves your phone',
-  'welcome.pointPrivacyBody': 'No account, no telemetry, no ad network.',
-  'welcome.pointQuality': 'Best available quality',
-  'welcome.pointQualityBody': 'Separate video and audio streams are merged for you.',
-  'welcome.pointQueue': 'Queue and resume',
-  'welcome.pointQueueBody': 'Pause, resume and retry without losing progress.',
 
   'onboarding.title': 'Setup',
   'onboarding.skip': 'Skip',
@@ -873,46 +861,9 @@ export const en = {
 
   'intro.skip': 'Skip',
   'intro.start': 'Get started',
-  'tour.downloadsTitle': 'Downloads, History and Subscriptions',
-  'tour.downloadsBody':
-    'Running and waiting downloads live here; drag waiting ones to change their order. The tabs in the title lead to History, everything you downloaded, and to Subscriptions.',
-  'tour.downloadsBodyMobile':
-    'Running and waiting downloads live here. The tabs at the top lead to History, everything you downloaded, and to Subscriptions.',
-  'tour.editorTitle': 'Edit and Convert',
-  'tour.editorBody':
-    'Cut a video or a sound, split it, drop the parts you do not want; keep only the sound as an MP3 or lay music under it. The Convert tab in the title turns files into other formats.',
-  'tour.editorBodyMobile':
-    'Cut a video or a sound, split it, drop the parts you do not want; keep only the sound as an MP3. The Convert tab at the top turns files into other formats.',
-  'tour.settingsBodyDesktop':
-    'The download folder, the default quality and more. To send the video you are watching with one click, add the extension from Settings › Connection: for Chrome, Edge and Brave its folder updates with the app, and Firefox has a signed add-on.',
-  'tour.aboutTitle': 'About',
-  'tour.aboutBody':
-    'The version, updates and privacy. The tour can be taken again from here at any time.',
-  'tour.doneBody': 'Paste your first link.',
   'tour.progress': '{current} of {total}',
-  'tour.skip': 'Skip tour',
-  'tour.back': 'Back',
   'tour.next': 'Next',
-  'tour.start': "Let's go",
   'tour.finish': 'Done',
-  'tour.replay': 'Take the app tour',
-  'tour.welcomeTitle': 'A short tour',
-  'tour.welcomeBody': 'A minute on how UMD+ works. Skip tour leaves it at any point.',
-  'tour.welcomeBodyMobile': 'A minute on how UMD+ works. Skip tour leaves it at any point.',
-  'tour.linkTitle': 'Paste a link here',
-  'tour.linkBody':
-    'Copy the address of a video, a song or a post and paste it here; with the app open, Ctrl+V is enough. Then pick the quality and format and press Download.',
-  'tour.linkBodyMobile':
-    'Copy the address of a video, a song or a post and paste it here. Then pick the quality and format and press Download.',
-  'tour.shareTitle': 'Or share from another app',
-  'tour.shareBody':
-    'In YouTube, TikTok, Instagram or the browser, press Share and pick UMD+. The link opens here, ready.',
-  'tour.settingsTitle': 'Settings',
-  'tour.settingsBodyMobile':
-    'The download folder, the default quality, downloading on Wi-Fi only and more.',
-  'tour.doneTitle': "You're set",
-  'tour.doneBodyMobile':
-    'Paste your first link. The tour can be taken again from About, the ⓘ button at the top right.',
   'intro.replay': 'Watch the intro',
   'intro.share': 'Share from any app.',
   'intro.saved': 'Saved to your phone.',

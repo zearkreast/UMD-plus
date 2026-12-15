@@ -97,17 +97,6 @@ impl SpeedTracker {
         true
     }
 
-    /// Called when a transfer stalls, so the readout decays toward zero rather
-    /// than freezing at the last healthy rate.
-    pub fn decay(&mut self) {
-        let elapsed = self.window_start.elapsed();
-        if elapsed >= WINDOW * 2 {
-            self.smoothed.push(0.0, elapsed);
-            self.window_start = Instant::now();
-            self.window_bytes = 0;
-        }
-    }
-
     pub fn speed_bps(&self) -> f64 {
         let bps = self.smoothed.bps();
         if bps < 1.0 {
@@ -266,18 +255,5 @@ mod tests {
         let shown = readout(&[(0, 1), (1_500_000, 3)]);
         assert_eq!(shown[0], 0.0);
         assert!(shown[1..].iter().all(|bps| (*bps - 3_000_000.0).abs() < 1.0), "{shown:?}");
-    }
-
-    #[test]
-    fn a_stall_decays_the_reported_rate() {
-        let mut tracker = SpeedTracker::new(0);
-        std::thread::sleep(WINDOW + Duration::from_millis(20));
-        tracker.record(1_000_000);
-        let before = tracker.speed_bps();
-        assert!(before > 0.0);
-
-        std::thread::sleep(WINDOW * 2 + Duration::from_millis(20));
-        tracker.decay();
-        assert!(tracker.speed_bps() < before);
     }
 }

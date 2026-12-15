@@ -125,13 +125,6 @@ impl TimelineManager {
         })
     }
 
-    pub fn state(&self) -> TimelineState {
-        self.state
-            .lock()
-            .map(|guard| guard.clone())
-            .unwrap_or_default()
-    }
-
     /// Replace the published state and tell the interface about it. Every
     /// change goes through here or through [`Self::publish_for`], so the screen
     /// cannot drift from the truth.

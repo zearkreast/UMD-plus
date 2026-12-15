@@ -38,10 +38,6 @@ const LIST_LIMIT: u32 = 1000;
 pub struct EngineProvider;
 
 impl EngineProvider {
-    pub fn id(&self) -> &'static str {
-        PROVIDER_ID
-    }
-
     /// The engine supports well over a thousand sites, so it claims any http
     /// URL. `registry` still tries the direct-file provider first.
     pub fn can_handle(&self, url: &str) -> bool {
@@ -172,12 +168,9 @@ impl EngineProvider {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchHit {
     pub id: String,
-    pub url: String,
     pub title: String,
     pub duration_sec: Option<f64>,
     pub channel: Option<String>,
-    pub channel_id: Option<String>,
-    pub view_count: Option<u64>,
     pub thumbnail_url: Option<String>,
 }
 
@@ -208,12 +201,6 @@ fn search_hits(root: &Value) -> Vec<SearchHit> {
         .flatten()
         .filter_map(|entry| {
             let id = entry.get("id").and_then(Value::as_str)?.to_string();
-            let url = entry
-                .get("url")
-                .and_then(Value::as_str)
-                .filter(|url| url.starts_with("http"))
-                .map(str::to_string)
-                .unwrap_or_else(|| format!("https://www.youtube.com/watch?v={id}"));
             let text = |key: &str| {
                 entry
                     .get(key)
@@ -235,12 +222,9 @@ fn search_hits(root: &Value) -> Vec<SearchHit> {
             Some(SearchHit {
                 title: text("title")?,
                 channel: text("channel").or_else(|| text("uploader")),
-                channel_id: text("channel_id"),
                 duration_sec: entry.get("duration").and_then(Value::as_f64),
-                view_count: entry.get("view_count").and_then(Value::as_u64),
                 thumbnail_url,
                 id,
-                url,
             })
         })
         .collect()
@@ -481,10 +465,6 @@ fn path_runtime() -> Option<String> {
         .clone()
 }
 
-pub fn engine_binary() -> AppResult<std::path::PathBuf> {
-    tools::require_engine()
-}
-
 /// Turn the engine's diagnostic text into the app's error taxonomy. The raw
 /// text is preserved as the technical detail; only the classification is used
 /// to decide what the user is shown.
@@ -643,7 +623,6 @@ pub fn classify_engine_error(stderr: &str) -> AppError {
         "timed out",
         "temporary failure",
         "getaddrinfo",
-        "network is unreachable",
     ]) {
         return AppError::Network(first_error_line(stderr));
     }
@@ -975,7 +954,7 @@ pub fn parse_metadata(node: &Value, requested_url: &str) -> AppResult<MediaMetad
         ));
     }
 
-    let (watermark_support, _) = apply_watermark_flags(platform, &mut formats);
+    let watermark_support = apply_watermark_flags(platform, &mut formats);
     sort_formats(&mut formats);
 
     let is_live = node
@@ -988,7 +967,7 @@ pub fn parse_metadata(node: &Value, requested_url: &str) -> AppResult<MediaMetad
         })
         .unwrap_or(false);
 
-    let media_kind = infer_media_kind(&formats, node);
+    let media_kind = infer_media_kind(&formats);
     let title = if media_kind == MediaKind::Image {
         photo_title(title, node, creator.as_deref())
     } else {
@@ -1566,17 +1545,13 @@ fn pick_thumbnail(node: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
-fn infer_media_kind(formats: &[MediaFormat], node: &Value) -> MediaKind {
+fn infer_media_kind(formats: &[MediaFormat]) -> MediaKind {
     if formats.iter().any(|f| f.has_video) {
         MediaKind::Video
     } else if formats.iter().any(|f| f.kind == FormatKind::Image) {
         MediaKind::Image
-    } else if formats.iter().any(|f| f.has_audio) {
-        MediaKind::Audio
-    } else if node.get("duration").and_then(Value::as_f64).is_some() {
-        MediaKind::Video
     } else {
-        MediaKind::Image
+        MediaKind::Audio
     }
 }
 
@@ -1589,9 +1564,9 @@ fn infer_media_kind(formats: &[MediaFormat], node: &Value) -> MediaKind {
 fn apply_watermark_flags(
     platform: PlatformId,
     formats: &mut [MediaFormat],
-) -> (WatermarkSupport, usize) {
+) -> WatermarkSupport {
     if platform != PlatformId::Tiktok {
-        return (WatermarkSupport::NotApplicable, 0);
+        return WatermarkSupport::NotApplicable;
     }
 
     let mut clean = 0usize;
@@ -1616,15 +1591,13 @@ fn apply_watermark_flags(
         }
     }
 
-    let support = if clean > 0 {
+    if clean > 0 {
         WatermarkSupport::CleanAvailable
     } else if stamped > 0 {
         WatermarkSupport::WatermarkedOnly
     } else {
         WatermarkSupport::NotApplicable
-    };
-
-    (support, clean)
+    }
 }
 
 /// Best first, so the default selection is a simple "take the head".
@@ -1947,9 +1920,8 @@ mod tests {
         .filter_map(parse_format)
         .collect();
 
-        let (support, clean) = apply_watermark_flags(PlatformId::Tiktok, &mut formats);
+        let support = apply_watermark_flags(PlatformId::Tiktok, &mut formats);
         assert_eq!(support, WatermarkSupport::CleanAvailable);
-        assert_eq!(clean, 1);
         assert_eq!(formats[0].watermarked, Some(true));
         assert_eq!(formats[1].watermarked, Some(false));
     }
@@ -1960,16 +1932,15 @@ mod tests {
             .iter()
             .filter_map(parse_format)
             .collect();
-        let (support, clean) = apply_watermark_flags(PlatformId::Tiktok, &mut formats);
+        let support = apply_watermark_flags(PlatformId::Tiktok, &mut formats);
         assert_eq!(support, WatermarkSupport::WatermarkedOnly);
-        assert_eq!(clean, 0);
     }
 
     #[test]
     fn other_platforms_report_watermarking_as_not_applicable() {
         let mut formats: Vec<MediaFormat> =
             [format_json("137", None)].iter().filter_map(parse_format).collect();
-        let (support, _) = apply_watermark_flags(PlatformId::Youtube, &mut formats);
+        let support = apply_watermark_flags(PlatformId::Youtube, &mut formats);
         assert_eq!(support, WatermarkSupport::NotApplicable);
         assert_eq!(formats[0].watermarked, None);
     }

@@ -346,7 +346,6 @@ pub fn status(settings: &Settings, app_version: &str) -> BridgeStatus {
 
     BridgeStatus {
         supported: supported(),
-        store_listed: protocol::store_listed(),
         enabled: settings.browser_link_enabled,
         // The registry values are what make the browser able to start the host
         // at all; if they are gone or point elsewhere, "install the extension"
@@ -371,14 +370,7 @@ pub fn status(settings: &Settings, app_version: &str) -> BridgeStatus {
         other_session,
         host_path: host.map(|p| p.to_string_lossy().into_owned()),
         app_version: app_version.to_string(),
-        // The published id once there is one, so the interface can name the
-        // real listing and a lookalike is recognisable; the development id
-        // until then, which is what an unpacked install actually carries.
-        extension_id: if protocol::store_listed() {
-            protocol::EXTENSION_ID_STORE.to_string()
-        } else {
-            protocol::EXTENSION_ID_DEV.to_string()
-        },
+        extension_id: protocol::EXTENSION_ID_STORE.to_string(),
     }
 }
 
@@ -458,24 +450,6 @@ pub fn register() -> AppResult<()> {
     }
 }
 
-/// Remove the registry values.
-///
-/// No longer called when the user turns the browser sessions off. The host
-/// also carries the links the extension sends to download, which have nothing
-/// to do with those sessions, so it stays registered and the toggle only stops
-/// the host storing cookies. Kept for a path that really is leaving, such as
-/// an uninstall.
-pub fn unregister() -> AppResult<()> {
-    #[cfg(windows)]
-    {
-        registry::unregister()
-    }
-    #[cfg(not(windows))]
-    {
-        Ok(())
-    }
-}
-
 /// A support paste: everything needed to diagnose a broken link and nothing
 /// that would compromise the user if they post it publicly.
 ///
@@ -491,7 +465,6 @@ pub fn diagnostics(settings: &Settings, app_version: &str) -> String {
     out.push_str(&format!("app: {app_version}\n"));
     out.push_str(&format!("supported: {}\n", status.supported));
     out.push_str(&format!("enabled: {}\n", status.enabled));
-    out.push_str(&format!("store listing: {}\n", status.store_listed));
     out.push_str(&format!(
         "helper: {}\n",
         status.host_path.as_deref().unwrap_or("not found")
@@ -613,12 +586,8 @@ pub const SENSITIVE_COOKIE_NAMES: &[&str] = &[
     "odin_tt",
     "msToken",
     "ds_user_id",
-    "auth_token",
-    "ct0",
     "c_user",
     "xs",
-    "reddit_session",
-    "token_v2",
 ];
 
 /// Whether `path` is one of our lease files, so a log line naming it can be

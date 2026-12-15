@@ -530,7 +530,7 @@ export const useEditorStore = create<EditorStoreState>((set, get) => {
           previewSrc: convertFileSrc(previewPath),
           keyframes: null,
         };
-        const duration = probe.durationSec ?? 0;
+        const duration = probe.durationSec;
 
         // The clip being left keeps its way back; a drag still held on it is
         // closed as the step it is. The new one starts with none.
@@ -998,7 +998,7 @@ export function snapDistance(cuts: Cut[], keyframes: number[] | null): number {
  * Only on the change that crosses the line, so choosing lossless again after
  * it is a choice the next nudge of a mark does not undo.
  */
-export function exactMode(
+function exactMode(
   options: ExportOptions,
   before: Cut[],
   after: Cut[],

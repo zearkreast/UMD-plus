@@ -158,10 +158,6 @@ impl Database {
         Ok(conn.last_insert_rowid())
     }
 
-    pub fn history_list(&self, query: Option<&str>, limit: u32, offset: u32) -> AppResult<Vec<HistoryEntry>> {
-        self.history_page(query, &HistoryFilter::default(), limit, offset)
-    }
-
     /// A page of the history: what matches `query` and `filter`, in the
     /// filter's order.
     pub fn history_page(
@@ -438,21 +434,7 @@ fn read_settings(conn: &Connection) -> rusqlite::Result<Settings> {
     let mut settings = match raw {
         // A config that fails to parse (downgrade, hand edit) should not
         // block startup -- fall back to defaults and let the user re-save.
-        Some(json) => {
-            let mut parsed = serde_json::from_str::<Settings>(&json).unwrap_or_default();
-            // Upgrades with saved subtitle keys keep subtitle search on until explicitly toggled off.
-            let has_subtitle_flag = serde_json::from_str::<serde_json::Value>(&json)
-                .ok()
-                .and_then(|value| value.get("subtitleSearchEnabled").cloned())
-                .is_some();
-            if !has_subtitle_flag
-                && (!parsed.opensubtitles_api_key.trim().is_empty()
-                    || !parsed.subdl_api_key.trim().is_empty())
-            {
-                parsed.subtitle_search_enabled = true;
-            }
-            parsed
-        }
+        Some(json) => serde_json::from_str::<Settings>(&json).unwrap_or_default(),
         None => Settings::default(),
     };
     settings.sanitize();
@@ -502,7 +484,7 @@ pub fn platform_from_str(value: &str) -> PlatformId {
         "youtube" => PlatformId::Youtube,
         "tiktok" => PlatformId::Tiktok,
         "instagram" => PlatformId::Instagram,
-        "x" | "twitter" => PlatformId::Twitter,
+        "x" => PlatformId::Twitter,
         "threads" => PlatformId::Threads,
         "reddit" => PlatformId::Reddit,
         "facebook" => PlatformId::Facebook,
@@ -511,8 +493,9 @@ pub fn platform_from_str(value: &str) -> PlatformId {
         "vimeo" => PlatformId::Vimeo,
         "dailymotion" => PlatformId::Dailymotion,
         "soundcloud" => PlatformId::Soundcloud,
+        "spotify" => PlatformId::Spotify,
         "direct" => PlatformId::Direct,
-        "web" | "generic" => PlatformId::Generic,
+        "web" => PlatformId::Generic,
         _ => PlatformId::Unknown,
     }
 }
@@ -537,35 +520,6 @@ mod tests {
         .unwrap();
         assert!(db.settings_saved().unwrap());
         assert_eq!(db.load_settings().unwrap().language, "tr");
-    }
-
-    #[test]
-    fn saved_subtitle_keys_from_before_the_toggle_keep_search_on() {
-        let db = Database::open(Path::new(":memory:")).unwrap();
-        let mut legacy = serde_json::to_value(Settings {
-            opensubtitles_api_key: "key-123".into(),
-            ..Settings::default()
-        })
-        .unwrap();
-        legacy.as_object_mut().unwrap().remove("subtitleSearchEnabled");
-        db.conn
-            .lock()
-            .unwrap()
-            .execute(
-                "INSERT INTO settings (key, value) VALUES ('app', ?1)",
-                params![legacy.to_string()],
-            )
-            .unwrap();
-
-        assert!(db.load_settings().unwrap().subtitle_search_enabled);
-
-        db.save_settings(&Settings {
-            opensubtitles_api_key: "key-123".into(),
-            subtitle_search_enabled: false,
-            ..Settings::default()
-        })
-        .unwrap();
-        assert!(!db.load_settings().unwrap().subtitle_search_enabled);
     }
 
     fn scratch(name: &str) -> std::path::PathBuf {
@@ -782,7 +736,7 @@ mod tests {
         // The day goes, and everything older than it stays, in its order.
         assert_eq!(db.history_clear(day).unwrap(), 2);
         let ages: Vec<i64> = db
-            .history_list(None, 10, 0)
+            .history_page(None, &HistoryFilter::default(), 10, 0)
             .unwrap()
             .iter()
             .map(|entry| (now - entry.created_at) / HOUR)
@@ -804,7 +758,7 @@ mod tests {
 
         assert_eq!(db.history_count(Some(cutoff)).unwrap(), 1);
         assert_eq!(db.history_clear(Some(cutoff)).unwrap(), 1);
-        let left = db.history_list(None, 10, 0).unwrap();
+        let left = db.history_page(None, &HistoryFilter::default(), 10, 0).unwrap();
         assert_eq!(left.len(), 1);
         assert_eq!(left[0].created_at, cutoff - 1);
     }

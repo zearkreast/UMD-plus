@@ -67,14 +67,6 @@ fn version_of(manifest: &[u8]) -> Option<String> {
     value.get("version")?.as_str().map(str::to_owned)
 }
 
-/// The version the app carries.
-pub fn bundled_version() -> Option<String> {
-    FILES
-        .iter()
-        .find(|(name, _)| *name == "manifest.json")
-        .and_then(|(_, bytes)| version_of(bytes))
-}
-
 /// The version in the folder now, which is what a browser that loaded it will
 /// run after its next reload.
 pub fn version_on_disk() -> Option<String> {
@@ -162,7 +154,11 @@ mod tests {
         assert!(FILES.iter().any(|(name, _)| *name == "background.js"));
         assert!(FILES.iter().any(|(name, _)| name.starts_with("_locales/")));
         assert!(!FILES.iter().any(|(name, _)| name.ends_with(".pem") || name.contains(".test.")));
-        assert_eq!(bundled_version().as_deref(), Some(env!("CARGO_PKG_VERSION")));
+        let bundled = FILES
+            .iter()
+            .find(|(name, _)| *name == "manifest.json")
+            .and_then(|(_, bytes)| version_of(bytes));
+        assert_eq!(bundled.as_deref(), Some(env!("CARGO_PKG_VERSION")));
     }
 
     #[test]

@@ -638,7 +638,6 @@ async fn download_analyzed(
 }
 
 #[allow(clippy::too_many_arguments)]
-#[allow(clippy::too_many_arguments)]
 async fn run_natively(
     task_id: &str,
     plan: &DownloadPlan,
@@ -931,7 +930,6 @@ fn referer_for(page_url: &str) -> Option<String> {
     })
 }
 
-#[allow(clippy::too_many_arguments)]
 #[allow(clippy::too_many_arguments)]
 async fn fetch_format(
     client: &reqwest::Client,

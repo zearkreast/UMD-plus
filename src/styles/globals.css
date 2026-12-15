@@ -663,11 +663,11 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Android UI styles: HyperOS, One UI, brand-accent override, and AMOLED dark.
+   Android UI styles: HyperOS, One UI, and AMOLED dark.
    Desktop always stays on Standard (`data-mobile="true"` scopes all rules).
    --------------------------------------------------------------------------- */
 
-/* HyperOS — cool silk surfaces, 22px rounded cards, Xiaomi blue, spring ease. */
+/* HyperOS — cool silk surfaces, 22px rounded cards, spring ease. */
 :root[data-mobile="true"][data-ui-style="hyperOs"] {
   --bg: #f4f6fa;
   --bg-deep: #e8ecf4;
@@ -688,13 +688,6 @@
   --text-primary: #12161f;
   --text-secondary: #535d70;
   --text-tertiary: #6b768c;
-
-  --accent: #0d84ff;
-  --accent-hover: #006ee6;
-  --accent-fg: #ffffff;
-  --accent-soft: rgb(13 132 255 / 0.12);
-  --accent-gradient: linear-gradient(135deg, #2b9bff 0%, #0d84ff 100%);
-  --accent-glow: rgb(13 132 255 / 0.34);
 
   --radius-control: 14px;
   --radius-thumb: 12px;
@@ -728,13 +721,6 @@
   --text-secondary: #a5b0c4;
   --text-tertiary: #8793aa;
 
-  --accent: #3b9eff;
-  --accent-hover: #5bb0ff;
-  --accent-fg: #ffffff;
-  --accent-soft: rgb(59 158 255 / 0.18);
-  --accent-gradient: linear-gradient(135deg, #52aaff 0%, #2488ff 100%);
-  --accent-glow: rgb(59 158 255 / 0.42);
-
   --hyper-glass-bg: rgb(25 28 36 / 0.76);
   --hyper-glass-border: rgb(224 236 255 / 0.11);
   --hyper-glass-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.08);
@@ -763,7 +749,7 @@
   box-shadow: none;
 }
 
-/* One UI — generous 26px borderless cards, pill controls, Samsung blue. */
+/* One UI — generous 26px borderless cards, pill controls. */
 :root[data-mobile="true"][data-ui-style="oneUi"] {
   --bg: #f2f2f5;
   --bg-deep: #e6e6eb;
@@ -784,13 +770,6 @@
   --text-primary: #010102;
   --text-secondary: #5c5c63;
   --text-tertiary: #75757d;
-
-  --accent: #0381fe;
-  --accent-hover: #0068d6;
-  --accent-fg: #ffffff;
-  --accent-soft: rgb(3 129 254 / 0.12);
-  --accent-gradient: linear-gradient(135deg, #1b8fff 0%, #0381fe 100%);
-  --accent-glow: rgb(3 129 254 / 0.3);
 
   --radius-control: 20px;
   --radius-thumb: 14px;
@@ -818,13 +797,6 @@
   --text-primary: #fafafa;
   --text-secondary: #a8a8b2;
   --text-tertiary: #8c8c96;
-
-  --accent: #3e91ff;
-  --accent-hover: #5ea5ff;
-  --accent-fg: #ffffff;
-  --accent-soft: rgb(62 145 255 / 0.18);
-  --accent-gradient: linear-gradient(135deg, #549eff 0%, #2b82ff 100%);
-  --accent-glow: rgb(62 145 255 / 0.36);
 }
 
 /* User-selected accent palettes across desktop, mobile and all UI styles.

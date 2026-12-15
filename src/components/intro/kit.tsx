@@ -348,10 +348,9 @@ export function DashedCircle({
   );
 }
 
-/** A dashed horizontal rule, drawn on from its left end. */
+/** A dashed horizontal rule. */
 export function DashedLine({
   width,
-  drawn = 1,
   stroke = 'var(--text-tertiary)',
   dash = 7,
   gap = 8,
@@ -359,7 +358,6 @@ export function DashedLine({
   style,
 }: {
   width: number;
-  drawn?: number;
   stroke?: string;
   dash?: number;
   gap?: number;
@@ -371,7 +369,7 @@ export function DashedLine({
       <line
         x1={0}
         y1={1}
-        x2={width * Math.min(1, Math.max(0, drawn))}
+        x2={width}
         y2={1}
         stroke={stroke}
         strokeWidth={1}

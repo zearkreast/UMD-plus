@@ -88,7 +88,3 @@ export function useThumbnail(url: string | null | undefined): {
 
   return { src, loading, failed };
 }
-
-export function clearThumbnailMemory() {
-  memory.clear();
-}

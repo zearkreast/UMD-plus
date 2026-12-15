@@ -266,14 +266,7 @@ fn attribute_pattern(name: &str) -> Regex {
 }
 
 fn attribute(tag: &str, name: &str) -> Option<String> {
-    let compiled;
-    let pattern = match ATTRIBUTES.iter().find(|(known, _)| *known == name) {
-        Some((_, pattern)) => pattern,
-        None => {
-            compiled = attribute_pattern(name);
-            &compiled
-        }
-    };
+    let (_, pattern) = ATTRIBUTES.iter().find(|(known, _)| *known == name)?;
     let found = pattern.captures(tag)?;
     found.get(1).or_else(|| found.get(2)).or_else(|| found.get(3)).map(|value| value.as_str().trim().to_string())
 }

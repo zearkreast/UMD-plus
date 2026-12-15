@@ -10,8 +10,8 @@ import type { MediaProbe } from '@/types';
  */
 
 /** Below this a video is a slideshow; above it no encoder the app drives goes. */
-export const MIN_MBPS = 0.1;
-export const MAX_MBPS = 300;
+const MIN_MBPS = 0.1;
+const MAX_MBPS = 300;
 
 /** When the source gives nothing to go on: a sound rate for 1080p. */
 export const FALLBACK_KBPS = 8000;

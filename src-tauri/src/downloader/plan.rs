@@ -597,10 +597,6 @@ fn build_video(
 
     // No video at all: fall back to whatever the source does offer rather than
     // failing outright, so an audio-only post still downloads.
-    if let Some(video) = pick_video(&video_only, None) {
-        let audio = pick_audio_opt(&audio_only, QualityPreference::Best);
-        return Ok(assemble(video, audio, requested_container));
-    }
     if !audio_only.is_empty() {
         return build_audio(allowed, quality, None, requested_container);
     }

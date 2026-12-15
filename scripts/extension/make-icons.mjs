@@ -11,7 +11,7 @@
 //
 // Run:  node scripts/extension/make-icons.mjs
 
-import { deflateSync } from 'node:zlib';
+import { crc32, deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,7 @@ const SIZES = [16, 32, 48, 128];
 const SAMPLES = 8;
 
 const BLADES = 8;
-// All as fractions of the disc's diameter, matching generate_icon.py.
+// All as fractions of the disc's diameter, matching scripts/generate/icon.py.
 const MARK_FILL = 0.94;
 const INNER_R = 0.3;
 const SEAM_W = 0.058;
@@ -152,18 +152,6 @@ function render(size) {
   }
 
   return pixels;
-}
-
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-
-function crc32(buffer) {
-  let c = 0xffffffff;
-  for (const byte of buffer) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
 }
 
 function chunk(type, data) {

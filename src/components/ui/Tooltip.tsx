@@ -94,7 +94,6 @@ function resolveSide(side: Side, rect: DOMRect): Side {
  */
 export function Tooltip({ label, side = 'top', delayMs = 380, disabled = false, children }: TooltipProps) {
   const [coords, setCoords] = useState<{ x: number; y: number; side: Side } | null>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
   const id = useId();
@@ -157,14 +156,6 @@ export function Tooltip({ label, side = 'top', delayMs = 380, disabled = false, 
   if (IS_MOBILE) return children;
 
   const trigger = cloneElement(children, {
-    ref: (node: HTMLElement | null) => {
-      triggerRef.current = node;
-      const originalRef = (children as unknown as { ref?: unknown }).ref;
-      if (typeof originalRef === 'function') originalRef(node);
-      else if (originalRef && typeof originalRef === 'object') {
-        (originalRef as { current: HTMLElement | null }).current = node;
-      }
-    },
     onMouseEnter: (event: React.MouseEvent<HTMLElement>) => {
       open(event.currentTarget);
       (children.props.onMouseEnter as ((e: React.MouseEvent) => void) | undefined)?.(event);

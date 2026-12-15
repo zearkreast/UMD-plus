@@ -311,10 +311,6 @@ impl Ticket {
         self.used = true;
         Ok(())
     }
-
-    pub fn expires_at(&self) -> i64 {
-        self.expires_at
-    }
 }
 
 pub fn token_in_path(path: &str) -> Option<&str> {

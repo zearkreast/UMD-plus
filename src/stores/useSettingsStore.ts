@@ -31,7 +31,7 @@ function applyUiStyle(settings: Settings) {
   const root = document.documentElement;
   const style = effectiveUiStyle(settings);
   root.dataset.uiStyle = style;
-  root.dataset.accent = settings.accentColor ?? 'orange';
+  root.dataset.accent = settings.accentColor;
   root.dataset.amoled = IS_MOBILE && settings.amoledDark ? 'true' : 'false';
 }
 
@@ -75,7 +75,7 @@ let systemThemeListener: ((event: MediaQueryListEvent) => void) | null = null;
  * the OS while that option is selected, and removes it as soon as it is not --
  * an always-on listener would fight an explicit choice.
  */
-export function applyTheme(preference: ThemePreference, settings?: Pick<Settings, 'uiStyle' | 'amoledDark'> | null) {
+function applyTheme(preference: ThemePreference, settings?: Pick<Settings, 'uiStyle' | 'amoledDark'> | null) {
   const root = document.documentElement;
 
   if (systemThemeQuery && systemThemeListener) {
@@ -172,8 +172,3 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ settings });
   },
 }));
-
-/** Settings are loaded before first paint, so components can rely on them. */
-export function useSettings(): Settings | null {
-  return useSettingsStore((state) => state.settings);
-}

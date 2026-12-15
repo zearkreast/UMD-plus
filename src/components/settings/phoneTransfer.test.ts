@@ -6,7 +6,6 @@ import { countdown, sendableSites, siteName, transferLinkIn } from './phoneTrans
 function status(patch: Partial<BridgeStatus> = {}): BridgeStatus {
   return {
     supported: true,
-    storeListed: true,
     enabled: true,
     registered: true,
     connected: true,

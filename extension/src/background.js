@@ -61,7 +61,6 @@ import {
 import {
   OTHER,
   SITES,
-  onTikTok,
   otherSiteOf,
   pushHead,
   signedIn,
@@ -89,16 +88,13 @@ const PUSH_DEBOUNCE_MS = 3000;
 const DISABLED_ASK_MS = 10 * 60 * 1000;
 
 const REFRESH_ALARM = 'refresh';
-// </full>
 
-// What the switches keep in storage.local. The store build has no switches,
-// and clears these out of a copy updated from an earlier version that had them.
 const OFF_KEY = 'linkOff';
-const TIKTOK_KEY = 'tiktokOn';
-// Reddit's, X's and Threads' switches, kept the way TikTok's is.
-const SITE_KEYS = Object.freeze({ tiktok: TIKTOK_KEY, reddit: 'redditOn', x: 'xOn', threads: 'threadsOn' });
+const SITE_KEYS = Object.freeze({ tiktok: 'tiktokOn', reddit: 'redditOn', x: 'xOn', threads: 'threadsOn' });
 const OTHER_KEY = 'otherOn';
 const LINK_KEY = 'link';
+// </full>
+
 const TAB_PREFIX = 'tab:';
 const PICK_PREFIX = 'pick:';
 
@@ -268,6 +264,7 @@ async function callHost(request) {
   return result;
 }
 
+// <full>
 async function storedLink() {
   try {
     return (await chrome.storage.local.get(LINK_KEY))[LINK_KEY];
@@ -276,7 +273,6 @@ async function storedLink() {
   }
 }
 
-// <full>
 // Whether the user turned the YouTube session off from the popup.
 //
 // The app forgetting the session is not enough on its own: this extension
@@ -290,20 +286,6 @@ async function isOff() {
 
 function setOff(off) {
   return chrome.storage.local.set({ [OFF_KEY]: off });
-}
-
-// Whether the user turned the TikTok session on, kept for the same reason.
-// Stored the other way up from YouTube's, because the default is the other way
-// up: a profile updating from 1.0.4 goes on exactly as it was -- lending
-// YouTube's sign-in if it did, and TikTok's not at all until someone presses
-// the switch for it.
-async function isTiktokOn() {
-  const stored = await chrome.storage.local.get(TIKTOK_KEY);
-  return stored[TIKTOK_KEY] === true;
-}
-
-function setTiktokOn(on) {
-  return chrome.storage.local.set({ [TIKTOK_KEY]: on });
 }
 
 // Whether the user turned the "Session on other sites" switch on. Off until
@@ -523,7 +505,9 @@ function movedTo(record, url, title) {
     title,
     sawMedia: false,
     items: record.items.filter((item) => samePage(item.seenOn, url)),
+    // <full>
     subtitles: (record.subtitles ?? []).filter((track) => samePage(track.seenOn, url)),
+    // </full>
   };
 }
 
@@ -566,6 +550,11 @@ function updateTab(tabId, change) {
 // Session storage shares a 10 MB cap across tabs; evict the least-recently-active tab's playlists first.
 async function storeTab(tabId, record) {
   const entry = { [`${TAB_PREFIX}${tabId}`]: record };
+  if (STORE) {
+    await chrome.storage.session.set(entry);
+    return;
+  }
+  // <full>
   for (;;) {
     try {
       await chrome.storage.session.set(entry);
@@ -574,8 +563,10 @@ async function storeTab(tabId, record) {
       if (!/quota/i.test(String(err?.message ?? err)) || !(await dropOldestPlaylists(tabId))) throw err;
     }
   }
+  // </full>
 }
 
+// <full>
 async function dropOldestPlaylists(keepTabId) {
   const stored = await chrome.storage.session.get(null);
   const keep = `${TAB_PREFIX}${keepTabId}`;
@@ -589,6 +580,7 @@ async function dropOldestPlaylists(keepTabId) {
   await chrome.storage.session.set({ [key]: record });
   return true;
 }
+// </full>
 
 // Cached (url -> size) per tab so repeated byte-range requests skip reading and cloning stored playlists.
 const listed = new Map();
@@ -907,7 +899,7 @@ async function readPage(tabId, url, title) {
 // session the user had turned off came to be described as "another profile is
 // connected".
 //
-// `signedIn` and `tiktokSignedIn` are only looked up while their switch is on,
+// `signedIn` and `sitesSignedIn` are only looked up while their switch is on,
 // the one state whose line depends on them: with a switch off -- here or in
 // the app -- the extension does not read that site's cookies at all, not even
 // to count them. The other sites' switch has no such line: which site it
@@ -915,8 +907,6 @@ async function readPage(tabId, url, title) {
 async function linkReply(result) {
   const linkOff = await isOff();
   const lending = result.ok && result.status?.bound === true && result.status.enabled === true;
-  // TikTok's, Reddit's and X's switches, and whether the browser is signed in
-  // to each one that is on.
   const sitesOn = {};
   const sitesSignedIn = {};
   for (const site of LENT_FIRST) {
@@ -928,8 +918,6 @@ async function linkReply(result) {
     result,
     signedIn: lending && !linkOff ? await isSignedIn('youtube') : false,
     linkOff,
-    tiktokOn: sitesOn.tiktok,
-    tiktokSignedIn: sitesSignedIn.tiktok,
     sitesOn,
     sitesSignedIn,
     otherOn: await isOtherOn(),
@@ -942,16 +930,7 @@ async function linkReply(result) {
 // answer, and is the reason it does more than ask.
 async function status() {
   let result = await callHost({ type: 'status', ...(await peer()) });
-  if (STORE) {
-    // A copy updated from an earlier version that lent the app a sign-in
-    // lets the app forget it: this one lends nothing, and a sign-in left
-    // behind would sit in the app with nobody to refresh it.
-    if (result.ok && result.status?.bound) {
-      const forgotten = await callHost({ type: 'forget', ...(await peer()) });
-      if (forgotten.ok) result = forgotten;
-    }
-    return { result };
-  }
+  if (STORE) return { result };
   // <full>
   if (result.ok && result.status?.bound) {
     // An app put back to a version that keeps YouTube's session alone cannot
@@ -1301,6 +1280,7 @@ function previewOf(raw) {
     platform: shortText(raw.platform, 40),
     isLive: raw.isLive === true,
     audioOnly: raw.audioOnly === true,
+    hasSubtitles: raw.hasSubtitles === true,
   };
 }
 
@@ -1728,22 +1708,8 @@ chrome.runtime.onInstalled.addListener((details) => {
     void chrome.storage.local.set({ [LINK_KEY]: 'unbound' });
     // </full>
     chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
-  } else if (details.reason === 'update') {
-    // 1.0.2 kept the host's last answer here. Nothing reads it any more, and
-    // what this extension stores is meant to be exactly what the privacy
-    // policy lists.
-    void chrome.storage.local.remove('lastResult').catch(() => {});
-    if (STORE) void retireSessions();
   }
 });
-
-// A store copy updated from an earlier version that lent the app a sign-in
-// lets the app forget it, and keeps none of the switches' state: it has no
-// switches.
-async function retireSessions() {
-  if ((await storedLink()) === 'bound') await callHost({ type: 'forget', ...(await peer()) });
-  await chrome.storage.local.remove([OFF_KEY, ...Object.values(SITE_KEYS), OTHER_KEY, LINK_KEY]).catch(() => {});
-}
 
 // <full>
 const RELOADED_KEY = 'reloadedFor';

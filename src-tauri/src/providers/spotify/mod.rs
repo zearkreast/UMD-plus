@@ -748,7 +748,6 @@ fn merge(mut tags: MusicTags, found: MediaMetadata) -> MediaMetadata {
     let mut song = pending_song(tags);
     song.provider_id = found.provider_id;
     song.formats = formats;
-    song.duration_sec = song.duration_sec.or(found.duration_sec);
     song
 }
 
