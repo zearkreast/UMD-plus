@@ -899,6 +899,19 @@ pub fn allow_media_preview(app: AppHandle, path: String) -> AppResult<()> {
     Ok(())
 }
 
+/// Prepare a cached MP4 preview proxy for an animated GIF and allow the webview
+/// to read it, so the editor's `<video>` element can play and scrub it smoothly.
+#[tauri::command]
+pub async fn prepare_gif_preview(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> AppResult<String> {
+    let preview = editor_media::preview_proxy(path.trim(), state.settings().cache_limit_mb).await?;
+    allow_media_preview(app, preview.clone())?;
+    Ok(preview)
+}
+
 #[tauri::command]
 pub fn clear_finished_conversions(state: State<'_, AppState>) {
     state.converter.clear_finished();

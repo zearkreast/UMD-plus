@@ -23,7 +23,7 @@ import type {
   MediaProbe,
   TimelineState,
 } from '@/types';
-import { isAudioContainer } from '@/types';
+import { isAudioContainer, isGifContainer } from '@/types';
 
 /**
  * Everything the editor is holding.
@@ -149,8 +149,19 @@ function sameEdit(a: Edit, b: Edit): boolean {
   return true;
 }
 
+function isGifSource(probe: MediaProbe): boolean {
+  return probe.container === 'gif' || probe.videoCodec === 'gif';
+}
+
 function defaultOptions(probe: MediaProbe, hardware: boolean): ExportOptions {
   if (!probe.hasVideo) return soundOptions(probe, hardware);
+  if (isGifSource(probe)) {
+    return {
+      ...videoOptions(hardware),
+      mode: 'reencode',
+      container: 'gif',
+    };
+  }
   // The source's own container, so the quiet path through this screen is a cut
   // and nothing else. Anything the app cannot copy into is landed in MP4 -- and
   // landing it somewhere else is already the decision to re-encode, so the mode
@@ -492,9 +503,22 @@ export const useEditorStore = create<EditorStoreState>((set, get) => {
           set({ opening: false, openError: ownError(translate('editor.unknownLength')) });
           return null;
         }
-        // The webview may read this one file, and only from here on. Without it
-        // the asset protocol refuses the request and the picture stays blank.
-        await ipc.allowMediaPreview(path);
+        // `<video>` cannot play `.gif` directly; build a cached MP4 proxy for
+        // playback while edits and exports still read the original file.
+        let previewPath = path;
+        if (isGifSource(probe)) {
+          try {
+            previewPath = await ipc.prepareGifPreview(path);
+          } catch {
+            // Fall back to allowing the original file; PreviewStage falls back
+            // to frame-by-frame preview if `<video>` refuses it.
+            await ipc.allowMediaPreview(path);
+          }
+        } else {
+          // The webview may read this one file, and only from here on. Without it
+          // the asset protocol refuses the request and the picture stays blank.
+          await ipc.allowMediaPreview(path);
+        }
 
         clipCounter += 1;
         const id = `clip-${clipCounter}`;
@@ -503,7 +527,7 @@ export const useEditorStore = create<EditorStoreState>((set, get) => {
           path,
           name: basename(path),
           probe,
-          previewSrc: convertFileSrc(path),
+          previewSrc: convertFileSrc(previewPath),
           keyframes: null,
         };
         const duration = probe.durationSec ?? 0;
@@ -903,8 +927,15 @@ export type LosslessBlocker =
  * same rule.
  */
 export function losslessBlocker(options: ExportOptions, probe: MediaProbe): LosslessBlocker | null {
-  // Sound alone is always written afresh; the backend holds the same rule.
-  if (isAudioContainer(options.container) || !probe.hasVideo) return 'container';
+  // Sound alone and animated GIFs are always written afresh; the backend holds the same rule.
+  if (
+    isAudioContainer(options.container) ||
+    isGifContainer(options.container) ||
+    !probe.hasVideo ||
+    isGifSource(probe)
+  ) {
+    return 'container';
+  }
   if (options.aspect !== 'source') return 'aspect';
   if (options.fps != null) return 'fps';
   if (options.maxHeight != null) return 'resolution';

@@ -302,9 +302,13 @@ async fn tile_grid(binary: &Path, path: &str) -> Option<TileGrid> {
 }
 
 /// The demuxers FFmpeg reads a single picture file with: `image2` for JPEG and
-/// the like, `ico`, and the `*_pipe` family it names after each codec.
+/// the like, `ico`, and the `*_pipe` family it names after each codec (except
+/// `gif_pipe`, which can carry an animated GIF; a single-frame GIF is still
+/// caught by `nb_frames == 1`).
 fn is_picture_demuxer(format_name: &str) -> bool {
-    format_name == "image2" || format_name == "ico" || format_name.ends_with("_pipe")
+    format_name == "image2"
+        || format_name == "ico"
+        || (format_name.ends_with("_pipe") && format_name != "gif_pipe")
 }
 
 /// A picture rather than a film. Most pictures come through a demuxer of their
@@ -432,7 +436,97 @@ async fn probe_with_ffprobe(binary: &Path, path: &str, out: &mut MediaProbe) -> 
     if !out.has_video && !out.has_audio {
         return Err(AppError::Other("the file contains no media streams".into()));
     }
+
+    // Some GIFs and containers report duration on the video stream alone, not
+    // in the container header.
+    if out.duration_sec.is_none() {
+        out.duration_sec = out.video_duration_sec;
+    }
+
+    // A GIF with no header duration still needs a length for the timeline, and a
+    // one-frame GIF turns out to be a still picture.
+    if !out.still && out.duration_sec.is_none() && out.video_codec.as_deref() == Some("gif") {
+        fill_gif_timing(binary, path, out).await;
+    }
+
     Ok(())
+}
+
+/// Count packets on a GIF whose container header omitted duration/nb_frames.
+async fn fill_gif_timing(binary: &Path, path: &str, out: &mut MediaProbe) {
+    let args: Vec<String> = vec![
+        "-v".into(),
+        "error".into(),
+        "-select_streams".into(),
+        "v:0".into(),
+        "-count_packets".into(),
+        "-show_entries".into(),
+        "stream=nb_read_packets,duration,avg_frame_rate,r_frame_rate".into(),
+        "-print_format".into(),
+        "json".into(),
+        path.to_string(),
+    ];
+    let Ok(output) = process::run(binary, &args).await else {
+        return;
+    };
+    if !output.success() {
+        return;
+    }
+    let Ok(json) = serde_json::from_str::<serde_json::Value>(&output.stdout) else {
+        return;
+    };
+    let Some(stream) = json
+        .get("streams")
+        .and_then(|value| value.as_array())
+        .and_then(|arr| arr.first())
+    else {
+        return;
+    };
+
+    let packets = stream
+        .get("nb_read_packets")
+        .and_then(|value| value.as_str())
+        .and_then(|value| value.parse::<u64>().ok());
+    if packets == Some(1) {
+        out.still = true;
+        return;
+    }
+
+    let stream_duration = stream
+        .get("duration")
+        .and_then(|value| value.as_str())
+        .and_then(|value| value.parse::<f64>().ok())
+        .filter(|value| value.is_finite() && *value > 0.0);
+    if let Some(duration) = stream_duration {
+        out.duration_sec = Some(duration);
+        out.video_duration_sec = out.video_duration_sec.or(Some(duration));
+        return;
+    }
+
+    let fps = out
+        .fps
+        .or_else(|| {
+            stream
+                .get("avg_frame_rate")
+                .and_then(|value| value.as_str())
+                .and_then(parse_rational)
+        })
+        .or_else(|| {
+            stream
+                .get("r_frame_rate")
+                .and_then(|value| value.as_str())
+                .and_then(parse_rational)
+        })
+        .filter(|value| value.is_finite() && *value > 0.0);
+
+    if let (Some(count), Some(rate)) = (packets.filter(|count| *count > 1), fps) {
+        let estimated = count as f64 / rate;
+        if estimated.is_finite() && estimated > 0.0 {
+            out.fps = out.fps.or(Some(rate));
+            out.duration_sec = Some(estimated);
+            out.video_duration_sec = out.video_duration_sec.or(Some(estimated));
+        }
+    }
 }
 
 /// A still image packed into an audio file: one frame, and FFmpeg marks it.
@@ -464,6 +558,8 @@ static DURATION_RE: Lazy<Regex> =
 static VIDEO_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"Stream #\d+:\d+.*: Video: (\w+).*?, (\d{2,5})x(\d{2,5})").expect("valid regex")
 });
+static VIDEO_FPS_RE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r": Video:.*?, (\d+(?:\.\d+)?) fps").expect("valid regex"));
 static AUDIO_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"Stream #\d+:\d+.*: Audio: (\w+)").expect("valid regex"));
 static AUDIO_BITRATE_RE: Lazy<Regex> =
@@ -498,6 +594,9 @@ async fn probe_with_ffmpeg(path: &str, out: &mut MediaProbe) -> AppResult<()> {
         out.video_codec = Some(caps[1].to_string());
         out.width = caps[2].parse().ok();
         out.height = caps[3].parse().ok();
+    }
+    if let Some(caps) = VIDEO_FPS_RE.captures(&text) {
+        out.fps = caps[1].parse::<f64>().ok().filter(|value| *value > 0.0);
     }
     if let Some(caps) = AUDIO_RE.captures(&text) {
         out.has_audio = true;
@@ -616,8 +715,8 @@ fn video_fits(target: &str, codec: &str) -> bool {
     if codec.is_empty() {
         return true;
     }
-    // An animation is a stream of pictures no film container plays.
-    if codec == "gif" {
+    // An animation is a stream of pictures no film container plays directly.
+    if matches!(codec.as_str(), "gif" | "webp" | "webp_anim" | "apng") {
         return false;
     }
     let any = |families: &[&str]| families.iter().any(|family| codec.starts_with(family));
@@ -1481,6 +1580,12 @@ impl ConvertManager {
         if matches!(job.kind, ConvertKind::Gif | ConvertKind::Image) && !probed.has_video {
             return Err(AppError::Other(format!(
                 "{} has no picture to turn into a .{target}",
+                job.input_name
+            )));
+        }
+        if job.kind == ConvertKind::Audio && !probed.has_audio {
+            return Err(AppError::Other(format!(
+                "{} has no sound to turn into a .{target}",
                 job.input_name
             )));
         }
@@ -2513,6 +2618,18 @@ mod tests {
         opts.output_dir = Some("   ".into());
         assert!(normalize_output_dir(&mut opts).is_ok());
         assert_eq!(opts.output_dir, None);
+    }
+
+    #[test]
+    fn gif_pipe_is_not_treated_as_a_still_demuxer_and_animated_images_are_never_stream_copied() {
+        assert!(!is_picture_demuxer("gif"));
+        assert!(!is_picture_demuxer("gif_pipe"));
+        assert!(is_picture_demuxer("png_pipe"));
+        assert!(is_picture_demuxer("image2"));
+
+        assert!(!video_fits("mkv", "gif"));
+        assert!(!video_fits("mkv", "webp_anim"));
+        assert!(!video_fits("mp4", "apng"));
     }
 
     /// Every target, run through the FFmpeg on this machine.

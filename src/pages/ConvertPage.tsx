@@ -168,15 +168,21 @@ export function ConvertPage({
   }, [addFiles]);
 
   // Photos can only become photos and a sound only a sound, so once the files
-  // have been read the switch moves to the one kind they allow. It happens
-  // when the list changes, which leaves a choice made afterwards alone.
+  // have been read the switch moves to the one kind they allow. Silent clips
+  // (like animated GIFs) also move off Audio so the user is not stuck on a
+  // target that cannot work. It happens when the list changes, which leaves a
+  // choice made afterwards alone.
   useEffect(() => {
     if (files.some((file) => file.probing)) return;
     const probes = files
       .map((file) => file.probe)
       .filter((probe): probe is MediaProbe => probe != null);
     const only = kindForFiles(probes);
-    if (only) setKind(only);
+    if (only) {
+      setKind(only);
+    } else if (probes.length > 0 && probes.every((probe) => probe.hasVideo && !probe.hasAudio)) {
+      setKind((current) => (current === 'audio' ? 'video' : current));
+    }
   }, [files]);
 
   const choice = choices[kind];

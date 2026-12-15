@@ -246,7 +246,7 @@ function reconcileOptions(options: DownloadOptions, metadata: MediaMetadata): Do
   // preference means nothing for a photo, and would otherwise try to "convert"
   // one into video -- and the Settings default is checked as well, since the
   // default type there need not be the kind it was set for.
-  next.container = next.mode === options.mode ? fitContainer(next.container, next.mode) : null;
+  next.container = next.mode === options.mode ? fitContainer(next.container, next.mode, metadata) : null;
 
   // The same for the quality, which also has to be one this medium offers,
   // or the menu opens on a blank.

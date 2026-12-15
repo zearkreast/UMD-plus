@@ -1386,6 +1386,10 @@ fn parse_format(node: &Value) -> Option<MediaFormat> {
     } else if unlabelled && (is_segmented(&protocol) || detect::is_video_extension(&container)) {
         (has_video, has_audio) = (true, true);
     }
+    // A GIF never carries an audio stream.
+    if container.eq_ignore_ascii_case("gif") {
+        has_audio = false;
+    }
     let is_image = !has_video && !has_audio && detect::is_image_extension(&container);
     let vcodec = video_track.name();
     let acodec = audio_track.name();

@@ -80,6 +80,7 @@ describe('isConvertibleDownload', () => {
       '/storage/emulated/0/Download/Universal Downloader/song.m4a',
       '/home/me/Downloads/photo.jpg',
       '/home/me/Downloads/post.webp',
+      '/home/me/Downloads/loop.gif',
     ]) {
       expect(isConvertibleDownload(entry({ filePath: path })), path).toBe(true);
     }
@@ -96,6 +97,7 @@ describe('isEditableDownload', () => {
   it('takes a video and a sound, and turns away the rest', () => {
     expect(isEditableDownload(entry({ container: 'MKV' }))).toBe(true);
     expect(isEditableDownload(entry({ container: 'mp3' }))).toBe(true);
+    expect(isEditableDownload(entry({ container: 'gif' }))).toBe(true);
     expect(isEditableDownload(entry({ container: 'webm', request: request('audio') }))).toBe(true);
     expect(isEditableDownload(entry({ container: 'jpg' }))).toBe(false);
   });

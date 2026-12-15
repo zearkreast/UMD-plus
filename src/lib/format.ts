@@ -222,6 +222,8 @@ export function prettyCodec(codec: string | null | undefined): string | null {
     flac: 'FLAC',
     'ec-3': 'E-AC-3',
     'ac-3': 'AC-3',
+    webp: 'WebP',
+    webp_anim: 'WebP',
   };
   return map[base] ?? codec.split('.')[0]?.toUpperCase() ?? null;
 }

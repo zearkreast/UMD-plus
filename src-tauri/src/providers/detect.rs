@@ -257,11 +257,78 @@ pub fn unwrapped(raw: &str) -> Option<String> {
         let format = if format == "webp" { "jpg".to_string() } else { format };
         return Some(format!("https://pbs.twimg.com{}.{format}?name=orig", url.path()));
     }
+
+    // Imgur's `.gifv` is an HTML wrapper around its MP4 file of the same name.
+    if host == "i.imgur.com" {
+        if let Some(stem) = url.path().strip_suffix(".gifv") {
+            if !stem.is_empty() && stem != "/" {
+                return Some(format!("https://i.imgur.com{stem}.mp4"));
+            }
+        }
+    }
     None
 }
 
 pub fn is_image_extension(ext: &str) -> bool {
     IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str())
+}
+
+/// The extension a server's `Content-Type` header names, when it names a
+/// specific media format. Generic binary types return `None` so callers fall
+/// back to the URL's extension.
+pub fn extension_for_mime(content_type: &str) -> Option<&'static str> {
+    let mime = content_type.split(';').next()?.trim().to_ascii_lowercase();
+    match mime.as_str() {
+        "image/gif" => Some("gif"),
+        "image/jpeg" | "image/jpg" => Some("jpg"),
+        "image/png" => Some("png"),
+        "image/webp" => Some("webp"),
+        "image/avif" => Some("avif"),
+        "image/bmp" | "image/x-ms-bmp" => Some("bmp"),
+        "image/tiff" => Some("tiff"),
+        "image/heic" => Some("heic"),
+        "image/heif" => Some("heif"),
+        "video/mp4" => Some("mp4"),
+        "video/webm" => Some("webm"),
+        "video/quicktime" => Some("mov"),
+        "video/x-matroska" => Some("mkv"),
+        "video/x-msvideo" | "video/avi" => Some("avi"),
+        "video/x-flv" => Some("flv"),
+        "video/mpeg" => Some("mpg"),
+        "video/ogg" => Some("ogv"),
+        "video/3gpp" => Some("3gp"),
+        "video/mp2t" => Some("ts"),
+        "audio/mpeg" | "audio/mp3" => Some("mp3"),
+        "audio/mp4" | "audio/x-m4a" | "audio/m4a" => Some("m4a"),
+        "audio/aac" => Some("aac"),
+        "audio/wav" | "audio/x-wav" | "audio/wave" => Some("wav"),
+        "audio/opus" => Some("opus"),
+        "audio/ogg" => Some("ogg"),
+        "audio/flac" | "audio/x-flac" => Some("flac"),
+        "audio/x-ms-wma" => Some("wma"),
+        _ => None,
+    }
+}
+
+/// Whether `Content-Type` clearly names a web document rather than a media
+/// file: a `.gif` or `.mp4` address that answers with HTML is a viewer page,
+/// not the bytes of the file.
+pub fn is_non_media_mime(content_type: &str) -> bool {
+    let mime = content_type
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    mime.starts_with("text/")
+        || matches!(
+            mime.as_str(),
+            "application/xhtml+xml"
+                | "application/json"
+                | "application/xml"
+                | "application/javascript"
+                | "application/x-shockwave-flash"
+        )
 }
 
 /// Platform for display next to the input box.
@@ -430,5 +497,22 @@ mod tests {
         for host in ["redd.it", "reddit.com", "x.com", "instagram.com", "notfbcdn.net"] {
             assert!(!is_media_host(host), "{host}");
         }
+    }
+
+    #[test]
+    fn imgur_gifv_and_mime_helpers_handle_gifs_and_html_pages() {
+        assert_eq!(
+            unwrapped("https://i.imgur.com/abc123.gifv").as_deref(),
+            Some("https://i.imgur.com/abc123.mp4")
+        );
+        assert_eq!(extension_for_mime("image/gif"), Some("gif"));
+        assert_eq!(extension_for_mime("image/gif; charset=binary"), Some("gif"));
+        assert_eq!(extension_for_mime("video/mp4"), Some("mp4"));
+        assert_eq!(extension_for_mime("application/octet-stream"), None);
+
+        assert!(is_non_media_mime("text/html; charset=utf-8"));
+        assert!(is_non_media_mime("application/x-shockwave-flash"));
+        assert!(!is_non_media_mime("image/gif"));
+        assert!(!is_non_media_mime("video/mp4"));
     }
 }

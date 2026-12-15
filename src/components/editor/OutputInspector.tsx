@@ -46,6 +46,7 @@ import {
 import {
   AUDIO_CONTAINERS,
   isAudioContainer,
+  isGifContainer,
   type AspectRatio,
   type AudioCodec,
   type ExportMode,
@@ -122,7 +123,7 @@ const ASPECTS: AspectRatio[] = ['source', '16:9', '9:16', '16:10', '4:3', '1:1']
  * with Opus, MOV is H.264 or H.265 with AAC, MP4 adds AV1 and MP3, and
  * Matroska holds whatever it is given.
  */
-const CONTAINERS = ['mp4', 'mkv', 'webm', 'mov'] as const;
+const CONTAINERS = ['mp4', 'mkv', 'webm', 'mov', 'gif'] as const;
 
 /** Format names as they are written, not as the file extension spells them. */
 const CONTAINER_NAMES: Record<string, string> = {
@@ -130,6 +131,7 @@ const CONTAINER_NAMES: Record<string, string> = {
   mkv: 'MKV',
   webm: 'WebM',
   mov: 'MOV',
+  gif: 'GIF',
   mp3: 'MP3',
   m4a: 'M4A (AAC)',
   opus: 'Opus',
@@ -176,7 +178,9 @@ const QUALITY_LABELS: Record<ExportQuality, TranslationKey> = {
 };
 
 const HEIGHTS = [2160, 1440, 1080, 720, 480];
+const GIF_HEIGHTS = [720, 480, 360, 240];
 const RATES = [24, 30, 60];
+const GIF_RATES = [10, 12, 15, 20, 24, 30];
 const AUDIO_BITRATES = [320, 256, 192, 160, 128];
 
 /** What `selectLosslessBlocker` names, as the row the user would go and undo. */
@@ -324,6 +328,7 @@ export const OutputInspector = memo(function OutputInspector({
   // Sound alone in, or sound alone out: either way there is no picture to set.
   const soundClip = !clip.probe.hasVideo;
   const soundOut = isAudioContainer(options.container);
+  const gifOut = isGifContainer(options.container);
   const containers: readonly string[] = soundClip
     ? AUDIO_CONTAINERS
     : [...CONTAINERS, ...AUDIO_CONTAINERS];
@@ -353,8 +358,16 @@ export const OutputInspector = memo(function OutputInspector({
   // mode off lossless in the same step, because a stream copied out of one box
   // cannot be dropped into another.
   const chooseContainer = (container: string) => {
+    const nextGif = isGifContainer(container);
+    const nextRates = nextGif ? GIF_RATES : RATES;
+    const nextHeights = nextGif ? GIF_HEIGHTS : HEIGHTS;
     setOptions({
       container,
+      ...(nextGif ? { videoBitrateKbps: null } : {}),
+      ...(options.fps != null && !nextRates.includes(options.fps) ? { fps: null } : {}),
+      ...(options.maxHeight != null && !nextHeights.includes(options.maxHeight)
+        ? { maxHeight: null }
+        : {}),
       videoCodec: nearest(VIDEO_LADDER, VIDEO_BY_CONTAINER[container] ?? VIDEO_LADDER, options.videoCodec),
       audioCodec: nearest(AUDIO_LADDER, AUDIO_BY_CONTAINER[container] ?? AUDIO_LADDER, options.audioCodec),
     });
@@ -401,8 +414,12 @@ export const OutputInspector = memo(function OutputInspector({
   // probe could not read offers everything rather than guessing a ceiling.
   const sourceFps = clip.probe.fps;
   const sourceHeight = clip.probe.height;
-  const rates = RATES.filter((rate) => sourceFps == null || rate <= sourceFps + 0.5);
-  const heights = HEIGHTS.filter((height) => sourceHeight == null || height <= sourceHeight);
+  const rates = (gifOut ? GIF_RATES : RATES).filter(
+    (rate) => sourceFps == null || rate <= sourceFps + 0.5,
+  );
+  const heights = (gifOut ? GIF_HEIGHTS : HEIGHTS).filter(
+    (height) => sourceHeight == null || height <= sourceHeight,
+  );
 
   const quality: QualityChoice = options.videoBitrateKbps != null ? 'custom' : options.quality;
   const chooseQuality = (choice: QualityChoice) => {
@@ -526,130 +543,134 @@ export const OutputInspector = memo(function OutputInspector({
         </div>
       )}
 
-      {/* Named for whose sound it is once there are two. */}
-      <ListGroupLabel className={soundClip || soundOut ? undefined : 'mt-5'}>
-        {t(sound ? 'editor.originalSound' : 'editor.audioTrack')}
-      </ListGroupLabel>
-      <ListGroup className="mt-1.5">
-        <LevelRow
-          percent={volumePercent}
-          disabled={!audible}
-          onChange={(volume) => setOptions({ volume })}
-        />
-        {/* A file that is nothing but sound has nothing left once it is muted. */}
-        {!soundClip && (
-          <SwitchRow
-            title={t('editor.muteAudio')}
-            checked={options.mute}
-            disabled={!hasAudio}
-            onChange={(mute) => setOptions({ mute })}
-          />
-        )}
-      </ListGroup>
-      {!hasAudio ? (
-        <Footnote>{t('editor.noAudio')}</Footnote>
-      ) : (
-        previewCapped &&
-        audible &&
-        volumePercent > 100 && <Footnote>{t('editor.volumePreviewCapped')}</Footnote>
-      )}
-
-      {soundOut && (
+      {!gifOut && (
         <>
-          <ListGroupLabel className="mt-5">{t('editor.soundFinish')}</ListGroupLabel>
+          {/* Named for whose sound it is once there are two. */}
+          <ListGroupLabel className={soundClip || soundOut ? undefined : 'mt-5'}>
+            {t(sound ? 'editor.originalSound' : 'editor.audioTrack')}
+          </ListGroupLabel>
           <ListGroup className="mt-1.5">
-            <Row
-              title={t('editor.fadeIn')}
-              control={
-                <Picker
-                  value={String(options.fadeInSec)}
-                  options={fadeOptions}
-                  onChange={(value) => setOptions({ fadeInSec: Number(value) })}
-                />
-              }
-            />
-            <Row
-              title={t('editor.fadeOut')}
-              control={
-                <Picker
-                  value={String(options.fadeOutSec)}
-                  options={fadeOptions}
-                  onChange={(value) => setOptions({ fadeOutSec: Number(value) })}
-                />
-              }
-            />
-            <SwitchRow
-              title={t('editor.normalize')}
-              description={t('editor.normalizeHint')}
-              checked={options.normalize}
-              onChange={(normalize) => setOptions({ normalize })}
-            />
-          </ListGroup>
-          <Footnote>{t('editor.finishNotPreviewed')}</Footnote>
-        </>
-      )}
-
-      <ListGroupLabel className="mt-5">{t('editor.addedSound')}</ListGroupLabel>
-      <ListGroup className="mt-1.5">
-        {sound ? (
-          <>
-            <div
-              className={cn(
-                'flex items-center gap-3 pl-4',
-                IS_MOBILE ? 'min-h-[56px] py-1.5 pr-1.5' : 'min-h-[52px] py-2 pr-2.5',
-              )}
-            >
-              <Music size={IS_MOBILE ? 18 : 16} aria-hidden="true" className="shrink-0 text-accent" />
-              <div className="min-w-0 flex-1">
-                <p className={cn('truncate text-fg', IS_MOBILE ? 'text-[15px]' : 'text-[13.5px]')}>
-                  {sound.name}
-                </p>
-                {sound.durationSec != null && (
-                  <p className={cn('tabular text-fg-muted', NOTE_TEXT)}>
-                    {formatDuration(sound.durationSec)}
-                  </p>
-                )}
-              </div>
-              <IconButton
-                size="sm"
-                icon={<X size={IS_MOBILE ? 18 : 15} />}
-                label={t('editor.removeSound')}
-                onClick={removeSound}
-              />
-            </div>
             <LevelRow
-              percent={soundPercent}
-              onChange={(soundVolume) => setOptions({ soundVolume })}
+              percent={volumePercent}
+              disabled={!audible}
+              onChange={(volume) => setOptions({ volume })}
             />
-          </>
-        ) : (
-          <button
-            type="button"
-            data-keep-focus
-            disabled={soundBusy}
-            onClick={() => void pickSound()}
-            className={cn(
-              'flex w-full items-center gap-3 pl-4 pr-3 text-left text-accent hover:bg-surface-hover',
-              'disabled:pointer-events-none',
-              IS_MOBILE ? 'min-h-[52px] text-[15px] active:bg-surface-active' : 'min-h-11 text-[13.5px]',
+            {/* A file that is nothing but sound has nothing left once it is muted. */}
+            {!soundClip && (
+              <SwitchRow
+                title={t('editor.muteAudio')}
+                checked={options.mute}
+                disabled={!hasAudio}
+                onChange={(mute) => setOptions({ mute })}
+              />
             )}
-          >
-            {soundBusy ? (
-              <Spinner size={IS_MOBILE ? 18 : 16} />
+          </ListGroup>
+          {!hasAudio ? (
+            <Footnote>{t('editor.noAudio')}</Footnote>
+          ) : (
+            previewCapped &&
+            audible &&
+            volumePercent > 100 && <Footnote>{t('editor.volumePreviewCapped')}</Footnote>
+          )}
+
+          {soundOut && (
+            <>
+              <ListGroupLabel className="mt-5">{t('editor.soundFinish')}</ListGroupLabel>
+              <ListGroup className="mt-1.5">
+                <Row
+                  title={t('editor.fadeIn')}
+                  control={
+                    <Picker
+                      value={String(options.fadeInSec)}
+                      options={fadeOptions}
+                      onChange={(value) => setOptions({ fadeInSec: Number(value) })}
+                    />
+                  }
+                />
+                <Row
+                  title={t('editor.fadeOut')}
+                  control={
+                    <Picker
+                      value={String(options.fadeOutSec)}
+                      options={fadeOptions}
+                      onChange={(value) => setOptions({ fadeOutSec: Number(value) })}
+                    />
+                  }
+                />
+                <SwitchRow
+                  title={t('editor.normalize')}
+                  description={t('editor.normalizeHint')}
+                  checked={options.normalize}
+                  onChange={(normalize) => setOptions({ normalize })}
+                />
+              </ListGroup>
+              <Footnote>{t('editor.finishNotPreviewed')}</Footnote>
+            </>
+          )}
+
+          <ListGroupLabel className="mt-5">{t('editor.addedSound')}</ListGroupLabel>
+          <ListGroup className="mt-1.5">
+            {sound ? (
+              <>
+                <div
+                  className={cn(
+                    'flex items-center gap-3 pl-4',
+                    IS_MOBILE ? 'min-h-[56px] py-1.5 pr-1.5' : 'min-h-[52px] py-2 pr-2.5',
+                  )}
+                >
+                  <Music size={IS_MOBILE ? 18 : 16} aria-hidden="true" className="shrink-0 text-accent" />
+                  <div className="min-w-0 flex-1">
+                    <p className={cn('truncate text-fg', IS_MOBILE ? 'text-[15px]' : 'text-[13.5px]')}>
+                      {sound.name}
+                    </p>
+                    {sound.durationSec != null && (
+                      <p className={cn('tabular text-fg-muted', NOTE_TEXT)}>
+                        {formatDuration(sound.durationSec)}
+                      </p>
+                    )}
+                  </div>
+                  <IconButton
+                    size="sm"
+                    icon={<X size={IS_MOBILE ? 18 : 15} />}
+                    label={t('editor.removeSound')}
+                    onClick={removeSound}
+                  />
+                </div>
+                <LevelRow
+                  percent={soundPercent}
+                  onChange={(soundVolume) => setOptions({ soundVolume })}
+                />
+              </>
             ) : (
-              <Music size={IS_MOBILE ? 18 : 16} aria-hidden="true" className="shrink-0" />
+              <button
+                type="button"
+                data-keep-focus
+                disabled={soundBusy}
+                onClick={() => void pickSound()}
+                className={cn(
+                  'flex w-full items-center gap-3 pl-4 pr-3 text-left text-accent hover:bg-surface-hover',
+                  'disabled:pointer-events-none',
+                  IS_MOBILE ? 'min-h-[52px] text-[15px] active:bg-surface-active' : 'min-h-11 text-[13.5px]',
+                )}
+              >
+                {soundBusy ? (
+                  <Spinner size={IS_MOBILE ? 18 : 16} />
+                ) : (
+                  <Music size={IS_MOBILE ? 18 : 16} aria-hidden="true" className="shrink-0" />
+                )}
+                {t('editor.addSound')}
+              </button>
             )}
-            {t('editor.addSound')}
-          </button>
-        )}
-      </ListGroup>
-      {shownSoundError ? (
-        <InlineNotice tone="error" className="mt-1.5 px-4">
-          {shownSoundError}
-        </InlineNotice>
-      ) : (
-        // The preview plays the sound at its own level at most.
-        sound && soundPercent > 100 && <Footnote>{t('editor.volumePreviewCapped')}</Footnote>
+          </ListGroup>
+          {shownSoundError ? (
+            <InlineNotice tone="error" className="mt-1.5 px-4">
+              {shownSoundError}
+            </InlineNotice>
+          ) : (
+            // The preview plays the sound at its own level at most.
+            sound && soundPercent > 100 && <Footnote>{t('editor.volumePreviewCapped')}</Footnote>
+          )}
+        </>
       )}
     </>
   );
@@ -661,6 +682,10 @@ export const OutputInspector = memo(function OutputInspector({
       {soundOut ? (
         <p className={cn('px-1 leading-snug text-fg-muted', NOTE_TEXT)}>
           {t(soundClip ? 'editor.soundHint' : 'editor.soundOnlyHint')}
+        </p>
+      ) : gifOut ? (
+        <p className={cn('px-1 leading-snug text-fg-muted', NOTE_TEXT)}>
+          {t('editor.gifHint')}
         </p>
       ) : (
         <>
@@ -724,34 +749,36 @@ export const OutputInspector = memo(function OutputInspector({
           >
             <ListGroupLabel className="mt-5">{t('editor.videoGroup')}</ListGroupLabel>
             <ListGroup className="mt-1.5">
-              <Row
-                title={t('editor.codec')}
-                control={
-                  <Picker
-                    value={options.videoCodec}
-                    options={videoCodecOptions}
-                    onChange={(videoCodec) => setOptions({ videoCodec })}
-                  />
-                }
-              />
+              {!gifOut && (
+                <Row
+                  title={t('editor.codec')}
+                  control={
+                    <Picker
+                      value={options.videoCodec}
+                      options={videoCodecOptions}
+                      onChange={(videoCodec) => setOptions({ videoCodec })}
+                    />
+                  }
+                />
+              )}
               <Row
                 title={t('editor.quality')}
                 control={
                   <Picker
-                    value={quality}
+                    value={gifOut ? options.quality : quality}
                     options={[
                       ...QUALITIES.map((preset) => ({
                         value: preset as QualityChoice,
                         label: t(QUALITY_LABELS[preset]),
                       })),
-                      { value: 'custom', label: t('editor.qualityCustom') },
+                      ...(!gifOut ? [{ value: 'custom' as const, label: t('editor.qualityCustom') }] : []),
                     ]}
                     onChange={chooseQuality}
                   />
                 }
               >
                 <AnimatePresence initial={false}>
-                  {options.videoBitrateKbps != null && (
+                  {!gifOut && options.videoBitrateKbps != null && (
                     <motion.div
                       variants={COLLAPSE}
                       initial="initial"
@@ -806,86 +833,90 @@ export const OutputInspector = memo(function OutputInspector({
               />
             </ListGroup>
 
-            <ListGroupLabel className="mt-5">{t('editor.audioTrack')}</ListGroupLabel>
-            <ListGroup className="mt-1.5">
-              <Row
-                title={t('editor.codec')}
-                control={
-                  <Picker
-                    value={options.audioCodec}
-                    options={audioCodecOptions}
-                    onChange={(audioCodec) => setOptions({ audioCodec })}
-                    // There is no codec to choose for a track that is being
-                    // dropped, or that was never there.
-                    disabled={!writesAudio}
-                  />
-                }
-              />
-              <Row
-                title={t('editor.bitrate')}
-                control={
-                  <Picker
-                    value={options.audioBitrateKbps == null ? '' : String(options.audioBitrateKbps)}
-                    options={AUDIO_BITRATES.map((kbps) => ({
-                      value: String(kbps),
-                      label: `${kbps} kbps`,
-                    }))}
-                    onChange={(value) => setOptions({ audioBitrateKbps: Number(value) })}
-                    disabled={!writesAudio}
-                  />
-                }
-              />
-            </ListGroup>
-
-            <button
-              type="button"
-              data-keep-focus
-              onClick={() => setAdvanced(!advanced)}
-              aria-expanded={advanced}
-              className={cn(
-                'pressable -ml-1.5 flex items-center gap-1.5 rounded-md px-1.5 font-medium text-fg-muted hover:text-fg',
-                // A line of text is too thin a target for a finger.
-                IS_MOBILE ? 'mt-2 min-h-11 text-[14px]' : 'mt-3 py-1 text-[12.5px]',
-              )}
-            >
-              <Sliders size={13} />
-              {t('editor.advanced')}
-              <ChevronDown
-                size={13}
-                className={cn(
-                  'transition-transform duration-150 ease-out-quint',
-                  advanced && 'rotate-180',
-                )}
-              />
-            </button>
-
-            <AnimatePresence initial={false}>
-              {advanced && (
-                <motion.div
-                  variants={COLLAPSE}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="overflow-hidden"
-                >
-                  <ListGroup className="mt-2">
-                    <SwitchRow
-                      title={t('editor.toneMap')}
-                      checked={options.toneMapSdr}
-                      onChange={(toneMapSdr) => setOptions({ toneMapSdr })}
-                    />
-                    {!IS_MOBILE && (
-                      <SwitchRow
-                        title={t('editor.hardware')}
-                        description={t('editor.hardwareHint')}
-                        checked={options.hardware}
-                        onChange={(hardware) => setOptions({ hardware })}
+            {!gifOut && (
+              <>
+                <ListGroupLabel className="mt-5">{t('editor.audioTrack')}</ListGroupLabel>
+                <ListGroup className="mt-1.5">
+                  <Row
+                    title={t('editor.codec')}
+                    control={
+                      <Picker
+                        value={options.audioCodec}
+                        options={audioCodecOptions}
+                        onChange={(audioCodec) => setOptions({ audioCodec })}
+                        // There is no codec to choose for a track that is being
+                        // dropped, or that was never there.
+                        disabled={!writesAudio}
                       />
+                    }
+                  />
+                  <Row
+                    title={t('editor.bitrate')}
+                    control={
+                      <Picker
+                        value={options.audioBitrateKbps == null ? '' : String(options.audioBitrateKbps)}
+                        options={AUDIO_BITRATES.map((kbps) => ({
+                          value: String(kbps),
+                          label: `${kbps} kbps`,
+                        }))}
+                        onChange={(value) => setOptions({ audioBitrateKbps: Number(value) })}
+                        disabled={!writesAudio}
+                      />
+                    }
+                  />
+                </ListGroup>
+
+                <button
+                  type="button"
+                  data-keep-focus
+                  onClick={() => setAdvanced(!advanced)}
+                  aria-expanded={advanced}
+                  className={cn(
+                    'pressable -ml-1.5 flex items-center gap-1.5 rounded-md px-1.5 font-medium text-fg-muted hover:text-fg',
+                    // A line of text is too thin a target for a finger.
+                    IS_MOBILE ? 'mt-2 min-h-11 text-[14px]' : 'mt-3 py-1 text-[12.5px]',
+                  )}
+                >
+                  <Sliders size={13} />
+                  {t('editor.advanced')}
+                  <ChevronDown
+                    size={13}
+                    className={cn(
+                      'transition-transform duration-150 ease-out-quint',
+                      advanced && 'rotate-180',
                     )}
-                  </ListGroup>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  />
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {advanced && (
+                    <motion.div
+                      variants={COLLAPSE}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="overflow-hidden"
+                    >
+                      <ListGroup className="mt-2">
+                        <SwitchRow
+                          title={t('editor.toneMap')}
+                          checked={options.toneMapSdr}
+                          onChange={(toneMapSdr) => setOptions({ toneMapSdr })}
+                        />
+                        {!IS_MOBILE && (
+                          <SwitchRow
+                            title={t('editor.hardware')}
+                            description={t('editor.hardwareHint')}
+                            checked={options.hardware}
+                            onChange={(hardware) => setOptions({ hardware })}
+                          />
+                        )}
+                      </ListGroup>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

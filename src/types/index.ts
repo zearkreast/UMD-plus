@@ -685,6 +685,10 @@ export function isAudioContainer(container: string): boolean {
   return (AUDIO_CONTAINERS as readonly string[]).includes(container);
 }
 
+export function isGifContainer(container: string): boolean {
+  return container === 'gif';
+}
+
 export interface ExportRequest {
   inputPath: string;
   /** In order, and non-overlapping. They are joined into one file. */

@@ -332,6 +332,7 @@ pub fn run() {
             commands::cancel_timeline,
             commands::frame_at,
             commands::allow_media_preview,
+            commands::prepare_gif_preview,
             commands::probe_media,
             commands::list_conversions,
             commands::enqueue_conversions,

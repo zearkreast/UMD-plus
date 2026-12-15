@@ -45,6 +45,8 @@ fn extension_for(content_type: &str, url: &str) -> &'static str {
         "png"
     } else if url.contains(".webp") {
         "webp"
+    } else if url.to_ascii_lowercase().contains(".gif") {
+        "gif"
     } else {
         "jpg"
     }
