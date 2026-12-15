@@ -252,8 +252,3 @@ export function fileExtension(path: string): string {
   const dot = name.lastIndexOf('.');
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 }
-
-export function dirname(path: string): string {
-  const index = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
-  return index > 0 ? path.slice(0, index) : path;
-}

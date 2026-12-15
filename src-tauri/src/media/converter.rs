@@ -21,8 +21,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
-use once_cell::sync::Lazy;
-use regex::Regex;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Notify;
 
@@ -137,12 +135,7 @@ pub(crate) fn ffprobe_path() -> Option<PathBuf> {
     process::which("ffprobe")
 }
 
-/// Read what a local file actually contains.
-///
-/// ffprobe is asked first because its JSON is unambiguous. When it is not on
-/// disk -- a system FFmpeg installed without it -- the same facts are recovered
-/// from the banner `ffmpeg -i` prints, which is less precise but enough to show
-/// the file and to drive a progress bar.
+/// Read what a local file contains via ffprobe.
 pub async fn probe(path: &str) -> AppResult<MediaProbe> {
     let file = Path::new(path);
     let meta = std::fs::metadata(file)
@@ -177,21 +170,19 @@ pub async fn probe(path: &str) -> AppResult<MediaProbe> {
         still: false,
     };
 
-    let mut read = false;
-    if let Some(binary) = ffprobe_path() {
-        match probe_with_ffprobe(&binary, path, &mut probe).await {
-            Ok(()) => read = true,
-            Err(err) => log_warn!("convert", "ffprobe could not read {path}: {err}"),
+    let binary = match ffprobe_path() {
+        Some(path) => path,
+        None => {
+            tools::require_ffmpeg()?;
+            return Err(AppError::Other("ffprobe was not found alongside ffmpeg".into()));
         }
-        if read && is_tiled_still(&probe) {
-            if let Some(grid) = tile_grid(&binary, path).await {
-                probe.width = Some(grid.width);
-                probe.height = Some(grid.height);
-            }
+    };
+    probe_with_ffprobe(&binary, path, &mut probe).await?;
+    if is_tiled_still(&probe) {
+        if let Some(grid) = tile_grid(&binary, path).await {
+            probe.width = Some(grid.width);
+            probe.height = Some(grid.height);
         }
-    }
-    if !read {
-        probe_with_ffmpeg(path, &mut probe).await?;
     }
 
     // A picture has no length. FFmpeg gives a JPEG the 0.04 seconds of one
@@ -551,70 +542,6 @@ fn parse_rational(value: &str) -> Option<f64> {
         return None;
     }
     Some(num / den)
-}
-
-static DURATION_RE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"Duration:\s*(\d+):(\d{2}):(\d{2})\.(\d+)").expect("valid regex"));
-static VIDEO_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"Stream #\d+:\d+.*: Video: (\w+).*?, (\d{2,5})x(\d{2,5})").expect("valid regex")
-});
-static VIDEO_FPS_RE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r": Video:.*?, (\d+(?:\.\d+)?) fps").expect("valid regex"));
-static AUDIO_RE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"Stream #\d+:\d+.*: Audio: (\w+)").expect("valid regex"));
-static AUDIO_BITRATE_RE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r": Audio:.*?, (\d+) kb/s").expect("valid regex"));
-static INPUT_FORMAT_RE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"Input #0, ([\w,]+), from").expect("valid regex"));
-
-/// Fallback probe. `ffmpeg -i` with no output file prints what it found and
-/// exits non-zero, which is expected here rather than a failure.
-async fn probe_with_ffmpeg(path: &str, out: &mut MediaProbe) -> AppResult<()> {
-    let binary = tools::require_ffmpeg()?;
-    let args: Vec<String> = vec![
-        "-hide_banner".into(),
-        "-nostdin".into(),
-        "-i".into(),
-        path.to_string(),
-    ];
-    let output = process::run(&binary, &args).await?;
-    let text = output.stderr;
-
-    if let Some(caps) = DURATION_RE.captures(&text) {
-        let hours: f64 = caps[1].parse().unwrap_or(0.0);
-        let minutes: f64 = caps[2].parse().unwrap_or(0.0);
-        let seconds: f64 = caps[3].parse().unwrap_or(0.0);
-        let fraction: f64 = format!("0.{}", &caps[4]).parse().unwrap_or(0.0);
-        let total = hours * 3600.0 + minutes * 60.0 + seconds + fraction;
-        out.duration_sec = (total > 0.0).then_some(total);
-    }
-
-    if let Some(caps) = VIDEO_RE.captures(&text) {
-        out.has_video = true;
-        out.video_codec = Some(caps[1].to_string());
-        out.width = caps[2].parse().ok();
-        out.height = caps[3].parse().ok();
-    }
-    if let Some(caps) = VIDEO_FPS_RE.captures(&text) {
-        out.fps = caps[1].parse::<f64>().ok().filter(|value| *value > 0.0);
-    }
-    if let Some(caps) = AUDIO_RE.captures(&text) {
-        out.has_audio = true;
-        out.audio_codec = Some(caps[1].to_string());
-    }
-    if let Some(caps) = AUDIO_BITRATE_RE.captures(&text) {
-        out.audio_bitrate_kbps = caps[1].parse().ok();
-    }
-    if let Some(caps) = INPUT_FORMAT_RE.captures(&text) {
-        out.still = out.has_video && is_picture_demuxer(&caps[1]);
-    }
-
-    if !out.has_video && !out.has_audio {
-        return Err(AppError::Other(
-            "no audio or video stream could be read from this file".into(),
-        ));
-    }
-    Ok(())
 }
 
 // -- argument construction -------------------------------------------------

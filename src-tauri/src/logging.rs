@@ -67,9 +67,6 @@ pub fn log(level: Level, target: &str, args: Arguments<'_>) {
     if level == Level::Debug && !debug_enabled() {
         return;
     }
-    if level < Level::Warn && !debug_enabled() && level != Level::Info {
-        return;
-    }
 
     let line = format!(
         "{} [{}] {}: {}\n",

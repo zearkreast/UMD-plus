@@ -165,11 +165,10 @@ const manifestPath = join(res, '..', 'AndroidManifest.xml');
 const manifest = readFileSync(manifestPath, 'utf8');
 const START = '<!-- launcher-icons:start -->';
 const END = '<!-- launcher-icons:end -->';
-const first = manifest.indexOf(START) >= 0 ? manifest.indexOf(START) : manifest.indexOf('        <activity-alias');
-const last = manifest.indexOf(END) >= 0
-  ? manifest.indexOf(END) + END.length
-  : manifest.lastIndexOf('</activity-alias>') + '</activity-alias>'.length;
-if (first < 0 || last < first) throw new Error('No launcher aliases found in the manifest');
+const first = manifest.indexOf(START);
+const endMarker = manifest.indexOf(END);
+const last = endMarker >= 0 ? endMarker + END.length : -1;
+if (first < 0 || last < first) throw new Error('No launcher-icons markers found in AndroidManifest.xml');
 const title = (word) => word[0].toUpperCase() + word.slice(1);
 const aliases = Object.keys(table.icons).flatMap((icon) => ['', '_black'].map((tile) => {
   const name = `Launcher${title(icon)}${tile ? 'Black' : ''}`;

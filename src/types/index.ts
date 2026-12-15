@@ -359,7 +359,7 @@ export interface Handoff {
  * or DASH manifest; 'video' and 'audio' a file the page played; 'image' a
  * picture the user picked on the page.
  */
-export type HandoffKind = 'page' | 'stream' | 'video' | 'audio' | 'image';
+type HandoffKind = 'page' | 'stream' | 'video' | 'audio' | 'image';
 
 /** What to do when nothing is left to download. Lasts until it is done. */
 export type AfterQueue = 'nothing' | 'quit' | 'sleep' | 'shutdown';
@@ -840,7 +840,7 @@ export interface Settings {
   notifyOnComplete: boolean;
   notifyOnError: boolean;
   /** Promote ongoing Android downloads to HyperIsland / live status-bar pill. */
-  hyperIsland?: boolean;
+  hyperIsland: boolean;
   /**
    * Look for a newer build by itself: the desktop fetches and installs it,
    * the phone offers it. Off, only the About page's check does anything.
@@ -857,14 +857,14 @@ export interface Settings {
   /** Keep a download's cover as a picture beside it. */
   saveCover: boolean;
   /** Where a song's lyrics from LRCLIB go. */
-  lyrics?: LyricsMode;
+  lyrics: LyricsMode;
   /** Show the OpenSubtitles / SubDL search option on video downloads. */
-  subtitleSearchEnabled?: boolean;
+  subtitleSearchEnabled: boolean;
   /** Keys for the subtitle sites; empty leaves a site out. */
-  opensubtitlesApiKey?: string;
-  opensubtitlesUsername?: string;
-  opensubtitlesPassword?: string;
-  subdlApiKey?: string;
+  opensubtitlesApiKey: string;
+  opensubtitlesUsername: string;
+  opensubtitlesPassword: string;
+  subdlApiKey: string;
   /** On a phone, start downloads only off mobile data. */
   wifiOnly: boolean;
   /** Take the parts SponsorBlock marks out of a YouTube download. */
@@ -901,12 +901,11 @@ export interface Settings {
   language: LanguageCode;
   reduceMotion: boolean;
   showAnimatedBackground: boolean;
-  uiStyle?: UiStyle;
-  uiStyleBrandAccent?: boolean;
-  accentColor?: AccentColor;
-  appIcon?: AppIcon;
-  appIconBlack?: boolean;
-  amoledDark?: boolean;
+  uiStyle: UiStyle;
+  accentColor: AccentColor;
+  appIcon: AppIcon;
+  appIconBlack: boolean;
+  amoledDark: boolean;
 
   // Performance
   lowResourceMode: boolean;
@@ -931,7 +930,7 @@ export interface Settings {
   /** Set once the welcome screen has been dismissed. */
   onboardingComplete: boolean;
   /** Interactive setup version seen by this install; 0 prompts upgrades once. */
-  onboardingVersion?: number;
+  onboardingVersion: number;
 }
 
 /** Keep in sync with `CURRENT_ONBOARDING_VERSION` in `src-tauri/src/settings.rs`. */
@@ -999,7 +998,6 @@ export interface UpdateProgress {
 export interface CacheStats {
   thumbnailCount: number;
   thumbnailBytes: number;
-  metadataCount: number;
   totalBytes: number;
 }
 
@@ -1069,8 +1067,6 @@ export interface ExtensionFolder {
 
 export interface BridgeStatus {
   supported: boolean;
-  /** Whether there is a published extension to send the user to. */
-  storeListed: boolean;
   enabled: boolean;
   /** False when the browsers on this machine can no longer start our helper. */
   registered: boolean;

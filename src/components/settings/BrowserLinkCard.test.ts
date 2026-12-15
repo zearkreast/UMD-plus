@@ -19,7 +19,6 @@ const { extensionOffer, lastRefreshed, otherSite, phaseOf } = await import('./Br
 function status(patch: Partial<BridgeStatus> = {}): BridgeStatus {
   return {
     supported: true,
-    storeListed: true,
     enabled: true,
     registered: true,
     connected: false,
@@ -52,14 +51,9 @@ describe('extensionOffer', () => {
     expect(extensionOffer(status())).toBe('store');
   });
 
-  test('says the listing is pending when there is none yet', () => {
-    expect(extensionOffer(status({ storeListed: false }))).toBe('storePending');
-  });
-
   test('stops asking once a bound browser proves the extension is installed', () => {
     const bound = status({ connected: true, browser: 'Chrome', extensionVersion: '1.0.4' });
     expect(extensionOffer(bound)).toBeNull();
-    expect(extensionOffer({ ...bound, storeListed: false })).toBeNull();
   });
 
   test('keeps the binding as proof with the browser sign-ins switched off', () => {

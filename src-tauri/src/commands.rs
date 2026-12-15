@@ -16,9 +16,9 @@ use crate::media::export::ExportManager;
 use crate::media::range::RangeFetchManager;
 use crate::model::{
     BridgeStatus, CacheStats, ConvertFormatInfo, ConvertJob, ConvertRequest, DiagnosticsSnapshot,
-    DownloadMode, DownloadRequest, DownloadTask, ExportRequest, ExportState, FetchState, HistoryEntry,
+    DownloadMode, DownloadRequest, DownloadTask, ExportRequest, HistoryEntry,
     HistoryRange, KnownLink, MediaMetadata, MediaProbe, PlatformId, QualityPreference, RangeFetchRequest, SourceContext,
-    TimelineRequest, TimelineState, ToolInstallProgress, ToolKind, ToolUpdateCheck, ToolsState,
+    TimelineRequest, ToolInstallProgress, ToolKind, ToolUpdateCheck, ToolsState,
 };
 use crate::downloader::queue::QueueManager;
 use crate::settings::Settings;
@@ -726,11 +726,6 @@ pub fn clear_finished_downloads(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-pub fn reorder_download(state: State<'_, AppState>, id: String, delta: i32) {
-    state.queue.reorder(&id, delta);
-}
-
-#[tauri::command]
 pub fn set_download_order(state: State<'_, AppState>, ids: Vec<String>) {
     state.queue.set_order(&ids);
 }
@@ -781,11 +776,6 @@ pub fn remove_conversion(state: State<'_, AppState>, id: String) {
 
 // -- the editor ------------------------------------------------------------
 
-#[tauri::command]
-pub fn export_state(state: State<'_, AppState>) -> ExportState {
-    state.exporter.state()
-}
-
 /// Keep the marked ranges of the open file and join them into one result.
 /// Replaces an export already running.
 #[tauri::command]
@@ -817,11 +807,6 @@ pub async fn media_keyframes(path: String) -> AppResult<Vec<f64>> {
     export::keyframes(path.trim()).await
 }
 
-#[tauri::command]
-pub fn fetch_state(state: State<'_, AppState>) -> FetchState {
-    state.fetcher.state()
-}
-
 /// Bring a link, or the marked piece of one, into the editor as a local file.
 /// Replaces a fetch already running.
 ///
@@ -841,11 +826,6 @@ pub fn cancel_range_fetch(state: State<'_, AppState>) {
     state.fetcher.cancel();
 }
 
-#[tauri::command]
-pub fn timeline_state(state: State<'_, AppState>) -> TimelineState {
-    state.timeline.state()
-}
-
 /// Draw one of the two things the timeline is made of.
 ///
 /// Asked for twice per view, once for each kind, and answered in the order the
@@ -855,11 +835,6 @@ pub fn timeline_state(state: State<'_, AppState>) -> TimelineState {
 #[tauri::command]
 pub fn request_timeline(state: State<'_, AppState>, request: TimelineRequest) {
     state.timeline.request(request);
-}
-
-#[tauri::command]
-pub fn cancel_timeline(state: State<'_, AppState>) {
-    state.timeline.cancel();
 }
 
 /// One frame of a file, as a data URI.
@@ -985,11 +960,6 @@ pub async fn clear_history(state: State<'_, AppState>, range: Option<HistoryRang
 }
 
 // -- filesystem ------------------------------------------------------------
-
-#[tauri::command]
-pub fn path_exists(path: String) -> bool {
-    std::path::Path::new(&path).exists()
-}
 
 /// Live preview for the file-name template field in Settings.
 #[tauri::command]
@@ -1435,25 +1405,4 @@ pub fn get_licenses(app: AppHandle) -> AppResult<serde_json::Value> {
         .map_err(|err| AppError::Other(format!("could not locate the licence list: {err}")))?;
     let raw = std::fs::read_to_string(path)?;
     Ok(serde_json::from_str(&raw)?)
-}
-
-#[tauri::command]
-pub fn get_app_version(app: AppHandle) -> String {
-    app.package_info().version.to_string()
-}
-
-/// Used by the developer panel to confirm what the temp sweep reclaimed.
-#[tauri::command]
-pub async fn sweep_temp_files() -> AppResult<u64> {
-    blocking(|| paths::sweep_temp(0)).await
-}
-
-#[tauri::command]
-pub fn provisional_download_label(request: DownloadRequest) -> String {
-    downloader::provisional_label(&request)
-}
-
-#[tauri::command]
-pub fn new_task_id() -> String {
-    util::new_id("ui")
 }

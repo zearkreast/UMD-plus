@@ -150,8 +150,7 @@ fn handle(mut request: Request) -> Response {
         Request::Download(download) | Request::Probe(download) => download.peer.v,
         Request::Status(peer)
         | Request::Claim(peer)
-        | Request::Forget(peer)
-        | Request::OpenApp(peer) => peer.v,
+        | Request::Forget(peer) => peer.v,
     };
 
     // An extension updates itself and this app does not, so the pairing that
@@ -190,13 +189,6 @@ fn handle(mut request: Request) -> Response {
         // and `enabled: false` in a successful status does that, where an error
         // would leave it guessing.
         Request::Status(peer) => Response::ok(status(&state, &peer)),
-
-        // Not gated on the toggle either. Refusing to raise a window is not
-        // enforcement of anything, and the window is where the toggle lives.
-        Request::OpenApp(peer) => {
-            open_app(&[]);
-            Response::ok(status(&state, &peer))
-        }
 
         // Nor is a download. The toggle is about lending the app a browser
         // session, and a link the user pressed Download on lends nothing: the

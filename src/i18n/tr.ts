@@ -456,7 +456,6 @@ export const tr: Record<TranslationKey, string> = {
     'Tarayıcı uzantısından gönderilen her video, ana sayfada açılmadan varsayılan kalite ve biçimle kuyruğa girer. Ana sayfaya yapıştırdığın bağlantılar bundan etkilenmez.',
   'settings.quickDownloadHintMobile':
     'Başka bir uygulamadan Paylaş ile gönderilen bağlantı, ana sayfada açılmadan varsayılan kalite ve biçimle kuyruğa girer. Ana sayfaya yapıştırdığın bağlantılar bundan etkilenmez.',
-  'settings.subscriptions': 'Abonelikler',
   'settings.subscriptionInterval': 'Denetim sıklığı',
   'settings.subscriptionIntervalHint': 'Uygulama açıkken ya da tepsideyken denetlenir. Kapalıyken kaçırılan denetim, uygulama açılınca yapılır.',
   'settings.subscriptionIntervalHintMobile': 'Uygulama açıkken denetlenir. Kaçırılan denetim, uygulama açılınca yapılır.',
@@ -612,8 +611,6 @@ export const tr: Record<TranslationKey, string> = {
   'settings.linkRepair': 'Onar',
   'settings.linkRepairFailed': 'Bağlantı onarılamadı',
   'settings.linkGetExtension': 'Uzantıyı edin',
-  'settings.linkStorePending':
-    'Uzantı henüz yayımlanmadı. O zamana kadar tarayıcına uygulamanın extension klasöründen yükleyebilirsin.',
   'settings.linkDisconnect': 'Bağlantıyı kes',
   'settings.linkForget': 'Kaldır',
   'settings.extensionFolder': 'Uzantı klasörü',
@@ -710,8 +707,6 @@ export const tr: Record<TranslationKey, string> = {
   'settings.uiStyleHyperOsHint': 'Buzlu cam çubuklar, yüzen alt dock, yaylı geçiş, dokunsal titreşim ve HyperIsland canlı bildirim uyumu.',
   'settings.uiStyleOneUi': 'One UI',
   'settings.uiStyleOneUiHint': 'Tek elle erişim için geniş üst başlıklar, yuvarlak kart grupları ve sade alt gezinme.',
-  'settings.uiStyleBrandAccent': 'UMD+ marka rengini koru',
-  'settings.uiStyleBrandAccentHint': 'Stilin kendi mavisi yerine UMD+’ın amber vurgu rengini kullan.',
   'settings.accentColor': 'Aksan rengi',
   'settings.accentColorHint': 'Uygulama genelinde ve bildirimlerde kullanılan vurgu rengini değiştirir.',
   'settings.accentOrange': 'Turuncu',
@@ -828,13 +823,6 @@ export const tr: Record<TranslationKey, string> = {
   'welcome.title': "Universal Media Downloader+'ya hoş geldin",
   'welcome.subtitle': 'Hızlı. Gizli. Reklamsız.',
   'welcome.getStarted': 'Başla',
-  'welcome.pointPrivacy': 'Hiçbir şey cihazından çıkmaz',
-  'welcome.pointPrivacyMobile': 'Hiçbir şey telefonundan çıkmaz',
-  'welcome.pointPrivacyBody': 'Hesap yok, telemetri yok, reklam ağı yok.',
-  'welcome.pointQuality': 'Mevcut en iyi kalite',
-  'welcome.pointQualityBody': 'Ayrı video ve ses akışları kendiliğinden birleştirilir.',
-  'welcome.pointQueue': 'Kuyruk ve devam ettirme',
-  'welcome.pointQueueBody': 'İlerlemeyi kaybetmeden duraklat, sürdür, tekrar dene.',
 
   'onboarding.title': 'Kurulum',
   'onboarding.skip': 'Atla',
@@ -868,48 +856,9 @@ export const tr: Record<TranslationKey, string> = {
 
   'intro.skip': 'Geç',
   'intro.start': 'Başla',
-  'tour.downloadsTitle': 'İndirmeler, Geçmiş ve Abonelikler',
-  'tour.downloadsBody':
-    "Süren ve bekleyen indirmeler burada; bekleyenlerin sırasını sürükleyerek değiştirebilirsin. Başlıktaki sekmelerden Geçmiş'e, yani indirdiğin her şeye, ve Abonelikler'e geçersin.",
-  'tour.downloadsBodyMobile':
-    "Süren ve bekleyen indirmeler burada. Üstteki sekmelerden Geçmiş'e, yani indirdiğin her şeye, ve Abonelikler'e geçersin.",
-  'tour.editorTitle': 'Düzenle ve Dönüştür',
-  'tour.editorBody':
-    'Bir videoyu ya da sesi kes, böl, istemediğin yerleri at; yalnızca sesini MP3 olarak al ya da altına müzik koy. Başlıktaki Dönüştür sekmesi dosyaları başka biçime çevirir.',
-  'tour.editorBodyMobile':
-    'Bir videoyu ya da sesi kes, böl, istemediğin yerleri at; yalnızca sesini MP3 olarak al. Üstteki Dönüştür sekmesi dosyaları başka biçime çevirir.',
-  'tour.settingsBodyDesktop':
-    "İndirme klasörü, varsayılan kalite ve daha fazlası. Tarayıcıda izlediğin videoyu tek tıkla göndermek için Ayarlar › Bağlantı'daki uzantıyı yükle: Chrome, Edge ve Brave için uzantı klasörü uygulamayla birlikte güncellenir, Firefox için imzalı eklenti var.",
-  'tour.aboutTitle': 'Hakkında',
-  'tour.aboutBody':
-    'Sürüm, güncellemeler ve gizlilik. Bu turu istediğin zaman buradan yeniden başlatabilirsin.',
-  'tour.doneBody': 'İlk bağlantını yapıştırabilirsin.',
   'tour.progress': '{current} / {total}',
-  'tour.skip': 'Turu atla',
-  'tour.back': 'Geri',
   'tour.next': 'İleri',
-  'tour.start': 'Başlayalım',
   'tour.finish': 'Bitir',
-  'tour.replay': 'Uygulama turunu başlat',
-  'tour.welcomeTitle': 'Kısa bir tur',
-  'tour.welcomeBody':
-    'UMD+ bir dakikada nasıl kullanılır, birlikte bakalım. İstediğin an "Turu atla" ile çıkabilirsin.',
-  'tour.welcomeBodyMobile':
-    'UMD+ bir dakikada nasıl kullanılır, birlikte bakalım. İstediğin an "Turu atla" ile çıkabilirsin.',
-  'tour.linkTitle': 'Bağlantıyı buraya yapıştır',
-  'tour.linkBody':
-    "Bir videonun, şarkının ya da gönderinin adresini kopyala, buraya yapıştır. Uygulama açıkken Ctrl+V yeter. Sonra kaliteyi ve biçimi seçip İndir'e bas.",
-  'tour.linkBodyMobile':
-    "Bir videonun, şarkının ya da gönderinin adresini kopyala, buraya yapıştır. Sonra kaliteyi ve biçimi seçip İndir'e bas.",
-  'tour.shareTitle': 'Ya da başka uygulamadan paylaş',
-  'tour.shareBody':
-    "YouTube, TikTok, Instagram ya da tarayıcıda Paylaş'a bas ve listeden UMD+'yı seç. Bağlantı burada hazır açılır.",
-  'tour.settingsTitle': 'Ayarlar',
-  'tour.settingsBodyMobile':
-    'İndirme klasörü, varsayılan kalite, yalnızca Wi-Fi ile indirme ve daha fazlası.',
-  'tour.doneTitle': 'Hazırsın',
-  'tour.doneBodyMobile':
-    "İlk bağlantını yapıştırabilirsin. Turu istediğin zaman sağ üstteki ⓘ Hakkında düğmesinden yeniden başlatabilirsin.",
   'intro.replay': 'Tanıtımı izle',
   'intro.share': 'Her uygulamadan paylaş.',
   'intro.saved': 'Telefonuna kaydedilir.',

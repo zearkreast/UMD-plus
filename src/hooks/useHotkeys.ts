@@ -58,14 +58,14 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 /** Shortcuts that must keep working while the URL field has focus. */
-const ALLOWED_WHILE_TYPING: HotkeyAction[] = ['pasteUrl', 'download'];
+const ALLOWED_WHILE_TYPING: HotkeyAction[] = ['download'];
 
 /**
  * The digit of a bare Ctrl+1 ... Ctrl+9, or null. Read from the physical key
  * as well as the character, so a layout whose number row types something else
  * unshifted still has the shortcuts.
  */
-export function placeShortcut(event: Pick<KeyboardEvent, 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey' | 'key' | 'code'>): number | null {
+function placeShortcut(event: Pick<KeyboardEvent, 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey' | 'key' | 'code'>): number | null {
   if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return null;
   const fromKey = /^[1-9]$/.test(event.key) ? Number(event.key) : null;
   const fromCode = /^(Digit|Numpad)[1-9]$/.test(event.code) ? Number(event.code.slice(-1)) : null;
@@ -100,7 +100,7 @@ export function useHotkeys(
         // An open menu takes its own keys.
         if (event.target instanceof HTMLElement && event.target.getAttribute('role') === 'combobox') return;
         event.preventDefault();
-        onPlace?.(place);
+        onPlace!(place);
         return;
       }
 
@@ -110,7 +110,6 @@ export function useHotkeys(
       // Ctrl+V inside a text field must still paste normally; the app-level
       // handler only takes over outside one.
       if (isTypingTarget(event.target) && !ALLOWED_WHILE_TYPING.includes(action)) return;
-      if (action === 'pasteUrl' && isTypingTarget(event.target)) return;
 
       event.preventDefault();
       handler();

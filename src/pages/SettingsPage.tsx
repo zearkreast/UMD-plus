@@ -283,14 +283,14 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
             <ToggleRow
               title={t('settings.quickDownload')}
               description={t('settings.quickDownloadHint')}
-              checked={settings.quickDownload === true}
+              checked={settings.quickDownload}
               onChange={(value) => void update({ quickDownload: value })}
             />
           )}
           <ToggleRow
             title={t('settings.sessionFirst')}
             description={t('settings.sessionFirstHint')}
-            checked={settings.sessionFirst === true}
+            checked={settings.sessionFirst}
             onChange={(value) => void update({ sessionFirst: value })}
           />
         </SettingGroup>
@@ -503,14 +503,14 @@ function GeneralSection({ settings, update }: { settings: Settings; update: Upda
         <ToggleRow
           title={t('settings.resumeOnLaunch')}
           description={t('settings.resumeOnLaunchHint')}
-          checked={settings.resumeOnLaunch === true}
+          checked={settings.resumeOnLaunch}
           onChange={(value) => void update({ resumeOnLaunch: value })}
         />
         {IS_MOBILE && (
           <ToggleRow
             title={t('settings.quickDownloadMobile')}
             description={t('settings.quickDownloadHintMobile')}
-            checked={settings.quickDownload === true}
+            checked={settings.quickDownload}
             onChange={(value) => void update({ quickDownload: value })}
           />
         )}
@@ -539,7 +539,7 @@ function GeneralSection({ settings, update }: { settings: Settings; update: Upda
           <ToggleRow
             title={t('settings.hyperIsland')}
             description={t('settings.hyperIslandHint')}
-            checked={settings.hyperIsland !== false}
+            checked={settings.hyperIsland}
             onChange={(value) => void update({ hyperIsland: value })}
           />
         )}
@@ -673,7 +673,7 @@ function DownloadsSection({
         <ToggleRow
           title={t('settings.saveCover')}
           description={t('settings.saveCoverHint')}
-          checked={settings.saveCover === true}
+          checked={settings.saveCover}
           onChange={(checked) => void update({ saveCover: checked })}
         />
 
@@ -801,7 +801,7 @@ function DownloadsSection({
           <ToggleRow
             title={t('settings.wifiOnly')}
             description={t('settings.wifiOnlyHint')}
-            checked={settings.wifiOnly === true}
+            checked={settings.wifiOnly}
             onChange={(checked) => void update({ wifiOnly: checked })}
           />
         )}
@@ -837,7 +837,7 @@ function DownloadsSection({
             control={
               <div className={controlWidth('w-[220px]')}>
                 <Dropdown
-                  value={settings.lyrics ?? 'embed'}
+                  value={settings.lyrics}
                   options={[
                     { value: 'off', label: t('settings.lyricsOff') },
                     { value: 'embed', label: t('settings.lyricsEmbed') },
@@ -852,7 +852,7 @@ function DownloadsSection({
           <ToggleRow
             title={t('settings.skipSponsors')}
             description={t('settings.skipSponsorsHint')}
-            checked={settings.skipSponsors === true}
+            checked={settings.skipSponsors}
             onChange={(checked) => void update({ skipSponsors: checked })}
           />
         </SettingGroup>
@@ -872,7 +872,7 @@ function DownloadsSection({
           control={
             <Dropdown
               className={IS_MOBILE ? 'w-full' : 'w-[170px]'}
-              value={String(settings.subscriptionIntervalHours ?? 6)}
+              value={String(settings.subscriptionIntervalHours)}
               options={[1, 3, 6, 12, 24].map((hours) => ({
                 value: String(hours),
                 label: t('settings.subscriptionEvery', { n: hours }),
@@ -884,12 +884,12 @@ function DownloadsSection({
         <ToggleRow
           title={t('settings.subscriptionAuto')}
           description={t('settings.subscriptionAutoHint')}
-          checked={settings.subscriptionAutoDownload !== false}
+          checked={settings.subscriptionAutoDownload}
           onChange={(checked) => void update({ subscriptionAutoDownload: checked })}
         />
         <ToggleRow
           title={t('settings.subscriptionNotify')}
-          checked={settings.subscriptionNotify !== false}
+          checked={settings.subscriptionNotify}
           onChange={(checked) => void update({ subscriptionNotify: checked })}
         />
       </SettingGroup>
@@ -923,7 +923,7 @@ function DownloadsSection({
     .filter(Boolean)
     .join(' · ');
 
-  const lyricsMode = settings.lyrics ?? 'embed';
+  const lyricsMode = settings.lyrics;
   const lyricsLabel =
     lyricsMode === 'off'
       ? t('settings.lyricsOff')
@@ -941,8 +941,8 @@ function DownloadsSection({
     .join(' · ');
 
   const subscriptionsSummary = [
-    t('settings.subscriptionEvery', { n: settings.subscriptionIntervalHours ?? 6 }),
-    t(settings.subscriptionAutoDownload !== false ? 'settings.summaryAutoDownload' : 'settings.summaryManualDownload'),
+    t('settings.subscriptionEvery', { n: settings.subscriptionIntervalHours }),
+    t(settings.subscriptionAutoDownload ? 'settings.summaryAutoDownload' : 'settings.summaryManualDownload'),
   ].join(' · ');
 
   return (
@@ -1009,7 +1009,7 @@ type SiteField = 'opensubtitlesApiKey' | 'opensubtitlesUsername' | 'opensubtitle
 /** The subtitle sites' keys, saved as each field is left rather than as it is typed. */
 function SubtitleSitesGroup({ settings, update }: { settings: Settings; update: UpdateFn }) {
   const { t } = useTranslation();
-  const enabled = settings.subtitleSearchEnabled === true;
+  const enabled = settings.subtitleSearchEnabled;
   const field = (key: SiteField, title: TranslationKey, hint: TranslationKey | null, secret: boolean) => (
     <SettingRow
       title={t(title)}
@@ -1018,7 +1018,7 @@ function SubtitleSitesGroup({ settings, update }: { settings: Settings; update: 
       control={
         <div className={controlWidth('w-[260px]')}>
           <SiteInput
-            value={settings[key] ?? ''}
+            value={settings[key]}
             secret={secret}
             label={t(title)}
             onCommit={(value) => void update({ [key]: value.trim() })}
@@ -1118,9 +1118,6 @@ function speedLimitOptions(current: number) {
 
 function AppearanceSection({ settings, update }: { settings: Settings; update: UpdateFn }) {
   const { t } = useTranslation();
-  const uiStyle = settings.uiStyle ?? 'standard';
-  const accentColor = settings.accentColor ?? 'orange';
-  const appIcon = settings.appIcon ?? 'default';
 
   return (
     <div className="space-y-6">
@@ -1128,7 +1125,7 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
         <SettingGroup title={t('settings.uiStyle')}>
           <div className="px-4 py-3.5">
             <UiStylePicker
-              value={uiStyle}
+              value={settings.uiStyle}
               onChange={(next) => void update({ uiStyle: next })}
             />
           </div>
@@ -1138,7 +1135,7 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
       <SettingGroup title={t('settings.accentColor')} description={t('settings.accentColorHint')}>
         <div className="px-4 py-3.5">
           <AccentColorPicker
-            value={accentColor}
+            value={settings.accentColor}
             onChange={(next) => void update({ accentColor: next })}
           />
         </div>
@@ -1150,8 +1147,8 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
         <SettingGroup title={t('settings.appIcon')} description={t('settings.appIconHintMobile')}>
           <div className="px-4 py-3.5">
             <AppIconPicker
-              value={appIcon}
-              black={settings.appIconBlack ?? false}
+              value={settings.appIcon}
+              black={settings.appIconBlack}
               onChange={(next) => void update({ appIcon: next })}
               onBlackChange={(next) => void update({ appIconBlack: next })}
             />
@@ -1185,7 +1182,7 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
           <ToggleRow
             title={t('settings.amoledDark')}
             description={t('settings.amoledDarkHint')}
-            checked={Boolean(settings.amoledDark)}
+            checked={settings.amoledDark}
             onChange={(value) => void update({ amoledDark: value })}
           />
         )}
@@ -1609,5 +1606,3 @@ function AdvancedSection({
     </>
   );
 }
-
-export { DEFAULT_HOTKEYS };

@@ -22,7 +22,7 @@ import {
   LENT_FIRST,
   OTHER,
   SITES,
-  onTikTok,
+  onSite,
   onYouTube,
   otherSiteOf,
   pushHead,
@@ -125,7 +125,7 @@ describe('sessions', () => {
       'https://tiktok.com/',
       'http://m.tiktok.com/v/1.html',
     ]) {
-      assert.equal(onTikTok(url), true, url);
+      assert.equal(onSite('tiktok', url), true, url);
     }
     for (const url of [
       'javascript:alert(1)',
@@ -138,7 +138,7 @@ describe('sessions', () => {
       '',
       undefined,
     ]) {
-      assert.equal(onTikTok(url), false, String(url));
+      assert.equal(onSite('tiktok', url), false, String(url));
     }
   });
 

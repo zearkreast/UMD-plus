@@ -63,22 +63,21 @@ jobs:
           ls -l out
 
       # The xpi before the manifest that points at it.
-      - name: Attach to the releases
+      - name: Attach to the release
         run: |
-          for tag in "v$version"; do
-            gh release upload "$tag" out/extension-firefox.xpi --clobber
-            gh release upload "$tag" out/firefox-updates.json --clobber
+          tag="v$version"
+          gh release upload "$tag" out/extension-firefox.xpi --clobber
+          gh release upload "$tag" out/firefox-updates.json --clobber
 
-            rm -rf sums && mkdir sums
-            if gh release download "$tag" --pattern SHA256SUMS.txt --dir sums 2> /dev/null; then
-              grep -v -E ' (extension-firefox\.xpi|firefox-updates\.json)$' sums/SHA256SUMS.txt > sums/next.txt || true
-            else
-              : > sums/next.txt
-            fi
-            (cd out && sha256sum -- extension-firefox.xpi firefox-updates.json) >> sums/next.txt
-            mv sums/next.txt sums/SHA256SUMS.txt
-            gh release upload "$tag" sums/SHA256SUMS.txt --clobber
-          done
+          rm -rf sums && mkdir sums
+          if gh release download "$tag" --pattern SHA256SUMS.txt --dir sums 2> /dev/null; then
+            grep -v -E ' (extension-firefox\.xpi|firefox-updates\.json)$' sums/SHA256SUMS.txt > sums/next.txt || true
+          else
+            : > sums/next.txt
+          fi
+          (cd out && sha256sum -- extension-firefox.xpi firefox-updates.json) >> sums/next.txt
+          mv sums/next.txt sums/SHA256SUMS.txt
+          gh release upload "$tag" sums/SHA256SUMS.txt --clobber
 
       - name: Summary
         run: |

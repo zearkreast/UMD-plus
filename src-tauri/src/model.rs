@@ -853,7 +853,6 @@ pub struct ToolUpdateCheck {
 pub struct CacheStats {
     pub thumbnail_count: u64,
     pub thumbnail_bytes: u64,
-    pub metadata_count: u64,
     pub total_bytes: u64,
 }
 
@@ -875,17 +874,10 @@ pub struct DiagnosticsSnapshot {
 
 /// What the Connection section shows, and everything the app knows about the
 /// browser link without decrypting anything.
-///
-/// `supported` and `storeListed` are separate on purpose: the first says this
-/// build can host a link at all, the second that there is a published extension
-/// to point the user at. The section shows whenever the first holds; the second
-/// decides whether it offers the listing or says it is on its way, so it never
-/// offers a button that leads to a listing that does not exist.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BridgeStatus {
     pub supported: bool,
-    pub store_listed: bool,
     pub enabled: bool,
     /// Whether the browsers on this machine can still start our helper. False
     /// means the registry values are gone or name something else, which calls

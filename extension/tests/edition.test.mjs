@@ -252,11 +252,9 @@ describe('the Chrome Web Store build', () => {
   });
 
   test('its service worker runs on the store permissions alone, and lends nothing', async () => {
-    // A helper that says this profile still holds a binding an earlier copy
-    // made, as one updated from a version with switches would.
     const fake = fakeChrome({
       sessions: false,
-      answer: (request) => ({ ok: true, status: { bound: request.type === 'status', enabled: true, canDownload: true } }),
+      answer: () => ({ ok: true, status: { bound: false, enabled: true, canDownload: true } }),
     });
     globalThis.chrome = fake.chrome;
     await import(pathToFileURL(join(unpacked(build), 'background.js')).href);
@@ -265,9 +263,9 @@ describe('the Chrome Web Store build', () => {
     assert.equal(fake.listeners.onHeadersReceived.length, 1);
     assert.equal(fake.listeners.onStartup, undefined);
 
-    // The popup's check lets go of the old binding and answers with the app's state.
+    // The popup's check asks the app's status and sends nothing else.
     const checked = await ask(fake, { action: 'status' });
-    assert.deepEqual(fake.sent.map((request) => request.type), ['status', 'forget']);
+    assert.deepEqual(fake.sent.map((request) => request.type), ['status']);
     assert.equal(checked.result.ok, true);
     assert.equal(checked.result.status.bound, false);
 
@@ -282,14 +280,11 @@ describe('the Chrome Web Store build', () => {
     assert.equal(await ask(fake, { action: 'connect', site: 'tiktok' }), 'unanswered');
     assert.equal(await ask(fake, { action: 'forget' }), 'unanswered');
 
-    // An update from a version with switches clears what they kept.
+    // Installing/updating registers the context menus and sends nothing to the host.
     fake.sent.length = 0;
-    fake.local.set('link', 'bound');
-    fake.local.set('tiktokOn', true);
     fake.listeners.onInstalled[0]({ reason: 'update' });
     await settle();
-    assert.deepEqual(fake.sent.map((request) => request.type), ['forget']);
-    assert.ok(!fake.local.has('link') && !fake.local.has('tiktokOn'));
+    assert.deepEqual(fake.sent, []);
 
     // A right click sends what it points at, except what this build leaves out.
     assert.deepEqual(fake.menu.map((item) => item.id), ['send-link', 'send-media', 'send-page']);

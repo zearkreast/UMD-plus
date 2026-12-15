@@ -47,9 +47,6 @@ use generic::GenericProvider;
 /// The contract every provider satisfies.
 #[allow(async_fn_in_trait)]
 pub trait MediaProvider {
-    /// Stable identifier, surfaced in the developer panel.
-    fn id(&self) -> &'static str;
-
     /// Whether this provider is willing to attempt the URL at all.
     fn can_handle(&self, url: &str) -> bool;
 
@@ -65,9 +62,6 @@ pub trait MediaProvider {
 }
 
 impl MediaProvider for DirectProvider {
-    fn id(&self) -> &'static str {
-        DirectProvider::id(self)
-    }
     fn can_handle(&self, url: &str) -> bool {
         DirectProvider::can_handle(self, url)
     }
@@ -82,9 +76,6 @@ impl MediaProvider for DirectProvider {
 }
 
 impl MediaProvider for EngineProvider {
-    fn id(&self) -> &'static str {
-        EngineProvider::id(self)
-    }
     fn can_handle(&self, url: &str) -> bool {
         EngineProvider::can_handle(self, url)
     }
@@ -99,9 +90,6 @@ impl MediaProvider for EngineProvider {
 }
 
 impl MediaProvider for GenericProvider {
-    fn id(&self) -> &'static str {
-        GenericProvider::id(self)
-    }
     fn can_handle(&self, url: &str) -> bool {
         GenericProvider::can_handle(self, url)
     }

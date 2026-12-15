@@ -206,7 +206,7 @@ pub async fn analyze(url: &str, settings: &Settings, depth: Depth) -> AppResult<
                     profile.id
                 );
                 if let Some(cursor) = &cursor {
-                    address.push_str(&format!("&max_id={}", urlencode(cursor)));
+                    address.push_str(&format!("&max_id={}", urlencoding::encode(cursor)));
                 }
                 // A page that fails keeps what was listed before it. The pause
                 // is already set by `fetch`.
@@ -283,16 +283,6 @@ pub(crate) fn jitter(limit_ms: u64) -> Duration {
         .map(|elapsed| elapsed.subsec_nanos() as u64)
         .unwrap_or(0);
     Duration::from_millis(nanos % limit_ms)
-}
-
-fn urlencode(value: &str) -> String {
-    value
-        .bytes()
-        .map(|byte| match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (byte as char).to_string(),
-            _ => format!("%{byte:02X}"),
-        })
-        .collect()
 }
 
 fn paused_error() -> AppError {

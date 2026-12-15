@@ -78,10 +78,10 @@ export function WelcomeScreen({
 
   const link = useBridgeStatus();
 
-  const [osKey, setOsKey] = useState(settings.opensubtitlesApiKey ?? '');
-  const [subdlKey, setSubdlKey] = useState(settings.subdlApiKey ?? '');
-  useEffect(() => setOsKey(settings.opensubtitlesApiKey ?? ''), [settings.opensubtitlesApiKey]);
-  useEffect(() => setSubdlKey(settings.subdlApiKey ?? ''), [settings.subdlApiKey]);
+  const [osKey, setOsKey] = useState(settings.opensubtitlesApiKey);
+  const [subdlKey, setSubdlKey] = useState(settings.subdlApiKey);
+  useEffect(() => setOsKey(settings.opensubtitlesApiKey), [settings.opensubtitlesApiKey]);
+  useEffect(() => setSubdlKey(settings.subdlApiKey), [settings.subdlApiKey]);
 
   const step = STEPS[stepIndex]!;
   const isFirst = stepIndex === 0;
@@ -183,7 +183,7 @@ export function WelcomeScreen({
     if (typeof selected === 'string') void update({ downloadDir: selected });
   };
 
-  const lyricsMode = settings.lyrics ?? 'embed';
+  const lyricsMode = settings.lyrics;
   const lyricsLabel =
     lyricsMode === 'off'
       ? t('settings.lyricsOff')
@@ -314,7 +314,7 @@ export function WelcomeScreen({
                       <ToggleRow
                         title={t('settings.amoledDark')}
                         description={t('settings.amoledDarkHint')}
-                        checked={Boolean(settings.amoledDark)}
+                        checked={settings.amoledDark}
                         onChange={(value) => void update({ amoledDark: value })}
                       />
                     )}
@@ -323,7 +323,7 @@ export function WelcomeScreen({
                   <SettingGroup title={t('settings.accentColor')}>
                     <div className="px-4 py-3.5">
                       <AccentColorPicker
-                        value={settings.accentColor ?? 'orange'}
+                        value={settings.accentColor}
                         onChange={(accentColor) => void update({ accentColor })}
                       />
                     </div>
@@ -333,7 +333,7 @@ export function WelcomeScreen({
                     <SettingGroup title={t('settings.uiStyle')}>
                       <div className="px-4 py-3.5">
                         <UiStylePicker
-                          value={settings.uiStyle ?? 'standard'}
+                          value={settings.uiStyle}
                           onChange={(uiStyle) => void update({ uiStyle })}
                         />
                       </div>
@@ -448,13 +448,13 @@ export function WelcomeScreen({
                         <ToggleRow
                           title={t('settings.quickDownloadMobile')}
                           description={t('settings.quickDownloadHintMobile')}
-                          checked={settings.quickDownload === true}
+                          checked={settings.quickDownload}
                           onChange={(value) => void update({ quickDownload: value })}
                         />
                         <ToggleRow
                           title={t('settings.wifiOnly')}
                           description={t('settings.wifiOnlyHint')}
-                          checked={settings.wifiOnly === true}
+                          checked={settings.wifiOnly}
                           onChange={(value) => void update({ wifiOnly: value })}
                         />
                       </SettingGroup>
@@ -466,13 +466,13 @@ export function WelcomeScreen({
                         <ToggleRow
                           title={t('settings.quickDownload')}
                           description={t('settings.quickDownloadHint')}
-                          checked={settings.quickDownload === true}
+                          checked={settings.quickDownload}
                           onChange={(value) => void update({ quickDownload: value })}
                         />
                         <ToggleRow
                           title={t('settings.sessionFirst')}
                           description={t('settings.sessionFirstHint')}
-                          checked={settings.sessionFirst === true}
+                          checked={settings.sessionFirst}
                           onChange={(value) => void update({ sessionFirst: value })}
                         />
                       </SettingGroup>
@@ -518,7 +518,7 @@ export function WelcomeScreen({
                     <ToggleRow
                       title={t('settings.skipSponsors')}
                       description={t('settings.skipSponsorsHint')}
-                      checked={settings.skipSponsors === true}
+                      checked={settings.skipSponsors}
                       onChange={(checked) => void update({ skipSponsors: checked })}
                     />
                     {!IS_MOBILE && (
@@ -538,10 +538,10 @@ export function WelcomeScreen({
                     <ToggleRow
                       title={t('settings.subtitleSearchEnabled')}
                       description={t('settings.subtitleSearchEnabledHint')}
-                      checked={settings.subtitleSearchEnabled === true}
+                      checked={settings.subtitleSearchEnabled}
                       onChange={(checked) => void update({ subtitleSearchEnabled: checked })}
                     />
-                    {settings.subtitleSearchEnabled === true && (
+                    {settings.subtitleSearchEnabled && (
                       <>
                         <SettingRow
                           title={t('settings.opensubtitlesKey')}
@@ -555,7 +555,7 @@ export function WelcomeScreen({
                                 onChange={(event) => setOsKey(event.target.value)}
                                 onBlur={() => {
                                   const trimmed = osKey.trim();
-                                  if (trimmed !== (settings.opensubtitlesApiKey ?? '')) {
+                                  if (trimmed !== settings.opensubtitlesApiKey) {
                                     void update({ opensubtitlesApiKey: trimmed });
                                   }
                                 }}
@@ -578,7 +578,7 @@ export function WelcomeScreen({
                                 onChange={(event) => setSubdlKey(event.target.value)}
                                 onBlur={() => {
                                   const trimmed = subdlKey.trim();
-                                  if (trimmed !== (settings.subdlApiKey ?? '')) {
+                                  if (trimmed !== settings.subdlApiKey) {
                                     void update({ subdlApiKey: trimmed });
                                   }
                                 }}

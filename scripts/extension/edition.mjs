@@ -33,7 +33,7 @@ const FENCED = ['edition.js', 'background.js', 'popup.js', 'media.js', 'popup.cs
 
 /** Messages the store build has no use for: the sessions' and the switches'. */
 export function sessionMessage(key) {
-  return /^(link|tiktok|other)[A-Z]/.test(key) || ['sessionsTitle', 'welcomeSession', 'rowSignIn', 'rowWithSession'].includes(key);
+  return /^(link|tiktok|reddit|x|threads|other)[A-Z]/.test(key) || ['sessionsTitle', 'welcomeSession', 'rowSignIn', 'rowWithSession'].includes(key);
 }
 
 // Each fence is a whole line, opening and closing, and nothing nests: the

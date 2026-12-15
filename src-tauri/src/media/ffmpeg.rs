@@ -69,19 +69,18 @@ pub async fn merge(
     let video_fits = plan::container_holds_video(&target, video_codec.unwrap_or(""));
     let audio_fits = plan::container_holds_audio(&target, audio_codec.unwrap_or(""));
 
-    if video_fits && audio_fits {
+    let (copy_video, copy_audio) = if video_fits && audio_fits {
         let args = merge_args(video, audio, output, &target, true, true);
         match run_with_progress(&args, duration_sec, Arc::clone(&control), on_progress).await {
             Ok(()) => return Ok(()),
             Err(AppError::Canceled) => return Err(AppError::Canceled),
             Err(err) => {
-                // The codecs the source reported were not the whole story.
-                // Rather than failing, re-encode into what the container does
-                // accept -- slower, but it produces the file that was asked for.
+                // Source codec metadata can lie; re-encode both streams as a last resort.
                 log_info!(
                     "ffmpeg",
                     "copying both streams into .{target} failed ({err}); re-encoding instead"
                 );
+                (false, false)
             }
         }
     } else {
@@ -91,9 +90,10 @@ pub async fn merge(
             video_codec.unwrap_or("?"),
             audio_codec.unwrap_or("?")
         );
-    }
+        (video_fits, audio_fits)
+    };
 
-    let args = merge_args(video, audio, output, &target, video_fits, audio_fits);
+    let args = merge_args(video, audio, output, &target, copy_video, copy_audio);
     run_with_progress(&args, duration_sec, control, on_progress).await
 }
 
@@ -519,7 +519,6 @@ pub fn embed_args(input: &Path, output: &Path, extras: &Embedding<'_>) -> Vec<St
     args
 }
 
-/// Chapters in the text form FFmpeg reads metadata from.
 /// Join the parts a concat list (`downloader::cuts::concat_list`) names into
 /// `output`, copying picture and sound as they are.
 pub fn join_parts_args(list: &Path, output: &Path) -> Vec<String> {
@@ -567,6 +566,7 @@ pub fn excerpt_args(input: &Path, output: &Path, start: f64, length: f64) -> Vec
     args
 }
 
+/// Chapters in the text form FFmpeg reads metadata from.
 pub fn chapter_file(chapters: &[crate::model::Chapter]) -> String {
     // The format's own special characters, backslash first.
     fn escaped(text: &str) -> String {

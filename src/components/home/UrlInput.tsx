@@ -19,7 +19,6 @@ interface UrlInputProps {
 
 export interface UrlInputHandle {
   focus: () => void;
-  select: () => void;
 }
 
 export const UrlInput = forwardRef<UrlInputHandle, UrlInputProps>(function UrlInput(
@@ -34,7 +33,6 @@ export const UrlInput = forwardRef<UrlInputHandle, UrlInputProps>(function UrlIn
 
   useImperativeHandle(ref, () => ({
     focus: () => inputRef.current?.focus(),
-    select: () => inputRef.current?.select(),
   }));
 
   // Validation only appears once the user has stopped typing something that
@@ -182,10 +180,7 @@ export const UrlInput = forwardRef<UrlInputHandle, UrlInputProps>(function UrlIn
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4, transition: T.microOut }}
             transition={T.micro}
-            className={cn(
-              'mt-2 px-1 text-[12.5px]',
-              invalid ? 'text-error' : 'text-warning',
-            )}
+            className="mt-2 px-1 text-[12.5px] text-error"
           >
             {hint}
           </motion.p>

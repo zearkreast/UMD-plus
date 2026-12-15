@@ -82,6 +82,7 @@
     notificationsEnabled: true,
     notifyOnComplete: true,
     notifyOnError: true,
+    hyperIsland: true,
     autoUpdate: true,
     resumeOnLaunch: true,
     quickDownload: false,
@@ -89,6 +90,10 @@
     saveCover: false,
     lyrics: 'embed',
     subtitleSearchEnabled: false,
+    opensubtitlesApiKey: '',
+    opensubtitlesUsername: '',
+    opensubtitlesPassword: '',
+    subdlApiKey: '',
     wifiOnly: false,
     skipSponsors: false,
     subscriptionIntervalHours: 6,
@@ -115,7 +120,6 @@
     uiStyle: ['standard', 'hyperOs', 'oneUi'].includes(params.get('style'))
       ? params.get('style')
       : 'standard',
-    uiStyleBrandAccent: params.has('brandAccent'),
     accentColor: ['orange', 'blue', 'emerald', 'violet', 'rose', 'cyan', 'gray'].includes(params.get('accent'))
       ? params.get('accent')
       : 'orange',
@@ -809,7 +813,7 @@
   const update = {
     commit: 'f00dfeedf00dfeedf00dfeedf00dfeedf00dfeed',
     assetUrl:
-      'https://github.com/zearkreast/downloader-plus/releases/download/latest/UMD-Plus_x64-setup.exe',
+      'https://github.com/zearkreast/UMD-plus/releases/download/v3.5.0/UMD-Plus_x64-setup.exe',
     assetSize: 3_772_494,
     digest: 'sha256:ec068ea0bf5a95ab1fecdd560395d22ddb6295e3cf43f1b3b6894aafd6992adc',
     publishedAt: new Date(now - 3_600_000).toISOString(),
@@ -1179,7 +1183,6 @@
     // Not a real command; the phone's answer builds on it.
     bridge_status_desktop: () => ({
       supported: platform === 'windows',
-      storeListed: true,
       enabled: true,
       registered: bridge.registered,
       connected: true,
@@ -1445,7 +1448,6 @@
       tasks = tasks.filter((entry) => !['completed', 'failed', 'canceled'].includes(entry.status));
       changed();
     },
-    reorder_download: () => null,
     set_download_order: ({ ids }) => {
       const first = ids.map((id) => tasks.find((entry) => entry.id === id)).filter(Boolean);
       tasks = [...first, ...tasks.filter((entry) => !ids.includes(entry.id))];
@@ -1523,7 +1525,6 @@
 
     allow_media_preview: () => null,
 
-    export_state: () => publishExport({}),
     cancel_export: () => {
       clearInterval(exporting.timer);
       exporting.timer = null;
@@ -1572,7 +1573,6 @@
     media_keyframes: () => Array.from({ length: 11 }, (_, i) => i * 2),
     export_default_dir: ({ path }) => exportDefaultDir(path),
 
-    fetch_state: () => publishFetch({}),
     cancel_range_fetch: () => {
       clearInterval(fetching.timer);
       fetching.timer = null;
@@ -1614,12 +1614,6 @@
       return null;
     },
 
-    timeline_state: () => publishTimeline({}),
-    cancel_timeline: () => {
-      for (const timer of Object.values(timeline.timers)) clearTimeout(timer);
-      timeline.timers = {};
-      return null;
-    },
     request_timeline: ({ request }) => {
       clearTimeout(timeline.timers[request.kind]);
       emit('editor://timeline', publishTimeline({ path: request.path, token: request.token, working: true }));
@@ -1740,12 +1734,10 @@
       return removeWhere(inRange(range));
     },
 
-    path_exists: () => true,
     preview_filename: ({ template }) => `${template.replace(/[{}]/g, '')}.mp4`,
     cache_stats: () => ({
       thumbnailCount: 84,
       thumbnailBytes: 6_400_000,
-      metadataCount: 31,
       totalBytes: 7_100_000,
     }),
     clear_cache: () => null,
@@ -1767,9 +1759,7 @@
         { name: 'Inter', version: '4.1', license: 'OFL-1.1', kind: 'font', url: 'https://rsms.me/inter' },
       ],
     }),
-    get_app_version: () => '1.0.0',
     get_build_commit: () => '05b60a1c2b1b5d97eaf1e60eda459987c70f717b',
-    sweep_temp_files: () => 0,
 
     // Opening, showing and sharing a finished file; see `files` above.
     open_file: ({ path }) => fileAnswer(path),
@@ -1866,9 +1856,6 @@
       window.__UD_MOCK__.clipboard = args.text;
       return null;
     }
-    if (cmd === 'plugin:autostart|is_enabled') return false;
-    if (cmd === 'plugin:app|version') return '1.0.0';
-    if (cmd === 'plugin:notification|is_permission_granted') return true;
     if (
       cmd === 'plugin:barcode-scanner|check_permissions' ||
       cmd === 'plugin:barcode-scanner|request_permissions'

@@ -24,7 +24,7 @@ const MIN_LABEL_PX = 72;
 const SECOND_STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 
 /** The ladder, in seconds, for a file at `fps`. */
-export function ladderFor(fps: number | null): number[] {
+function ladderFor(fps: number | null): number[] {
   const frame = fps && fps > 0 ? 1 / fps : null;
   if (!frame) return SECOND_STEPS;
   // Frame-sized rungs only survive while they are still smaller than the first

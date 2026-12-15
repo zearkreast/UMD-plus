@@ -156,38 +156,9 @@ pub(crate) fn encode_data_url(mime: &str, bytes: &[u8]) -> String {
     format!("data:{mime};base64,{}", base64_encode(bytes))
 }
 
-/// Small standard-alphabet base64 encoder. A dependency for one function that
-/// runs a few times per screen would not earn its place.
-///
-/// Fast enough to be the delivery route for the editor's sprites as well:
-/// measured, 80 KB encodes in 0.07 ms and the engine reads a 107 KB data URI
-/// back in 1.1 ms, which is quicker than the same image over a file URL and
-/// costs no standing permission over anybody's disk.
 pub(crate) fn base64_encode(input: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] =
-        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
-    for chunk in input.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
-        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
-        let triple = (b0 << 16) | (b1 << 8) | b2;
-
-        out.push(ALPHABET[(triple >> 18) as usize & 0x3f] as char);
-        out.push(ALPHABET[(triple >> 12) as usize & 0x3f] as char);
-        out.push(if chunk.len() > 1 {
-            ALPHABET[(triple >> 6) as usize & 0x3f] as char
-        } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            ALPHABET[triple as usize & 0x3f] as char
-        } else {
-            '='
-        });
-    }
-    out
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(input)
 }
 
 fn filetime_touch(path: &std::path::Path) -> std::io::Result<()> {
@@ -221,17 +192,6 @@ pub fn stats() -> AppResult<CacheStats> {
         }
     }
 
-    if let Ok(dir) = paths::metadata_cache_dir() {
-        for entry in std::fs::read_dir(dir)?.flatten() {
-            if let Ok(meta) = entry.metadata() {
-                if meta.is_file() {
-                    stats.metadata_count += 1;
-                    stats.total_bytes += meta.len();
-                }
-            }
-        }
-    }
-
     // The editor's sprites and peaks have no count of their own to be shown
     // under, and inventing one by calling them thumbnails would be worse than
     // leaving them out of the counts. They are still real bytes on the disk,
@@ -255,7 +215,6 @@ pub fn stats() -> AppResult<CacheStats> {
 pub fn clear() -> AppResult<()> {
     for dir in [
         paths::thumbnail_cache_dir()?,
-        paths::metadata_cache_dir()?,
         paths::editor_cache_dir()?,
     ] {
         for entry in std::fs::read_dir(&dir)?.flatten() {

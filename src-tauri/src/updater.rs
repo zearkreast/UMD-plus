@@ -3,9 +3,7 @@
 //! Every version is a release of its own, on its `v<version>` tag, and the
 //! newest is the one GitHub marks as latest. A build knows its own commit (see
 //! `build.rs`), so a newer one exists exactly when that release's tag points
-//! somewhere else. Copies from before 3.3.3 read a rolling release on the
-//! `latest` tag instead, which the release workflow still fills for them; this
-//! copy falls back to it when no versioned release is marked latest.
+//! somewhere else.
 //!
 //! The phone hands the new APK to the system installer, which asks the user
 //! and checks the signature. The Windows app replaces itself: it stages the
@@ -28,8 +26,7 @@ const REPOSITORY: &str = "zearkreast/downloader-plus";
 /// only the name it was built under refused every update after a rename.
 /// Compared without regard to case, as GitHub compares them: `UMD-plus`
 /// becoming `umd-plus` once stopped every copy from updating.
-const REPOSITORY_NAMES: [&str; 3] = [REPOSITORY, "zearkreast/UMD-plus", "zearkreast/umd-plus"];
-const RELEASE_TAG: &str = "latest";
+const REPOSITORY_NAMES: [&str; 2] = [REPOSITORY, "zearkreast/UMD-plus"];
 const API: &str = "https://api.github.com";
 
 #[cfg(any(windows, test))]
@@ -176,7 +173,7 @@ async fn get_json<T: serde::de::DeserializeOwned>(
 }
 
 /// Whether `tag` names a version, `v` and dotted numbers: the only tags a
-/// release this copy installs from may sit on, besides `latest`.
+/// release this copy installs from may sit on.
 fn is_version_tag(tag: &str) -> bool {
     let Some(numbers) = tag.strip_prefix('v') else {
         return false;
@@ -248,19 +245,13 @@ pub async fn check(settings: &Settings) -> AppResult<Option<AppUpdate>> {
     }
 
     let client = net::client(settings)?;
-    // The release GitHub marks as latest, when it is a version's own; the
-    // rolling one otherwise.
     let latest = format!("/repos/{REPOSITORY}/releases/latest");
-    let newest = match get_json::<Release>(&client, &latest).await {
-        Ok(release) if is_version_tag(&release.tag_name) => Some(release),
-        Ok(_) | Err(AppError::NotFound { .. }) => None,
+    let release = match get_json::<Release>(&client, &latest).await {
+        Ok(release) if is_version_tag(&release.tag_name) => release,
+        Ok(_) | Err(AppError::NotFound { .. }) => return Ok(None),
         Err(err) => return Err(err),
     };
-    let tag = newest
-        .as_ref()
-        .map_or(RELEASE_TAG, |release| release.tag_name.as_str())
-        .to_string();
-    let tagged = tagged_commit(&client, &tag).await?;
+    let tagged = tagged_commit(&client, &release.tag_name).await?;
     if tagged.eq_ignore_ascii_case(current) {
         return Ok(None);
     }
@@ -273,13 +264,6 @@ pub async fn check(settings: &Settings) -> AppResult<Option<AppUpdate>> {
         return Ok(None);
     }
 
-    let release = match newest {
-        Some(release) => release,
-        None => {
-            let rolling = format!("/repos/{REPOSITORY}/releases/tags/{RELEASE_TAG}");
-            get_json(&client, &rolling).await?
-        }
-    };
     let Some(asset) = release.assets.into_iter().find(|asset| asset.name == wanted) else {
         return Ok(None);
     };
@@ -429,7 +413,7 @@ fn vet_source(update: &AppUpdate, asset: &str) -> AppResult<()> {
 
     // The whole address rather than how it starts: a longer path could climb
     // out of the repository with `..` and still begin the right way. The tag
-    // is `latest` or a version, and the file name is exactly the asset.
+    // must be a version and the file name must match the asset.
     let ours = REPOSITORY_NAMES.iter().any(|name| {
         let prefix = format!("https://github.com/{name}/releases/download/");
         let url = update.asset_url.as_str();
@@ -437,7 +421,7 @@ fn vet_source(update: &AppUpdate, asset: &str) -> AppResult<()> {
             .is_some_and(|head| head.eq_ignore_ascii_case(&prefix))
             .then(|| &url[prefix.len()..])
             .and_then(|rest| rest.split_once('/'))
-            .is_some_and(|(tag, file)| (tag == RELEASE_TAG || is_version_tag(tag)) && file == asset)
+            .is_some_and(|(tag, file)| is_version_tag(tag) && file == asset)
     });
     if !ours {
         return refuse("the file is not from this project's releases");
@@ -591,7 +575,7 @@ mod tests {
         AppUpdate {
             commit: "05b60a1c2b1b5d97eaf1e60eda459987c70f717b".into(),
             asset_url: format!(
-                "https://github.com/zearkreast/downloader-plus/releases/download/latest/{NSIS_ASSET}"
+                "https://github.com/zearkreast/downloader-plus/releases/download/v3.5.0/{NSIS_ASSET}"
             ),
             asset_size: 5,
             digest: Some(GOOD_DIGEST.into()),
@@ -765,7 +749,7 @@ mod tests {
     fn an_update_is_taken_under_either_name_of_the_repository() {
         for name in REPOSITORY_NAMES {
             let update = AppUpdate {
-                asset_url: format!("https://github.com/{name}/releases/download/latest/{NSIS_ASSET}"),
+                asset_url: format!("https://github.com/{name}/releases/download/v3.5.0/{NSIS_ASSET}"),
                 ..desktop_update()
             };
             assert!(vet(&update, NSIS_ASSET).is_ok(), "{name}");
@@ -775,7 +759,6 @@ mod tests {
     #[test]
     fn an_update_is_taken_from_a_version_release_and_any_case_of_the_name() {
         for url in [
-            format!("https://github.com/zearkreast/umd-plus/releases/download/latest/{NSIS_ASSET}"),
             format!("https://github.com/zearkreast/umd-plus/releases/download/v3.3.3/{NSIS_ASSET}"),
             format!("https://github.com/zearkreast/UMD-Plus/releases/download/v10.0/{NSIS_ASSET}"),
         ] {
@@ -808,7 +791,8 @@ mod tests {
             format!("https://github.com/zearkreast/downloader-plus/releases/download/../../../../someone/else/releases/download/latest/{file}"),
             format!("https://github.com/zearkreast/downloader-plus/releases/download/../{file}"),
             format!("https://github.com/zearkreast/downloader-plus/releases/download/{file}"),
-            // Neither `latest` nor a version.
+            // Non-version tags are refused.
+            format!("https://github.com/zearkreast/downloader-plus/releases/download/latest/{file}"),
             format!("https://github.com/zearkreast/downloader-plus/releases/download/nightly/{file}"),
             format!("https://github.com/zearkreast/downloader-plus/releases/download/latest/{file}?x=1"),
             format!("https://github.com/zearkreast/umd-plus/releases/download/v3.3/../latest/{file}"),
