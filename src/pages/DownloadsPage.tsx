@@ -5,10 +5,10 @@ import {
   useDragControls,
   useReducedMotionConfig,
 } from 'motion/react';
-import { Clock, Download, FolderOpen, GripVertical, Pause, Play } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 
+import { Bell, Clock, Download, FolderOpen, GripVertical, History, Pause, Play } from '@/components/ui/icons';
 import { DownloadCard } from '@/components/downloads/DownloadCard';
 import { DownloadDetailDialog, openDownloadDetails } from '@/components/downloads/DownloadDetailDialog';
 import { HistoryList } from '@/components/history/HistoryList';
@@ -104,9 +104,9 @@ export function DownloadsTitle({
       value={current}
       onChange={onSwitch}
       options={[
-        { value: 'downloads', label: t('downloads.active') },
-        { value: 'history', label: t('nav.history') },
-        { value: 'subscriptions', label: t('nav.subscriptions') },
+        { value: 'downloads', label: t('downloads.active'), icon: Download },
+        { value: 'history', label: t('nav.history'), icon: History },
+        { value: 'subscriptions', label: t('nav.subscriptions'), icon: Bell },
       ]}
     />
   );
@@ -609,13 +609,13 @@ function QueueSummary({
           )}
         >
           {running ? (
-            <Download size={17} strokeWidth={2.2} />
+            <Download size={17} />
           ) : held ? (
-            <Clock size={17} strokeWidth={2.2} />
+            <Clock size={17} />
           ) : activity.waiting > 0 ? (
-            <Download size={17} strokeWidth={2.2} />
+            <Download size={17} />
           ) : (
-            <Pause size={16} strokeWidth={2.2} />
+            <Pause size={16} />
           )}
         </span>
         <div className="min-w-0 flex-1">

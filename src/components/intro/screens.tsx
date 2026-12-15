@@ -1,6 +1,6 @@
-import { Download, Film, House, Repeat, Settings, type LucideIcon } from 'lucide-react';
 import { memo, type CSSProperties, type ReactNode } from 'react';
 
+import { Convert, Download, Film, House, Settings, type IconComponent } from '@/components/ui/icons';
 import { blend, SCREEN } from './kit';
 import type { IntroStrings } from './strings';
 
@@ -25,11 +25,11 @@ const TAB_BAR = { top: 758, height: 64 } as const;
 /** The system's gesture strip under the app, which the real page is padded clear of. */
 export const GESTURE = { top: 822, height: 22 } as const;
 
-const TABS: { key: keyof IntroStrings; icon: LucideIcon }[] = [
+const TABS: { key: keyof IntroStrings; icon: IconComponent }[] = [
   { key: 'navHome', icon: House },
   { key: 'navDownloads', icon: Download },
   { key: 'navEditor', icon: Film },
-  { key: 'navConvert', icon: Repeat },
+  { key: 'navConvert', icon: Convert },
   { key: 'navSettings', icon: Settings },
 ];
 
@@ -100,7 +100,7 @@ export const TabBar = memo(function TabBar({
             className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[12px] font-medium"
           >
             <span className="relative flex h-[30px] items-center" style={{ transform: `scale(${scale})` }}>
-              <Icon size={21} style={{ color: blend('var(--accent)', 'var(--text-secondary)', lit) }} />
+              <Icon size={23} active={lit >= 0.5} style={{ color: blend('var(--accent)', 'var(--text-secondary)', lit) }} />
             </span>
             <span style={{ color: blend('var(--text-primary)', 'var(--text-secondary)', lit) }}>
               {strings[tab.key]}

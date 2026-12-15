@@ -1,7 +1,19 @@
-import { ChevronDown, FilePlus2, Link2, Play, Redo2, Scissors, Trash2, Undo2, X } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import { random } from 'remotion';
 
+import {
+  ChevronDown,
+  Export,
+  FilePlus,
+  Film,
+  Link,
+  Play,
+  Redo,
+  Scissors,
+  Trash,
+  Undo,
+  X,
+} from '@/components/ui/icons';
 import { formatDuration, formatTimecode } from '@/lib/format';
 import { EASE, mix, press, ramp, Ripple, SCREEN, Segmented, Swap, track } from '../kit';
 import { CONTENT, GESTURE, Landscape } from '../screens';
@@ -144,7 +156,7 @@ const Bar = memo(function Bar({ f, undo, strings }: { f: number; undo: number; s
         className="inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] text-fg-muted"
         style={{ opacity: mix(0.4, 1, undo) }}
       >
-        <Undo2 size={20} />
+        <Undo size={20} />
       </span>
       <BarEnd label={strings.exportVideo} />
     </div>
@@ -156,9 +168,10 @@ const BarEnd = memo(function BarEnd({ label }: { label: string }) {
   return (
     <>
       <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] text-fg-muted opacity-40">
-        <Redo2 size={20} />
+        <Redo size={20} />
       </span>
       <span className="ml-1 inline-flex h-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-accent px-3.5 text-[13.5px] font-medium text-accent-fg">
+        <Export size={16} className="mr-1.5" />
         {label}
       </span>
     </>
@@ -202,7 +215,7 @@ const Transport = memo(function Transport({ f }: { f: number }) {
   return (
     <div className="flex h-14 shrink-0 items-center gap-1 px-2">
       <TouchTarget f={f}>
-        <Play size={22} fill="currentColor" />
+        <Play size={22} />
       </TouchTarget>
       <p className="tabular min-w-0 flex-1 truncate pl-1 text-[14px] text-fg">
         {formatTimecode(LENGTH * playheadAt(f))}
@@ -212,7 +225,7 @@ const Transport = memo(function Transport({ f }: { f: number }) {
         <Scissors size={20} />
       </TouchTarget>
       <TouchTarget f={f} presses={[REMOVE]}>
-        <Trash2 size={20} />
+        <Trash size={20} />
       </TouchTarget>
     </div>
   );
@@ -450,7 +463,14 @@ const Inspector = memo(function Inspector({ strings }: { strings: IntroStrings }
   return (
     <div className="min-h-0 flex-1 border-t border-[var(--border)] pt-2">
       <div className="border-b border-transparent px-4 pb-3 pt-1">
-        <Segmented options={[{ label: strings.clipTab }, { label: strings.outputTab }]} thumb={0} width={TRACK_W} />
+        <Segmented
+          options={[
+            { label: strings.clipTab, icon: <Scissors size={17} /> },
+            { label: strings.outputTab, icon: <Export size={17} /> },
+          ]}
+          thumb={0}
+          width={TRACK_W}
+        />
       </div>
       <div className="px-4 pt-1">
         <div className="overflow-hidden rounded-[var(--radius-card)] border border-card-edge bg-surface">
@@ -522,7 +542,7 @@ const PickCard = memo(function PickCard({ f, strings }: { f: number; strings: In
   return (
     <div className="absolute inset-x-0 px-4 pt-2" style={{ top: CONTENT.top }}>
       <div className="flex flex-col items-center rounded-[var(--radius-card)] border border-card-edge bg-surface px-6 py-9 text-center">
-        <FilePlus2 size={28} strokeWidth={1.5} className="text-fg-faint" />
+        <Film size={30} className="text-fg-muted" />
         <p className="mt-3 text-[14px] font-medium text-fg">{strings.pickTitle}</p>
         <p className="mt-0.5 text-[12.5px] text-fg-muted">{strings.pickBody}</p>
         <div className="mt-4 flex items-center gap-2">
@@ -545,6 +565,7 @@ function ChooseButton({ f, label }: { f: number; label: string }) {
     >
       {held > 0.001 && <span className="absolute inset-0 bg-fill-active" style={{ opacity: held }} />}
       <Ripple frame={f} at={CHOOSE} size={130} />
+      <FilePlus size={16} className="relative mr-1.5" />
       <span className="relative">{label}</span>
     </span>
   );
@@ -554,7 +575,7 @@ function ChooseButton({ f, label }: { f: number; label: string }) {
 const FromLink = memo(function FromLink({ label }: { label: string }) {
   return (
     <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-3.5 text-[13.5px] font-medium text-fg-muted">
-      <Link2 size={15} className="block shrink-0" />
+      <Link size={15} className="block shrink-0" />
       {label}
     </span>
   );

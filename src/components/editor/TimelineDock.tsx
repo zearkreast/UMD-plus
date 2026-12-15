@@ -1,19 +1,19 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
 import {
-  ChevronFirst,
-  ChevronLast,
   Magnet,
   Music,
   Pause,
   Play,
   Scissors,
-  SkipBack,
-  SkipForward,
-  Trash2,
+  StepBack,
+  StepForward,
+  ToEnd,
+  ToStart,
+  Trash,
   ZoomIn,
   ZoomOut,
-} from 'lucide-react';
-
+} from '@/components/ui/icons';
 import { Filmstrip } from '@/components/editor/Filmstrip';
 import type { Playhead } from '@/components/editor/playhead';
 import { Waveform } from '@/components/editor/Waveform';
@@ -692,21 +692,21 @@ export const TimelineDock = memo(function TimelineDock({
         <div className="flex items-center gap-1 px-3" style={{ height: TOOLBAR_H }}>
           <IconButton
             size="sm"
-            icon={<Scissors size={15} />}
+            icon={<Scissors size={17} />}
             label={`${t('editor.split')} · Ctrl+B`}
             disabled={disabled}
             onClick={onSplit}
           />
           <IconButton
             size="sm"
-            icon={<Trash2 size={15} />}
+            icon={<Trash size={17} />}
             label={canDelete ? `${t('editor.deleteSegment')} · Delete` : t('editor.lastSegment')}
             disabled={disabled || !canDelete}
             onClick={onDelete}
           />
           <IconButton
             size="sm"
-            icon={<Magnet size={15} />}
+            icon={<Magnet size={17} />}
             label={`${t('editor.snap')} · S`}
             active={snapping}
             disabled={disabled}
@@ -716,21 +716,21 @@ export const TimelineDock = memo(function TimelineDock({
           <div className="mx-auto flex items-center gap-1">
             <IconButton
               size="sm"
-              icon={<ChevronFirst size={15} />}
+              icon={<ToStart size={17} />}
               label={`${t('editor.toStart')} · Home`}
               disabled={disabled}
               onClick={() => onSeek(0)}
             />
             <IconButton
               size="sm"
-              icon={<SkipBack size={15} />}
+              icon={<StepBack size={17} />}
               label={`${t('editor.stepBack')} · ←`}
               disabled={disabled}
               onClick={() => onStep(-1)}
             />
             <IconButton
               size="sm"
-              icon={playing ? <Pause size={16} /> : <Play size={16} />}
+              icon={playing ? <Pause size={18} /> : <Play size={18} />}
               label={`${playing ? t('editor.pause') : t('editor.play')} · Space`}
               tone="accent"
               disabled={disabled}
@@ -738,14 +738,14 @@ export const TimelineDock = memo(function TimelineDock({
             />
             <IconButton
               size="sm"
-              icon={<SkipForward size={15} />}
+              icon={<StepForward size={17} />}
               label={`${t('editor.stepForward')} · →`}
               disabled={disabled}
               onClick={() => onStep(1)}
             />
             <IconButton
               size="sm"
-              icon={<ChevronLast size={15} />}
+              icon={<ToEnd size={17} />}
               label={`${t('editor.toEnd')} · End`}
               disabled={disabled}
               onClick={() => onSeek(usable)}
@@ -754,7 +754,7 @@ export const TimelineDock = memo(function TimelineDock({
 
           <IconButton
             size="sm"
-            icon={<ZoomOut size={15} />}
+            icon={<ZoomOut size={17} />}
             label={`${t('editor.zoomOut')} · −`}
             disabled={disabled || pps <= fitPps(usable, span)}
             onClick={() => zoomBy(1 / ZOOM_STEP)}
@@ -773,7 +773,7 @@ export const TimelineDock = memo(function TimelineDock({
           </Tooltip>
           <IconButton
             size="sm"
-            icon={<ZoomIn size={15} />}
+            icon={<ZoomIn size={17} />}
             label={`${t('editor.zoomIn')} · +`}
             disabled={disabled || pps >= MAX_PPS}
             onClick={() => zoomBy(ZOOM_STEP)}

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { AudioLines, Link2, Plus, X } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 
+import { AudioLines, Link, Plus, X } from '@/components/ui/icons';
 import { IconButton } from '@/components/ui/IconButton';
 import { Spinner } from '@/components/ui/Spinner';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -207,7 +207,7 @@ export const MediaRail = memo(function MediaRail({
           )}
           style={{ width: STRIP_HEIGHT, height: STRIP_HEIGHT }}
         >
-          <Link2 size={18} aria-hidden="true" />
+          <Link size={18} aria-hidden="true" />
         </button>
       </div>
     );
@@ -252,7 +252,7 @@ export const MediaRail = memo(function MediaRail({
           <Plus size={17} aria-hidden="true" />
         </button>
         <IconButton
-          icon={<Link2 size={15} />}
+          icon={<Link size={15} />}
           label={t('editor.linkTitle')}
           size="sm"
           onClick={onAddLink}

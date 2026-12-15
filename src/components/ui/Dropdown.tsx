@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronDown } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -12,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { Check, ChevronDown } from './icons';
 import { useBackLayer } from '@/hooks/useBackLayer';
 import { cn } from '@/lib/cn';
 import { T } from '@/lib/motion';

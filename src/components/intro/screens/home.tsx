@@ -1,6 +1,6 @@
-import { ChevronDown, ClipboardPaste, CornerDownLeft, Download, Eye, Music, Video, X } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 
+import { ChevronDown, Clipboard, Download, Eye, Music, Search, Video, X } from '@/components/ui/icons';
 import { formatBytes, formatCount, formatDuration } from '@/lib/format';
 import { FEATURED_PLATFORMS, platformPresentation } from '@/lib/platforms';
 import { EASE, PlatformTile, Ripple, SCREEN, SPRING, Segmented, Spinner, Swap, mix, press, ramp, springFrom } from '../kit';
@@ -243,7 +243,7 @@ function UrlField({ f, strings }: { f: number; strings: IntroStrings }) {
           >
             {held > 0.001 && <span className="absolute inset-0 bg-fill-active" style={{ opacity: held }} />}
             <Ripple frame={f} at={AT.paste} size={112} />
-            <ClipboardPaste size={15} className="relative" />
+            <Clipboard size={17} className="relative" />
             <span className="relative">{strings.paste}</span>
           </span>
           <span
@@ -258,7 +258,7 @@ function UrlField({ f, strings }: { f: number; strings: IntroStrings }) {
               )}
               {done > 0 && (
                 <span style={{ gridArea: '1 / 1', opacity: done }}>
-                  <CornerDownLeft size={14} className="block" />
+                  <Search size={16} className="block" />
                 </span>
               )}
             </span>
@@ -324,8 +324,8 @@ function OptionsPanel({ f, strings }: { f: number; strings: IntroStrings }) {
         <span className="text-[12.5px] font-medium text-fg-muted">{strings.mode}</span>
         <Segmented
           options={[
-            { label: strings.modeVideo, icon: <Video size={14} /> },
-            { label: strings.modeAudio, icon: <Music size={14} /> },
+            { label: strings.modeVideo, icon: <Video size={17} /> },
+            { label: strings.modeAudio, icon: <Music size={17} /> },
           ]}
           thumb={thumb}
           width={PANEL_INNER}

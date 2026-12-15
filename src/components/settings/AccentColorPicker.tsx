@@ -1,5 +1,4 @@
-import { Check } from 'lucide-react';
-
+import { Check } from '@/components/ui/icons';
 import { useTranslation } from '@/i18n';
 import type { TranslationKey } from '@/i18n';
 import { cn } from '@/lib/cn';
@@ -54,7 +53,7 @@ export function AccentColorPicker({ value, onChange }: AccentColorPickerProps) {
             )}
             style={{ backgroundColor: COLOURS[option.id].accent, color: COLOURS[option.id].ink }}
           >
-            {selected && <Check size={18} strokeWidth={2.6} aria-hidden="true" />}
+            {selected && <Check size={18} aria-hidden="true" />}
           </button>
         );
       })}

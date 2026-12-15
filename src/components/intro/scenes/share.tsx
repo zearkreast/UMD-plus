@@ -1,6 +1,6 @@
-import { Link } from 'lucide-react';
 import { memo, type CSSProperties } from 'react';
 
+import { Link } from '@/components/ui/icons';
 import {
   Caption,
   EASE,

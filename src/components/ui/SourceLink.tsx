@@ -1,7 +1,7 @@
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 
+import { Check, Copy } from './icons';
 import { useMomentary } from '@/hooks/useMomentary';
 import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';

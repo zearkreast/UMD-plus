@@ -1,3 +1,4 @@
+import { Convert, Film } from '@/components/ui/icons';
 import { Segmented } from '@/components/ui/Segmented';
 import { TitleTabs } from '@/components/ui/TitleTabs';
 import { useTranslation } from '@/i18n';
@@ -28,8 +29,8 @@ export function MediaSwitch({
       onChange={onSwitch}
       className={cn(IS_MOBILE ? 'w-full' : 'w-[220px]', className)}
       options={[
-        { value: 'editor', label: t('nav.editor') },
-        { value: 'convert', label: t('nav.convert') },
+        { value: 'editor', label: t('nav.editor'), icon: Film },
+        { value: 'convert', label: t('nav.convert'), icon: Convert },
       ]}
     />
   );
@@ -49,8 +50,8 @@ export function MediaTitle({
       value={current}
       onChange={onSwitch}
       options={[
-        { value: 'editor', label: t('nav.editor') },
-        { value: 'convert', label: t('nav.convert') },
+        { value: 'editor', label: t('nav.editor'), icon: Film },
+        { value: 'convert', label: t('nav.convert'), icon: Convert },
       ]}
     />
   );

@@ -1,7 +1,7 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { Compass, ExternalLink, Play, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Compass, ExternalLink, Play, ShieldCheck } from '@/components/ui/icons';
 import { UpdateRow } from '@/components/settings/UpdateRow';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Logo, Wordmark } from '@/components/layout/Logo';

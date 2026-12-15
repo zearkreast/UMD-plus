@@ -6,9 +6,9 @@ import {
   requestPermissions,
   scan,
 } from '@tauri-apps/plugin-barcode-scanner';
-import { QrCode, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 
+import { QrCode, Smartphone } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { InlineNotice } from '@/components/ui/InlineNotice';
 import { SettingGroup } from '@/components/ui/SettingRow';

@@ -1,6 +1,6 @@
-import { Download, RotateCw } from 'lucide-react';
 import { useEffect } from 'react';
 
+import { Download, Retry } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Progress } from '@/components/ui/Progress';
@@ -89,7 +89,7 @@ export function UpdatePrompt() {
             variant="primary"
             data-autofocus
             loading={busy}
-            icon={phase === 'failed' ? <RotateCw size={15} /> : <Download size={15} />}
+            icon={phase === 'failed' ? <Retry size={15} /> : <Download size={15} />}
             onClick={() => void install()}
           >
             {phase === 'failed' ? t('update.retry') : t('update.install')}

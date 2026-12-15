@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { ClipboardPaste, CornerDownLeft, Link2, X } from 'lucide-react';
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 
+import { Clipboard, Link, Search, X } from '@/components/ui/icons';
 import { Spinner } from '@/components/ui/Spinner';
 import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
@@ -72,7 +72,7 @@ export const UrlInput = forwardRef<UrlInputHandle, UrlInputProps>(function UrlIn
         )}
       >
         <div className="flex h-14 items-center gap-2 pl-4 pr-2">
-          <Link2
+          <Link
             size={17}
             aria-hidden="true"
             className={cn(
@@ -150,7 +150,7 @@ export const UrlInput = forwardRef<UrlInputHandle, UrlInputProps>(function UrlIn
                 'hover:bg-fill-hover hover:text-fg disabled:pointer-events-none',
               )}
             >
-              <ClipboardPaste size={15} />
+              <Clipboard size={17} />
               {t('input.paste')}
             </button>
           ) : (
@@ -165,7 +165,7 @@ export const UrlInput = forwardRef<UrlInputHandle, UrlInputProps>(function UrlIn
                 'disabled:pointer-events-none disabled:opacity-60',
               )}
             >
-              {analyzing ? <Spinner size={14} /> : <CornerDownLeft size={14} />}
+              {analyzing ? <Spinner size={14} /> : <Search size={16} />}
               {t('input.analyze')}
             </button>
           )}

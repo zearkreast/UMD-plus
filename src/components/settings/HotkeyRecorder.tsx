@@ -1,6 +1,6 @@
-import { RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Reset } from '@/components/ui/icons';
 import { IconButton } from '@/components/ui/IconButton';
 import { InlineNotice } from '@/components/ui/InlineNotice';
 import { acceleratorFromEvent, formatAccelerator } from '@/hooks/useHotkeys';
@@ -64,7 +64,7 @@ export function HotkeyRecorder({
       <div className="flex items-center gap-1.5">
         {value !== defaultValue && (
           <IconButton
-            icon={<RotateCcw size={14} />}
+            icon={<Reset size={14} />}
             label={t('settings.hotkeyReset')}
             size="sm"
             // The default may have been given to another action since; a

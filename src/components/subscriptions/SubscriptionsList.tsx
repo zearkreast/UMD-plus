@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, ChevronRight, RotateCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
+import { Bell, ChevronRight, Retry, Trash } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListGroup, ListGroupLabel } from '@/components/ui/ListGroup';
@@ -73,7 +73,7 @@ export function SubscriptionsList({
     null,
   );
   const readNowButton = (subscriptions?.length ?? 0) > 0 && (
-    <Button size="sm" variant="ghost" icon={<RotateCw size={14} />} loading={reading} onClick={readNow}>
+    <Button size="sm" variant="ghost" icon={<Retry size={14} />} loading={reading} onClick={readNow}>
       {t('subs.checkNow')}
     </Button>
   );
@@ -265,7 +265,7 @@ function SubscriptionRow({
                     </Button>
                   </>
                 ) : (
-                  <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={() => setConfirming(true)}>
+                  <Button size="sm" variant="ghost" icon={<Trash size={14} />} onClick={() => setConfirming(true)}>
                     {t('subs.remove')}
                   </Button>
                 )}

@@ -1,7 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronDown, Clock, Download, FolderOpen, Search, Share, X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import {
+  AllMedia,
+  Check,
+  ChevronDown,
+  Download,
+  FolderOpen,
+  History,
+  MEDIA_ICONS,
+  Search,
+  Share,
+  Trash,
+  X,
+} from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -236,7 +248,7 @@ export function HistoryList({
     <>
       <div className={title ? 'w-[190px]' : 'w-[240px]'}>{search}</div>
       {total > 0 && (
-        <Button size="sm" variant="ghost" onClick={() => setConfirmClear(true)}>
+        <Button size="sm" variant="ghost" icon={<Trash size={15} />} onClick={() => setConfirmClear(true)}>
           {t('history.clearAll')}
         </Button>
       )}
@@ -284,10 +296,10 @@ export function HistoryList({
             onChange={setKind}
             className={IS_MOBILE ? 'w-full' : undefined}
             options={[
-              { value: 'all', label: t('history.kindAll') },
-              { value: 'video', label: t('convert.kind.video') },
-              { value: 'audio', label: t('convert.kind.audio') },
-              { value: 'image', label: t('convert.kind.image') },
+              { value: 'all', label: t('history.kindAll'), icon: AllMedia },
+              { value: 'video', label: t('convert.kind.video'), icon: MEDIA_ICONS.video },
+              { value: 'audio', label: t('convert.kind.audio'), icon: MEDIA_ICONS.audio },
+              { value: 'image', label: t('convert.kind.image'), icon: MEDIA_ICONS.image },
             ]}
           />
           <div className={cn('flex items-center gap-2', !IS_MOBILE && 'ml-auto')}>
@@ -321,7 +333,7 @@ export function HistoryList({
 
       {isEmpty && (
         <EmptyState
-          icon={debouncedQuery || filtered ? Search : Clock}
+          icon={debouncedQuery || filtered ? Search : History}
           title={
             debouncedQuery
               ? t('history.noResults', { query: debouncedQuery })
@@ -542,7 +554,7 @@ const HistoryRow = memo(function HistoryRow({
   const redownloadButton = (
     <IconButton
       icon={
-        requeued ? <Check size={15} className="text-success" /> : <Download size={15} />
+        requeued ? <Check size={15} className="text-success" /> : <Download size={17} />
       }
       label={t('history.redownload')}
       size={ACTION_SIZE}
@@ -553,7 +565,7 @@ const HistoryRow = memo(function HistoryRow({
 
   const removeButton = (
     <IconButton
-      icon={<X size={15} />}
+      icon={<X size={17} />}
       label={t('history.delete')}
       size={ACTION_SIZE}
       onClick={() => onRemove(entry.id)}
@@ -607,7 +619,7 @@ const HistoryRow = memo(function HistoryRow({
               their places. */}
           {exists && (
             <IconButton
-              icon={<Share size={15} />}
+              icon={<Share size={17} />}
               label={t('downloads.share')}
               size={ACTION_SIZE}
               onClick={file.share}
@@ -617,7 +629,7 @@ const HistoryRow = memo(function HistoryRow({
               pressing the row already opens the file. */}
           {exists && !IS_MOBILE && (
             <IconButton
-              icon={<FolderOpen size={15} />}
+              icon={<FolderOpen size={17} />}
               label={t('downloads.showInFolder')}
               size={ACTION_SIZE}
               onClick={file.reveal}

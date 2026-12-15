@@ -1,7 +1,7 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ExternalLink, Music, SearchX } from 'lucide-react';
 import { useState } from 'react';
 
+import { ExternalLink, Music, SearchX } from '@/components/ui/icons';
 import { SongPicker } from '@/components/songs/SongPicker';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -68,7 +68,7 @@ export function SongMatch({ metadata, song, onChosen }: SongMatchProps) {
             aria-hidden="true"
             className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-error-soft text-error"
           >
-            <SearchX size={15} strokeWidth={2.2} />
+            <SearchX size={15} />
           </span>
           <div className="min-w-0">
             <h3 className="text-[14px] font-semibold text-fg">{t('song.notFoundTitle')}</h3>

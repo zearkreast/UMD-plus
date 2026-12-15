@@ -1,6 +1,6 @@
-import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Check } from '@/components/ui/icons';
 import { ListGroup, ListGroupLabel, ROW_LINE } from '@/components/ui/ListGroup';
 import { PlatformBadge } from '@/components/ui/PlatformBadge';
 import { Spinner } from '@/components/ui/Spinner';
@@ -203,7 +203,7 @@ function RecentRow({
             checked ? 'bg-accent text-accent-fg' : 'border-[1.5px] border-fg-faint',
           )}
         >
-          {checked && <Check size={13} strokeWidth={3} />}
+          {checked && <Check size={13} />}
         </span>
       )}
     </button>

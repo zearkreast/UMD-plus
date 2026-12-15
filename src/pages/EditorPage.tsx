@@ -2,19 +2,6 @@ import { AnimatePresence, motion, useIsPresent, type Variants } from 'motion/rea
 import { open } from '@tauri-apps/plugin-dialog';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import {
-  CircleAlert,
-  FilePlus2,
-  FolderOpen,
-  Link2,
-  Pause,
-  Play,
-  Redo2,
-  Scissors,
-  Trash2,
-  Undo2,
-  X,
-} from 'lucide-react';
-import {
   useCallback,
   useEffect,
   useEffectEvent,
@@ -27,6 +14,21 @@ import {
   type RefObject,
 } from 'react';
 
+import {
+  CircleAlert,
+  Export,
+  FilePlus,
+  Film,
+  FolderOpen,
+  Link,
+  Pause,
+  Play,
+  Redo,
+  Scissors,
+  Trash,
+  Undo,
+  X,
+} from '@/components/ui/icons';
 import { LinkImportModal } from '@/components/editor/LinkImportModal';
 import { MediaRail } from '@/components/editor/MediaRail';
 import { OutputInspector } from '@/components/editor/OutputInspector';
@@ -972,24 +974,25 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
               className="flex min-h-0 flex-1 flex-col outline-none"
             >
               {/* -- the bar ----------------------------------------------- */}
-              <div className="flex h-14 shrink-0 items-center gap-1 pl-1.5 pr-3">
+              <div className="flex h-14 shrink-0 items-center gap-1 pl-1.5 pr-3 max-[360px]:gap-0 max-[360px]:px-1">
                 <TouchButton label={t('editor.close')} onClick={requestClose}>
                   <X size={22} />
                 </TouchButton>
                 <div className="min-w-0 flex-1 pl-0.5">
                   <p className="truncate text-[15px] font-semibold leading-5 text-fg">{clip.name}</p>
                   <p className="tabular truncate text-[12.5px] leading-4 text-fg-muted">
-                    {t('editor.length')} {formatTimecode(keptLength)}
+                    <span className="max-[400px]:sr-only">{t('editor.length')} </span>
+                    {formatTimecode(keptLength)}
                   </p>
                 </div>
                 <IconButton
-                  icon={<Undo2 size={20} />}
+                  icon={<Undo size={20} />}
                   label={t('editor.undo')}
                   disabled={!canUndo}
                   onClick={undo}
                 />
                 <IconButton
-                  icon={<Redo2 size={20} />}
+                  icon={<Redo size={20} />}
                   label={t('editor.redo')}
                   disabled={!canRedo}
                   onClick={redo}
@@ -1007,9 +1010,10 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
                   <Button
                     size="sm"
                     variant="primary"
-                    className="ml-1"
+                    className="ml-1 max-[360px]:px-2.5"
                     loading={submitting}
                     disabled={!ffmpegReady}
+                    icon={<Export size={16} />}
                     onClick={() => void startExport()}
                   >
                     {t('editor.export')}
@@ -1129,9 +1133,9 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
                     onClick={playPause}
                   >
                     {playing ? (
-                      <Pause size={22} fill="currentColor" />
+                      <Pause size={22} />
                     ) : (
-                      <Play size={22} fill="currentColor" />
+                      <Play size={22} />
                     )}
                   </TouchButton>
                   <p className="tabular min-w-0 flex-1 truncate pl-1 text-[14px] text-fg">
@@ -1146,7 +1150,7 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
                     disabled={running || cuts.length <= 1 || selected == null}
                     onClick={deleteSelected}
                   >
-                    <Trash2 size={20} />
+                    <Trash size={20} />
                   </TouchButton>
                 </div>
 
@@ -1215,20 +1219,21 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
               {ffmpegNotice && <div className="mb-4">{ffmpegNotice}</div>}
 
               <div className="flex flex-col items-center rounded-[var(--radius-card)] surface-card px-6 py-9 text-center">
-                <FilePlus2 size={28} strokeWidth={1.5} aria-hidden="true" className="text-fg-faint" />
+                <Film size={30} className="text-fg-muted" />
                 <p className="mt-3 text-[14px] font-medium text-fg">{t('editor.pickTitle')}</p>
                 <p className="mt-0.5 text-[12.5px] text-fg-muted">{t('editor.pickBody')}</p>
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <Button
                     size="sm"
                     variant="secondary"
                     loading={picking || (opening && !openingRecent)}
                     disabled={opening}
+                    icon={<FilePlus size={16} />}
                     onClick={addClip}
                   >
                     {t('editor.chooseVideo')}
                   </Button>
-                  <Button size="sm" variant="ghost" icon={<Link2 size={15} />} onClick={openLink}>
+                  <Button size="sm" variant="ghost" icon={<Link size={15} />} onClick={openLink}>
                     {t('editor.linkTitle')}
                   </Button>
                 </div>
@@ -1274,20 +1279,21 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
             dragging ? 'bg-accent-soft ring-2 ring-accent' : 'bg-surface',
           )}
         >
-          <FilePlus2 size={28} strokeWidth={1.5} aria-hidden="true" className="text-fg-faint" />
+          <Film size={30} className="text-fg-muted" />
           <p className="mt-3 text-[14px] font-medium text-fg">{t('editor.emptyTitle')}</p>
           <p className="mt-0.5 text-[12.5px] text-fg-muted">{t('editor.emptyBody')}</p>
-          <div className="mt-4 flex items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Button
               size="sm"
               variant="secondary"
               loading={opening && !openingRecent}
               disabled={opening}
+              icon={<FilePlus size={16} />}
               onClick={addClip}
             >
               {t('editor.chooseFile')}
             </Button>
-            <Button size="sm" variant="ghost" icon={<Link2 size={15} />} onClick={openLink}>
+            <Button size="sm" variant="ghost" icon={<Link size={15} />} onClick={openLink}>
               {t('editor.linkTitle')}
             </Button>
           </div>
@@ -1344,14 +1350,14 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
         <div className="flex shrink-0 items-center gap-1">
           <IconButton
             size="sm"
-            icon={<Undo2 size={15} />}
+            icon={<Undo size={15} />}
             label={`${t('editor.undo')} · Ctrl+Z`}
             disabled={!canUndo}
             onClick={undo}
           />
           <IconButton
             size="sm"
-            icon={<Redo2 size={15} />}
+            icon={<Redo size={15} />}
             label={`${t('editor.redo')} · Ctrl+Shift+Z`}
             disabled={!canRedo}
             onClick={redo}
@@ -1368,6 +1374,7 @@ export function EditorPage({ settings, onBackRef, onSwitch }: EditorPageProps) {
               variant="primary"
               loading={submitting}
               disabled={!ffmpegReady}
+              icon={<Export size={16} />}
               onClick={() => void startExport()}
             >
               {t('editor.export')}

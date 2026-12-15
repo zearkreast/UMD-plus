@@ -1,6 +1,6 @@
-import { Check } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
 
+import { Check } from '@/components/ui/icons';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { useTranslation } from '@/i18n';
 import { cn } from '@/lib/cn';
@@ -76,7 +76,7 @@ export function TrackList({ tracks, picked, onChange, title, totalCount, known =
                   on ? 'bg-accent text-white' : 'border-[1.5px] border-fg-faint',
                 )}
               >
-                {on && <Check size={13} strokeWidth={3} />}
+                {on && <Check size={13} />}
               </span>
 
               <span className="min-w-0 flex-1">

@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import { Segmented } from './Segmented';
+import { Segmented, type SegmentedOption } from './Segmented';
 
 /**
  * Set by the desktop shell while it draws a group's switch itself, above the
@@ -20,7 +20,7 @@ export function TitleTabs<T extends string>({
   onChange,
 }: {
   value: T;
-  options: { value: T; label: string }[];
+  options: SegmentedOption<T>[];
   onChange: (value: T) => void;
 }) {
   const hosted = useContext(TitleTabsHosted);

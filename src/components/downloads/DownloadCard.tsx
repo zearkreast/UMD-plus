@@ -1,18 +1,18 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { memo, useEffect, useState } from 'react';
+
 import {
   Activity,
-  ArrowUpToLine,
   FolderOpen,
   ListMusic,
+  MoveToTop,
   Pause,
   Play,
-  RotateCw,
+  Retry,
   Share,
   WifiOff,
   X,
-} from 'lucide-react';
-import { memo, useEffect, useState } from 'react';
-
+} from '@/components/ui/icons';
 import { SongPicker } from '@/components/songs/SongPicker';
 import { IconButton } from '@/components/ui/IconButton';
 import { ROW_LINE } from '@/components/ui/ListGroup';
@@ -347,7 +347,7 @@ export const DownloadCard = memo(function DownloadCard({
               pointer, which has the room for it. */}
           {details && !IS_MOBILE && (
             <IconButton
-              icon={<Activity size={15} />}
+              icon={<Activity size={17} />}
               label={t('downloads.openDetails')}
               size={ACTION_SIZE}
               onClick={details}
@@ -355,7 +355,7 @@ export const DownloadCard = memo(function DownloadCard({
           )}
           {waitingUntil != null && (
             <IconButton
-              icon={<RotateCw size={15} />}
+              icon={<Retry size={17} />}
               label={t('downloads.tryNow')}
               size={ACTION_SIZE}
               onClick={() => void ipc.retryWaitingDownloads()}
@@ -366,7 +366,7 @@ export const DownloadCard = memo(function DownloadCard({
               row has room for two buttons beside a title that can be read. */}
           {status === 'queued' && onNext && !IS_MOBILE && (
             <IconButton
-              icon={<ArrowUpToLine size={15} />}
+              icon={<MoveToTop size={17} />}
               label={t('downloads.next')}
               size={ACTION_SIZE}
               onClick={() => onNext(task.id)}
@@ -377,7 +377,7 @@ export const DownloadCard = memo(function DownloadCard({
               where the queue had nothing to resume and the press did nothing. */}
           {(isActive || status === 'queued') && (
             <IconButton
-              icon={<Pause size={15} />}
+              icon={<Pause size={17} />}
               label={t('downloads.pause')}
               size={ACTION_SIZE}
               onClick={() => onPause(task.id)}
@@ -385,7 +385,7 @@ export const DownloadCard = memo(function DownloadCard({
           )}
           {status === 'paused' && (
             <IconButton
-              icon={<Play size={15} />}
+              icon={<Play size={17} />}
               label={t('downloads.resume')}
               size={ACTION_SIZE}
               onClick={() => onResume(task.id)}
@@ -393,7 +393,7 @@ export const DownloadCard = memo(function DownloadCard({
           )}
           {pickable && (
             <IconButton
-              icon={<ListMusic size={15} />}
+              icon={<ListMusic size={17} />}
               label={t('song.pickAction')}
               size={ACTION_SIZE}
               onClick={openPicker}
@@ -401,7 +401,7 @@ export const DownloadCard = memo(function DownloadCard({
           )}
           {isAbandoned && (
             <IconButton
-              icon={<RotateCw size={15} />}
+              icon={<Retry size={17} />}
               label={t('downloads.retry')}
               size={ACTION_SIZE}
               onClick={() => onRetry(task.id)}
@@ -413,7 +413,7 @@ export const DownloadCard = memo(function DownloadCard({
               been put back opens and clears the line. */}
           {outputPath && file.problem !== 'missing' && (
             <IconButton
-              icon={<Share size={15} />}
+              icon={<Share size={17} />}
               label={t('downloads.share')}
               size={ACTION_SIZE}
               onClick={file.share}
@@ -423,7 +423,7 @@ export const DownloadCard = memo(function DownloadCard({
               pressing the row already opens the file; Share takes its place. */}
           {outputPath && file.problem !== 'missing' && !IS_MOBILE && (
             <IconButton
-              icon={<FolderOpen size={15} />}
+              icon={<FolderOpen size={17} />}
               label={t('downloads.showInFolder')}
               size={ACTION_SIZE}
               onClick={file.reveal}
@@ -431,14 +431,14 @@ export const DownloadCard = memo(function DownloadCard({
           )}
           {isDone || isAbandoned ? (
             <IconButton
-              icon={<X size={15} />}
+              icon={<X size={17} />}
               label={t('downloads.remove')}
               size={ACTION_SIZE}
               onClick={() => onRemove(task.id)}
             />
           ) : (
             <IconButton
-              icon={<X size={15} />}
+              icon={<X size={17} />}
               label={t('downloads.cancel')}
               size={ACTION_SIZE}
               onClick={() => onCancel(task.id)}

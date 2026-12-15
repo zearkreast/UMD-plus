@@ -1,7 +1,7 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { Check, ExternalLink, Link2, Music } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Check, ExternalLink, Link, Music } from '@/components/ui/icons';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { InlineNotice } from '@/components/ui/InlineNotice';
@@ -121,7 +121,7 @@ export function SongPicker({ open, onClose, song, loadError, note, onChoose }: S
         {(song || loadError) && (
           <TextInput
             label={t('song.pasteLabel')}
-            icon={<Link2 size={15} />}
+            icon={<Link size={15} />}
             value={pasted}
             onChange={(event) => setPasted(event.target.value)}
             placeholder="https://www.youtube.com/watch?v=…"
@@ -178,7 +178,7 @@ function CandidateRow({
           )}
           {on && (
             <span className="absolute inset-0 flex items-center justify-center bg-accent/70 text-white">
-              <Check size={18} strokeWidth={3} />
+              <Check size={18} />
             </span>
           )}
         </span>

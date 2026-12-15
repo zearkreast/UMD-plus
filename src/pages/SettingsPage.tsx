@@ -1,5 +1,7 @@
 import { motion } from 'motion/react';
 import { open } from '@tauri-apps/plugin-dialog';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
 import {
   Bell,
   Check,
@@ -10,16 +12,18 @@ import {
   Gauge,
   Globe,
   Keyboard,
-  Link2,
+  Link,
+  MEDIA_ICONS,
+  Moon,
   Palette,
-  SlidersHorizontal,
+  Sliders,
   Sparkles,
   Subtitles,
-  Trash2,
+  Sun,
+  SystemTheme,
+  Trash,
   Wrench,
-} from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+} from '@/components/ui/icons';
 import { AccentColorPicker } from '@/components/settings/AccentColorPicker';
 import { AppIconPicker } from '@/components/settings/AppIconPicker';
 import { BrowserLinkCard, useBridgeStatus } from '@/components/settings/BrowserLinkCard';
@@ -102,7 +106,7 @@ const ALL_SECTIONS: {
     id: 'connection',
     label: 'settings.connection',
     summary: IS_MOBILE ? 'settings.connectionSummaryMobile' : 'settings.connectionSummary',
-    icon: Link2,
+    icon: Link,
   },
   {
     id: 'performance',
@@ -115,7 +119,7 @@ const ALL_SECTIONS: {
     id: 'advanced',
     label: 'settings.advanced',
     summary: 'settings.advancedSummary',
-    icon: SlidersHorizontal,
+    icon: Sliders,
   },
 ];
 
@@ -382,7 +386,7 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
                     className="flex min-h-[68px] w-full items-center gap-3.5 px-4 py-3 text-left transition-colors duration-150 ease-out-quint active:bg-fill"
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-accent-soft text-accent">
-                      <Icon size={18} />
+                      <Icon size={21} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] text-fg">{t(candidate.label)}</span>
@@ -407,14 +411,13 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
       <PageHeader title={t('settings.title')} />
 
       <div className="flex gap-7">
-        {/* Words only. The app's own sidebar stands right beside this list, and
-            a second column of icons next to the first is a lot to look at. */}
         <nav
           className="sticky top-6 flex h-fit w-[148px] shrink-0 flex-col gap-0.5"
           aria-label={t('settings.title')}
         >
           {sections.map((candidate) => {
             const active = section === candidate.id;
+            const Icon = candidate.icon;
             return (
               <button
                 key={candidate.id}
@@ -425,7 +428,7 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
                 }}
                 aria-current={active ? 'true' : undefined}
                 className={cn(
-                  'relative flex h-[34px] w-full items-center rounded-[8px] px-2.5 text-left text-[13px] font-medium',
+                  'relative flex h-[34px] w-full items-center gap-2 rounded-[8px] px-2.5 text-left text-[13px] font-medium',
                   'transition-colors duration-150 ease-out-quint',
                   active ? 'text-fg' : 'text-fg-muted hover:bg-fill hover:text-fg',
                 )}
@@ -439,6 +442,7 @@ export function SettingsPage({ settings, section: openSection, onSectionChange }
                     <span className="brand-track absolute left-0 top-1/2 h-3.5 w-[3px] -translate-y-1/2 rounded-r-full" />
                   </motion.span>
                 )}
+                <Icon size={17} className={cn('relative z-10 shrink-0', active && 'text-accent')} />
                 <span className="relative z-10 truncate">{t(candidate.label)}</span>
               </button>
             );
@@ -594,12 +598,12 @@ function DownloadsSection({
           title={t('settings.defaultMode')}
           stacked={IS_MOBILE}
           control={
-            <div className={controlWidth('w-[220px]')}>
+            <div className={controlWidth('w-[244px]')}>
               <Segmented
                 value={settings.defaultMode}
                 options={[
-                  { value: 'video', label: t('options.modeVideo') },
-                  { value: 'audio', label: t('options.modeAudio') },
+                  { value: 'video', label: t('options.modeVideo'), icon: MEDIA_ICONS.video },
+                  { value: 'audio', label: t('options.modeAudio'), icon: MEDIA_ICONS.audio },
                 ]}
                 // The quality and the container are chosen for a kind of file,
                 // so they follow the type: an MP4 container or a 1080p ceiling
@@ -966,7 +970,7 @@ function DownloadsSection({
             // The Android folder picker hands back a document tree, not a
             // path the downloader could write to, so the folder is fixed there.
             IS_MOBILE ? undefined : (
-              <Button size="sm" variant="secondary" onClick={pickFolder}>
+              <Button size="sm" variant="secondary" icon={<FolderOpen size={16} />} onClick={pickFolder}>
                 {t('settings.browse')}
               </Button>
             )
@@ -976,25 +980,25 @@ function DownloadsSection({
 
       <ListGroup inset={IS_MOBILE ? 66 : 62}>
         <NavRow
-          icon={<Film size={IS_MOBILE ? 18 : 16} />}
+          icon={<Film size={IS_MOBILE ? 20 : 18} />}
           title={t('settings.downloadsFormat')}
           description={formatSummary}
           onClick={() => onOpenSubPage('format', 'settings.downloadsFormat')}
         />
         <NavRow
-          icon={<Gauge size={IS_MOBILE ? 18 : 16} />}
+          icon={<Gauge size={IS_MOBILE ? 20 : 18} />}
           title={t('settings.downloadsTransfer')}
           description={transferSummary}
           onClick={() => onOpenSubPage('transfer', 'settings.downloadsTransfer')}
         />
         <NavRow
-          icon={<Subtitles size={IS_MOBILE ? 18 : 16} />}
+          icon={<Subtitles size={IS_MOBILE ? 20 : 18} />}
           title={t('settings.downloadsExtras')}
           description={extrasSummary}
           onClick={() => onOpenSubPage('extras', 'settings.downloadsExtras')}
         />
         <NavRow
-          icon={<Bell size={IS_MOBILE ? 18 : 16} />}
+          icon={<Bell size={IS_MOBILE ? 20 : 18} />}
           title={t('settings.downloadsSubscriptions')}
           description={subscriptionsSummary}
           onClick={() => onOpenSubPage('subscriptions', 'settings.downloadsSubscriptions')}
@@ -1164,13 +1168,13 @@ function AppearanceSection({ settings, update }: { settings: Settings; update: U
           description={t('settings.themeHint')}
           stacked={IS_MOBILE}
           control={
-            <div className={controlWidth('w-[240px]')}>
+            <div className={controlWidth('w-[272px]')}>
               <Segmented
                 value={settings.theme}
                 options={[
-                  { value: 'system', label: t('settings.themeSystem') },
-                  { value: 'light', label: t('settings.themeLight') },
-                  { value: 'dark', label: t('settings.themeDark') },
+                  { value: 'system', label: t('settings.themeSystem'), icon: SystemTheme },
+                  { value: 'light', label: t('settings.themeLight'), icon: Sun },
+                  { value: 'dark', label: t('settings.themeDark'), icon: Moon },
                 ]}
                 onChange={(theme) => void update({ theme: theme as ThemePreference })}
                 size="sm"
@@ -1289,7 +1293,7 @@ function PerformanceSection({ settings, update }: { settings: Settings; update: 
           <Button
             size="sm"
             variant="secondary"
-            icon={cleared ? <Check size={13} /> : <Trash2 size={13} />}
+            icon={cleared ? <Check size={13} /> : <Trash size={13} />}
             onClick={() => void clearCache()}
           >
             {t('settings.clearCache')}
@@ -1579,13 +1583,13 @@ function AdvancedSection({
     <>
       <ListGroup inset={IS_MOBILE ? 66 : 62}>
         <NavRow
-          icon={<Wrench size={IS_MOBILE ? 18 : 16} />}
+          icon={<Wrench size={IS_MOBILE ? 20 : 18} />}
           title={t('settings.advancedTools')}
           description={toolsSummary}
           onClick={() => onOpenSubPage('tools', 'settings.advancedTools')}
         />
         <NavRow
-          icon={<Globe size={IS_MOBILE ? 18 : 16} />}
+          icon={<Globe size={IS_MOBILE ? 20 : 18} />}
           title={t('settings.advancedNetwork')}
           description={networkSummary}
           onClick={() => onOpenSubPage('network', 'settings.advancedNetwork')}
